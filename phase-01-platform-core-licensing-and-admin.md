@@ -1,6 +1,6 @@
 # Phase 01 — Platform Core, Licensing & Staff Admin
 
-**Status:** Approved 2026-12-01 · implementation in progress
+**Status:** Complete ✅ 2026-12-01 — all exit criteria met (§7.6); implementation notes in §10
 **Date:** 2026-12-01
 **Scope in one line:** Minimal CBG Auth Gateway, device-locked offline licensing, Creator Stamps, and the protected Staff Admin Dashboard, on a Python + Rust + PostgreSQL monorepo.
 
@@ -581,16 +581,18 @@ Under `CBG_ENV=test` only: a `Clock` endpoint to freeze/advance time, a mail out
 
 ### 7.6 Exit criteria — Phase 01 is DONE when:
 
-- [ ] `docker compose up` brings up `postgres`, `api`, `nginx`; `alembic upgrade head` is clean; `pgvector` present; `branch` seeded.
-- [ ] `cargo test` green (all §7.1) with fmt/clippy clean; Python wheel builds via `maturin`; cross-language vectors identical.
-- [ ] `pytest` green (all §7.2) against real PostgreSQL, offline.
-- [ ] Playwright green for Auth Gateway and Admin Dashboard (§7.3), offline.
-- [ ] A user can register on web, get a Creator Stamp, install-link a desktop client (harness), receive a lease that `verify_device_license_lease` marks `valid`, and be denied on refresh within one call after each of: pause, freeze, lock-out, device revoke, subscription cancel.
-- [ ] Seat limit proven under concurrency; revoked seat can be reused by a replacement machine.
-- [ ] Audit log demonstrably immutable (privilege + trigger + chain) and every staff mutation audited with reason.
-- [ ] Staff/customer isolation proven in both directions.
-- [ ] No secrets in the repo or logs; prod start-up guard in place; `.env.example` and README document setup on Windows (Docker Desktop + `just`) and Linux.
-- [ ] Open decisions below are resolved and recorded in this document.
+- [x] `docker compose up` brings up `postgres`, `api`, `nginx`; `alembic upgrade head` is clean; `pgvector` present; `branch` seeded.
+- [x] `cargo test` green (all §7.1) with fmt/clippy clean; Python wheel builds via `maturin`; cross-language vectors identical.
+- [x] `pytest` green (all §7.2) against real PostgreSQL, offline.
+- [x] Playwright green for Auth Gateway and Admin Dashboard (§7.3), offline.
+- [x] A user can register on web, get a Creator Stamp, install-link a desktop client (harness), receive a lease that `verify_device_license_lease` marks `valid`, and be denied on refresh within one call after each of: pause, freeze, lock-out, device revoke, subscription cancel.
+- [x] Seat limit proven under concurrency; revoked seat can be reused by a replacement machine.
+- [x] Audit log demonstrably immutable (privilege + trigger + chain) and every staff mutation audited with reason.
+- [x] Staff/customer isolation proven in both directions.
+- [x] No secrets in the repo or logs; prod start-up guard in place; `.env.example` and README document setup on Windows (Docker Desktop + `just`) and Linux.
+- [x] Open decisions below are resolved and recorded in this document.
+
+**Close-out run (2026-12-01):** `cargo test` 35 passed (fmt + clippy `-D warnings` clean, `--locked`); `pytest` 210 passed against PostgreSQL 16 + pgvector as `cbg_app`; Playwright 21 passed (12 Auth Gateway incl. the cookie spike, 9 Admin Dashboard) against the Compose test stack; dev `docker compose up` verified (3 healthy services on 127.0.0.1, migration head `0001`, `vector`/`citext`/`pgcrypto` present, `branch` active, both DB roles non-superuser).
 
 ---
 
@@ -645,3 +647,25 @@ The original decision text is kept below for rationale.
 | **D13** | **Policy defaults**: trial 14 d, past-due grace 7 d, default seats 2, default quota 3, `canceled` = immediate. | Confirm or change; all are config, not code. |
 | **D14** | **`.branch` manifest format** is owned by the Branch repo. | Phase 01 locks only the signing mechanics; fields are finalised with Branch's real layout in Phase 02. |
 | **D15** | **Proof-of-possession for refresh.** Baseline is a rotating opaque `device_token`; stronger is a per-device Ed25519 key signing each refresh. | Start with rotating token; add device-key PoP (reusing `branch_core`) if abuse appears. |
+
+---
+
+## 10. Implementation notes (recorded at close-out)
+
+Where the implementation had to resolve an ambiguity or deliberately refine the text above, the choice is recorded here. None changes a v1 wire contract.
+
+| # | Topic | What was built, and why |
+|---|---|---|
+| N1 | Toolchain on Windows | Rust and pytest run in a pinned Linux **toolbox** container (`infra/Dockerfile.api` target `toolbox`, `just test-rust` / `just test-server`). The development machine has no MSVC linker, and this keeps Windows identical to CI and the production image. The Rust toolchain is pinned to 1.93.1 (`rust-toolchain.toml`, MSRV 1.82); `Cargo.lock` and the Python/npm lockfiles are committed. |
+| N2 | Entitlement precedence (§2.8) | §2.8's step list puts staff `paused` before device revocation, but its explicit precedence line says `locked_out > frozen > device_revoked > paused`. The explicit precedence line wins. `app_disabled` sits between device and pause checks. |
+| N3 | Denial notices (§4.3) | `issue_denial_notice` forces `lease_expires_at = issued_at`, and the verifier treats every zero-TTL token as `expired` even when `now < issued_at`, so a rolled-back clock can never turn a notice into a `valid` lease. Normal leases still tolerate a client clock that is behind the server. |
+| N4 | Device revoke (§5.3 "tokens cleared") | Revoke clears the retry-grace token and sets `status = revoked`. The current token's hash is kept so the next refresh is answered with an authoritative signed `device_revoked` (§4.3) instead of a generic `device_token_invalid`. A revoked device can never mint a lease, and it cannot self-reactivate. |
+| N5 | Audit hash chain (§2.6) | `entry_hash` covers every column except `id`/`prev_hash`/`entry_hash` (the identity value is assigned at insert, and `cbg_app` cannot UPDATE). Chain order is `id` under `pg_advisory_xact_lock`. A hash chain alone cannot detect truncation of the *newest* rows, so `verify-audit-chain` (CLI and endpoint) also reports the **head hash** for ops to record externally. |
+| N6 | DB roles (§2.1) | Bootstrap (`infra/postgres/bootstrap.sql`) uses a separate `postgres` superuser. `cbg_owner` owns the database and runs migrations but is **not** a superuser. Grants are explicit per table in migration 0001, including column-level `UPDATE (pen_name)` on `creator_stamps`. `staff_users` gains `totp_last_step` (TOTP replay protection). |
+| N7 | Unverified email (D3) | As recommended in D3: unverified customers can sign in but cannot authorize or activate a device (`email_unverified`). Configurable through `CBG_REQUIRE_VERIFIED_EMAIL_FOR_DEVICES`. |
+| N8 | Cookie spike (§1.1) | **Passed. No hosts-file fallback needed.** Chromium stores `Secure; Domain=.cbg.localhost; SameSite=Lax` customer cookies and the host-only `__Host-cbg_staff` cookie over plain `http://*.cbg.localhost` and keeps the staff cookie away from `api.*` (`web/auth/e2e/cookie-spike.spec.ts`). Node does not resolve `*.localhost` on Windows, so the Node-side E2E harness reaches the stack via `127.0.0.1:8088` with explicit `Host` headers. |
+| N9 | Test hooks (§7.5) | Beyond clock/outbox/reset, test-only hooks also offer `/__test__/seed` (three fixed staff with fixed TOTP secrets), `/__test__/verify-lease` and `/__test__/device-id-hash`. These keep lease verification and device hashing in the Rust core during E2E rather than reimplementing them in JavaScript. All return 404 outside `CBG_ENV=test` (tested). |
+| N10 | Web stack | React 19, React Router 8, TanStack Query 5, Vite 8. TypeScript is pinned to 5.9 because `openapi-typescript` peers on TypeScript 5. Generated types live in `web/shared/api/schema.d.ts`; `npm run check:api` fails on drift. |
+| N11 | nginx rate limits | Zone rates are template variables with production-like defaults (auth 10 r/m, device 30 r/m, staff login 5 r/m, API 10 r/s). The E2E stack raises them because one client IP runs the whole suite; the zones stay active. |
+| N12 | Logging (§6.2) | App logs are JSON lines carrying the request id (`X-Request-ID` in/out, also stored in audit rows). Security events (`security.refresh_token_reuse`, `security.device_token_reuse`, `security.device_binding_mismatch`) log ids only, never tokens. The dev `console` mailer prints email links to the log; prod requires SMTP. |
+| N13 | Prod start-up guard (§1.2) | Besides missing, duplicate or dev-default secrets, prod also refuses malformed 32-byte keys, a `kid` the lease format can't carry, non-https origins, non-Secure cookies, a missing admin host/origin, and a non-SMTP mailer. Blank secret lines copied from `.env.example` fall back to dev defaults only outside prod. |
