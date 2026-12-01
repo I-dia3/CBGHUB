@@ -1,0 +1,34 @@
+# Production override (D12): the host Nginx terminates TLS and proxies to the
+# api container on 127.0.0.1:8000; the Compose nginx service is not used.
+#
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml run --rm api alembic upgrade head
+#
+# All secrets come from ../.env (CBG_ENV=prod refuses to start if any are
+# missing, duplicated, or dev defaults).
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+  api:
+    env_file:
+      - path: ../.env
+        required: true
+    environment:
+      CBG_ENV: prod
+      CBG_BASE_DOMAIN: createbegreat.com
+      CBG_COOKIE_DOMAIN: .createbegreat.com
+      CBG_ALLOWED_ORIGINS: https://createbegreat.com,https://branch.createbegreat.com
+      CBG_ADMIN_ORIGIN: https://admin.createbegreat.com
+      CBG_ADMIN_HOST: admin.createbegreat.com
+      CBG_AUTH_PUBLIC_URL: https://createbegreat.com/auth
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.17.0.1}
+    # Migrations are an explicit deploy step in prod (see header).
+    command: ["sh", "-c", "exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips \"$${FORWARDED_ALLOW_IPS}\" --no-server-header --workers 2"]
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  nginx:
+    profiles: ["never"]

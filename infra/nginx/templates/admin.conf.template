@@ -1,0 +1,45 @@
+# admin.${CBG_BASE_DOMAIN}: staff dashboard SPA + /admin/v1/* only.
+# /api/v1/* is NEVER routed here. Optional IP allow-list (D10): uncomment.
+server {
+    listen 80;
+    server_name admin.${CBG_BASE_DOMAIN};
+    root /srv/web/admin;
+
+    # include /etc/nginx/snippets/admin-allowlist.conf;
+
+    location /api/ { return 404; }
+    location /.well-known/ { return 404; }
+
+    location = /admin/v1/auth/login {
+        limit_req zone=cbg_staff_login burst=5 nodelay;
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/proxy-api.conf;
+        proxy_pass http://${CBG_API_UPSTREAM};
+    }
+
+    location /admin/v1/ {
+        limit_req zone=cbg_api burst=40 nodelay;
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/proxy-api.conf;
+        proxy_pass http://${CBG_API_UPSTREAM};
+    }
+
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+        try_files $uri /index.html;
+    }
+}

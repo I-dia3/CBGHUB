@@ -1,0 +1,108 @@
+name: ci
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/branch_core
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show  # installs the toolchain pinned in rust-toolchain.toml
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: cargo audit (advisory)
+        continue-on-error: true
+        run: cargo install cargo-audit --locked && cargo audit
+
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: cbg
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cbg" --health-interval 3s
+          --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://cbg_app:cbg_app_test@localhost:5432/cbg
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://cbg_owner:cbg_owner_test@localhost:5432/cbg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Bootstrap roles and extensions
+        env: { PGPASSWORD: postgres_test }
+        run: >
+          psql -h localhost -U postgres -d cbg -v owner_pw=cbg_owner_test -v app_pw=cbg_app_test -v db=cbg
+          -f infra/postgres/bootstrap.sql
+      - run: pip install -r server/requirements-dev.lock
+      - name: Build branch_core wheel (maturin) and install it
+        run: |
+          rustup show
+          maturin build --release --locked -m crates/branch_core/branch_core_py/Cargo.toml -o dist
+          pip install dist/branch_core-*.whl
+      - name: pytest (real PostgreSQL, offline; includes OpenAPI drift guard)
+        working-directory: server
+        run: python -m pytest -q
+      - name: pip-audit (advisory)
+        continue-on-error: true
+        run: pip install pip-audit && pip-audit -r server/requirements.lock
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:api  # generated API types match server/openapi.json
+      - run: npm run typecheck
+      - run: npm run build
+      - name: npm audit (advisory)
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [rust, server, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Start the test stack (postgres, api CBG_ENV=test, nginx + SPAs)
+        run: docker compose -f infra/docker-compose.test.yml --profile e2e up -d --build --wait
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run e2e
+        working-directory: web
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+      - if: failure()
+        run: docker compose -f infra/docker-compose.test.yml --profile e2e logs
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [rust, server]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/docker-compose.yml build

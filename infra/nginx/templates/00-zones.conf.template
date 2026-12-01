@@ -1,0 +1,15 @@
+# Rate-limit zones (http context), per client IP. Rates are template
+# variables: production-like defaults in Dockerfile.nginx; the E2E stack raises
+# them because every test request comes from one address.
+limit_req_zone $binary_remote_addr zone=cbg_auth:10m rate=${CBG_RATE_AUTH};
+limit_req_zone $binary_remote_addr zone=cbg_device:10m rate=${CBG_RATE_DEVICE};
+limit_req_zone $binary_remote_addr zone=cbg_staff_login:10m rate=${CBG_RATE_STAFF_LOGIN};
+limit_req_zone $binary_remote_addr zone=cbg_api:10m rate=${CBG_RATE_API};
+limit_req_status 429;
+server_tokens off;
+
+# Unknown hosts: drop.
+server {
+    listen 80 default_server;
+    return 444;
+}

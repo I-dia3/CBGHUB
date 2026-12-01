@@ -1,0 +1,102 @@
+# Test stack. Throwaway Postgres (tmpfs), plus:
+#   - toolbox (profile "tools"): cargo + maturin + pytest in Linux, so tests run
+#     identically on Windows (Docker Desktop), Linux and CI.
+#   - api + nginx (profile "e2e"): real API (CBG_ENV=test, frozen clock) and the
+#     built SPAs behind nginx on http://*.cbg.localhost:8088 for Playwright.
+name: cbg-hub-test
+
+x-test-env: &test-env
+  CBG_ENV: test
+  DATABASE_URL: postgresql+asyncpg://cbg_app:cbg_app_test@postgres:5432/cbg
+  MIGRATION_DATABASE_URL: postgresql+asyncpg://cbg_owner:cbg_owner_test@postgres:5432/cbg
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: cbg
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_test
+      CBG_OWNER_PASSWORD: cbg_owner_test
+      CBG_APP_PASSWORD: cbg_app_test
+    ports:
+      - "127.0.0.1:55433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./postgres/00-roles-extensions.sh:/docker-entrypoint-initdb.d/00-roles-extensions.sh:ro
+      - ./postgres/bootstrap.sql:/cbg-bootstrap/bootstrap.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cbg"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  toolbox:
+    profiles: ["tools"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+      target: toolbox
+    image: cbg-hub-toolbox:dev
+    entrypoint: ["sh", "/work/infra/toolbox/run.sh"]
+    environment:
+      <<: *test-env
+      CBG_TEST_DB_HOST: postgres
+      CARGO_HOME: /cache/cargo-home
+    volumes:
+      - ..:/work
+      - cbg-hub-cache:/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    profiles: ["e2e"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+      target: runtime
+    image: cbg-hub-api:test
+    environment:
+      <<: *test-env
+      CBG_BASE_DOMAIN: cbg.localhost
+      CBG_COOKIE_DOMAIN: .cbg.localhost
+      CBG_ALLOWED_ORIGINS: http://cbg.localhost:8088,http://branch.cbg.localhost:8088
+      CBG_ADMIN_ORIGIN: http://admin.cbg.localhost:8088
+      CBG_ADMIN_HOST: admin.cbg.localhost
+      CBG_AUTH_PUBLIC_URL: http://cbg.localhost:8088/auth
+      FORWARDED_ALLOW_IPS: "*"
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  nginx:
+    profiles: ["e2e"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.nginx
+    image: cbg-hub-nginx:test
+    environment:
+      CBG_BASE_DOMAIN: cbg.localhost
+      CBG_API_UPSTREAM: api:8000
+      CBG_API_ORIGIN: http://api.cbg.localhost:8088
+      # One client IP runs the whole suite: raise limits (zones stay active).
+      CBG_RATE_AUTH: 6000r/m
+      CBG_RATE_DEVICE: 6000r/m
+      CBG_RATE_STAFF_LOGIN: 6000r/m
+      CBG_RATE_API: 200r/s
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  cbg-hub-cache:

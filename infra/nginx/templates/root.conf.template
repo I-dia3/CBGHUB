@@ -1,0 +1,23 @@
+# ${CBG_BASE_DOMAIN}: /auth/* = CBG Auth Gateway SPA; everything else 404 (hub is Phase 05).
+server {
+    listen 80;
+    server_name ${CBG_BASE_DOMAIN};
+    root /srv/web;
+
+    location = /auth { return 301 /auth/; }
+
+    location /auth/assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location /auth/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${CBG_API_ORIGIN}; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /auth/index.html;
+    }
+
+    location / { return 404; }
+}

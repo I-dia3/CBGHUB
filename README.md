@@ -1,6 +1,83 @@
-# CBGHUB
+# CBG Hub (`cbg-hub`)
 
-CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator Stamps, cloud sync, server-side AI, and the staff admin control plane. The Branch app lives in its own repository.
+CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator Stamps, and the staff admin control plane (later: cloud sync and server-side AI). The Branch app lives in its own repository and talks to this one only through versioned contracts.
 
 - [PHASE-OVERVIEW.md](PHASE-OVERVIEW.md) — roadmap and cross-phase invariants
-- [phase-01-platform-core-licensing-and-admin.md](phase-01-platform-core-licensing-and-admin.md) — active phase spec (draft, awaiting approval)
+- [phase-01-platform-core-licensing-and-admin.md](phase-01-platform-core-licensing-and-admin.md) — Phase 01 spec (complete)
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `crates/branch_core/` | Rust: `branch_core_lib` (pure Ed25519 leases, Creator Stamp ids, `.branch` signing/hashing), `branch_core_py` (PyO3 → Python module `branch_core`), shared `test-vectors/` |
+| `server/` | FastAPI API, SQLAlchemy 2 async models, Alembic migrations, ops CLI, pytest suite. `server/openapi.json` is the committed API contract. |
+| `web/auth/` | CBG Auth Gateway SPA (served at `<domain>/auth/`): sign up/in, account status, desktop device-link |
+| `web/admin/` | Staff Admin Dashboard SPA (served at `admin.<domain>`) |
+| `web/shared/api/schema.d.ts` | TypeScript types generated from `server/openapi.json` (committed; CI fails on drift) |
+| `infra/` | Compose stacks, Dockerfiles, Postgres bootstrap, nginx templates for Compose, and production host-Nginx vhosts (`infra/nginx/host/`) |
+
+## Quick start (Windows or Linux)
+
+Requirements: **Docker** (Docker Desktop on Windows), **Node 22**, and [**`just`**](https://github.com/casey/just) (`winget install Casey.Just` on Windows; `brew install just` or your package manager elsewhere).
+
+You do **not** need Rust, Python or Visual Studio Build Tools on the host: `cargo` and `pytest` run in a pinned Linux toolbox container (the same toolchain as CI and the production image), so Windows behaves exactly like Linux.
+
+```sh
+cp .env.example .env     # optional for dev; required for prod
+just setup               # web deps, Playwright Chromium, toolbox image
+just up                  # postgres + api + nginx, all bound to 127.0.0.1
+```
+
+| URL | What |
+| --- | --- |
+| <http://cbg.localhost:8080/auth/> | Auth Gateway |
+| <http://admin.cbg.localhost:8080/> | Staff Admin Dashboard |
+| <http://api.cbg.localhost:8080/docs> | API docs (dev only) |
+
+`*.localhost` resolves to 127.0.0.1 inside Chromium-based browsers with no hosts-file edits (verified by the E2E cookie spike). Other browsers may need `127.0.0.1 cbg.localhost api.cbg.localhost admin.cbg.localhost` in the hosts file.
+
+Create the first staff account. It prints the TOTP provisioning URI once; scan it into an authenticator app:
+
+```sh
+just cli create-super-admin --email you@createbegreat.com --name "Your Name"
+just cli create-staff --email sue@createbegreat.com --name Sue --role support --reason "New support hire"
+just cli verify-audit-chain
+```
+
+In dev, emails (verification, password reset) are printed to the API log: `just logs api`.
+
+## Tests
+
+```sh
+just test          # everything below, in CI order
+just test-rust     # cargo fmt --check, clippy -D warnings, cargo test (shared vectors + fuzz)
+just test-server   # pytest against real PostgreSQL 16 + pgvector, offline, frozen clock
+just web-check     # TypeScript typecheck + generated-API-type drift check
+just e2e           # Playwright (auth + admin) against the Compose test stack on :8088
+just test-down     # discard the test stack
+```
+
+All suites are deterministic and offline: injected frozen clock, fixed-seed keys from `crates/branch_core/test-vectors`, a throwaway Postgres container, and Playwright blocks every request outside the test stack.
+
+- After an intended API change: `just openapi` regenerates `server/openapi.json` and the TS types; review the diff.
+- After an intended change to the crypto wire formats: `just vectors`, and review the diff very carefully — installed desktop apps depend on these exact bytes.
+
+Running natively instead of in the toolbox (Linux/macOS, or Windows with MSVC Build Tools): create a venv, `pip install -r server/requirements-dev.lock`, `maturin develop -m crates/branch_core/branch_core_py/Cargo.toml`, start the test DB with `docker compose -f infra/docker-compose.test.yml up -d postgres`, then `cd server && pytest`. Native Rust on Windows needs the MSVC linker; the toolbox avoids that requirement.
+
+## Production (D12)
+
+The VPS's existing host Nginx terminates TLS (Certbot) and keeps serving `branch.createbegreat.com`. CBG Hub adds three vhosts next to it — `createbegreat.com` (`/auth/*`), `api.createbegreat.com`, `admin.createbegreat.com` — from [infra/nginx/host/](infra/nginx/host/README.md). Containers:
+
+```sh
+python -m app.cli gen-secrets          # or via the api image; put the values in .env with CBG_ENV=prod
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml run --rm api alembic upgrade head
+```
+
+The API refuses to start in `prod` if any secret is missing, duplicated, malformed or a dev default, or if origins aren't https, cookies aren't Secure, SMTP isn't configured, or staff TOTP is off. `/docs`, `/openapi.json` and the test hooks are not served in prod.
+
+## Contracts with the Branch repo
+
+- Lease tokens `CBGL1.<payload>.<sig>`, verified with `branch_core_lib::verify_device_license_lease` (signature → device → app → paused → expired). Public keys: `GET https://api.createbegreat.com/.well-known/cbg-license-keys.json`.
+- Desktop device-link: open `https://createbegreat.com/auth/device-link?app=branch&code_challenge=…&state=…&device_id_hash=…&device_name=…&platform=…&redirect_uri=branch://auth-callback`, receive `branch://auth-callback?code=…&state=…`, then `POST /api/v1/device/activate`. Silent refresh: `POST /api/v1/device/refresh` (rotating `device_token`). Denials carry a signed `notice` lease.
+- Web: cookies on `.createbegreat.com`, `GET /api/v1/me` for profile + effective entitlement.

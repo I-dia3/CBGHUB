@@ -1,0 +1,13 @@
+**/.git
+**/target
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info
+**/dist
+**/test-results
+**/playwright-report
+.env
+.env.*
+!.env.example
