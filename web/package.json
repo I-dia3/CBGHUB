@@ -1,0 +1,23 @@
+{
+  "name": "cbg-hub-web",
+  "private": true,
+  "type": "module",
+  "workspaces": ["auth", "admin"],
+  "scripts": {
+    "gen:api": "openapi-typescript ../server/openapi.json -o shared/api/schema.d.ts",
+    "check:api": "openapi-typescript ../server/openapi.json -o shared/api/schema.check.d.ts && node e2e-support/diff.mjs shared/api/schema.d.ts shared/api/schema.check.d.ts",
+    "typecheck": "npm run typecheck -w auth && npm run typecheck -w admin",
+    "build": "npm run build -w auth && npm run build -w admin",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0"
+  }
+}
