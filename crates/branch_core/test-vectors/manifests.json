@@ -1,0 +1,130 @@
+{
+  "canonical_cases": [
+    {
+      "canonical": "{\"a\":2,\"b\":1}",
+      "input": "{\"b\":1,\"a\":2}"
+    },
+    {
+      "canonical": "{\"a\":2,\"b\":1}",
+      "input": "{ \"a\" : 2 , \"b\" : 1 }"
+    },
+    {
+      "canonical": "{\"a\":\"é\",\"z\":{\"c\":null,\"d\":[1,{\"x\":1,\"y\":2}]}}",
+      "input": "{\"z\":{\"d\":[1,{\"y\":2,\"x\":1}],\"c\":null},\"a\":\"é\"}"
+    },
+    {
+      "canonical": "{\"m\":18446744073709551615,\"n\":-9007199254740993}",
+      "input": "{\"n\":-9007199254740993,\"m\":18446744073709551615}"
+    }
+  ],
+  "creator_public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+  "creator_seed_hex": "c86ac1abeb01e61268f15cd17e4b06f2dbaa14a3d371b64643f29a20d05754a2",
+  "description": "Manifest signing vectors. Fields are provisional (Phase 02); mechanics are locked.",
+  "manifest": {
+    "app_id": "branch",
+    "archive_hash": "c316a2b3178ad1172060cc16eb7dacbac095d25be038b3f956189df5dc787ae0",
+    "creator_stamp_id": "CBG-J3DN-V3XR-XPHE-AZ24",
+    "format_version": 1,
+    "nested": {
+      "a": {
+        "y": "x",
+        "z": 0
+      },
+      "b": [
+        3,
+        -1,
+        true,
+        null
+      ]
+    },
+    "pen_name": "Ada Quill",
+    "signed_at": 1798761600,
+    "story_id": "33333333-3333-4333-8333-333333333333",
+    "unicode": "naïve — ✓"
+  },
+  "manifest_bytes": "{\"app_id\":\"branch\",\"archive_hash\":\"c316a2b3178ad1172060cc16eb7dacbac095d25be038b3f956189df5dc787ae0\",\"creator_stamp_id\":\"CBG-J3DN-V3XR-XPHE-AZ24\",\"format_version\":1,\"nested\":{\"a\":{\"y\":\"x\",\"z\":0},\"b\":[3,-1,true,null]},\"pen_name\":\"Ada Quill\",\"signed_at\":1798761600,\"story_id\":\"33333333-3333-4333-8333-333333333333\",\"unicode\":\"naïve — ✓\"}",
+  "sign_errors": [
+    {
+      "error": "float",
+      "manifest": {
+        "creator_stamp_id": "CBG-J3DN-V3XR-XPHE-AZ24",
+        "x": 1.5
+      },
+      "name": "float"
+    },
+    {
+      "error": "not_object",
+      "manifest": [
+        1,
+        2
+      ],
+      "name": "not-object"
+    },
+    {
+      "error": "missing_stamp_id",
+      "manifest": {
+        "pen_name": "x"
+      },
+      "name": "missing-stamp-id"
+    },
+    {
+      "error": "stamp_id_mismatch",
+      "manifest": {
+        "creator_stamp_id": "CBG-VV5M-EF22-K0NC-ZZA4"
+      },
+      "name": "stamp-id-of-other-key"
+    }
+  ],
+  "signature_hex": "51e885a8cf457ac4796521c3c77e308ce685708cd6559a564636e6b576a39e21ef6b0efeb8dfb0de0378299c91afd2e325efbfa4534a9229a7d2815110a77407",
+  "verify_cases": [
+    {
+      "manifest_bytes_b64": "eyJhcHBfaWQiOiJicmFuY2giLCJhcmNoaXZlX2hhc2giOiJjMzE2YTJiMzE3OGFkMTE3MjA2MGNjMTZlYjdkYWNiYWMwOTVkMjViZTAzOGIzZjk1NjE4OWRmNWRjNzg3YWUwIiwiY3JlYXRvcl9zdGFtcF9pZCI6IkNCRy1KM0ROLVYzWFItWFBIRS1BWjI0IiwiZm9ybWF0X3ZlcnNpb24iOjEsIm5lc3RlZCI6eyJhIjp7InkiOiJ4IiwieiI6MH0sImIiOlszLC0xLHRydWUsbnVsbF19LCJwZW5fbmFtZSI6IkFkYSBRdWlsbCIsInNpZ25lZF9hdCI6MTc5ODc2MTYwMCwic3RvcnlfaWQiOiIzMzMzMzMzMy0zMzMzLTQzMzMtODMzMy0zMzMzMzMzMzMzMzMiLCJ1bmljb2RlIjoibmHDr3ZlIOKAlCDinJMifQ==",
+      "name": "valid",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "signature_hex": "51e885a8cf457ac4796521c3c77e308ce685708cd6559a564636e6b576a39e21ef6b0efeb8dfb0de0378299c91afd2e325efbfa4534a9229a7d2815110a77407",
+      "verdict": "valid"
+    },
+    {
+      "manifest_bytes_b64": "eyJhcHBfaWQiOiJicmFuY2giLCJhcmNoaXZlX2hhc2giOiJjMzE2YTJiMzE3OGFkMTE3MjA2MGNjMTZlYjdkYWNiYWMwOTVkMjViZTAzOGIzZjk1NjE4OWRmNWRjNzg3YWUwIiwiY3JlYXRvcl9zdGFtcF9pZCI6IkNCRy1KM0ROLVYzWFItWFBIRS1BWjI0IiwiZm9ybWF0X3ZlcnNpb24iOjEsIm5lc3RlZCI6eyJhIjp7InkiOiJ4IiwieiI6MH0sImIiOlszLC0xLHRydWUsbnVsbF19LCJwZW5fbmFtZSI6IkJvYiBRdWlsbCIsInNpZ25lZF9hdCI6MTc5ODc2MTYwMCwic3RvcnlfaWQiOiIzMzMzMzMzMy0zMzMzLTQzMzMtODMzMy0zMzMzMzMzMzMzMzMiLCJ1bmljb2RlIjoibmHDr3ZlIOKAlCDinJMifQ==",
+      "name": "tampered-bytes",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "signature_hex": "51e885a8cf457ac4796521c3c77e308ce685708cd6559a564636e6b576a39e21ef6b0efeb8dfb0de0378299c91afd2e325efbfa4534a9229a7d2815110a77407",
+      "verdict": "invalid_signature"
+    },
+    {
+      "manifest_bytes_b64": "eyJhcHBfaWQiOiJicmFuY2giLCJhcmNoaXZlX2hhc2giOiJjMzE2YTJiMzE3OGFkMTE3MjA2MGNjMTZlYjdkYWNiYWMwOTVkMjViZTAzOGIzZjk1NjE4OWRmNWRjNzg3YWUwIiwiY3JlYXRvcl9zdGFtcF9pZCI6IkNCRy1KM0ROLVYzWFItWFBIRS1BWjI0IiwiZm9ybWF0X3ZlcnNpb24iOjEsIm5lc3RlZCI6eyJhIjp7InkiOiJ4IiwieiI6MH0sImIiOlszLC0xLHRydWUsbnVsbF19LCJwZW5fbmFtZSI6IkFkYSBRdWlsbCIsInNpZ25lZF9hdCI6MTc5ODc2MTYwMCwic3RvcnlfaWQiOiIzMzMzMzMzMy0zMzMzLTQzMzMtODMzMy0zMzMzMzMzMzMzMzMiLCJ1bmljb2RlIjoibmHDr3ZlIOKAlCDinJMifQ==",
+      "name": "wrong-key",
+      "public_key_hex": "165ff8e710c8ce85241f17f7a982dd2c8db69860a1d9f66343a9f180072ce52f",
+      "signature_hex": "51e885a8cf457ac4796521c3c77e308ce685708cd6559a564636e6b576a39e21ef6b0efeb8dfb0de0378299c91afd2e325efbfa4534a9229a7d2815110a77407",
+      "verdict": "invalid_signature"
+    },
+    {
+      "manifest_bytes_b64": "eyJhcHBfaWQiOiJicmFuY2giLCJhcmNoaXZlX2hhc2giOiJjMzE2YTJiMzE3OGFkMTE3MjA2MGNjMTZlYjdkYWNiYWMwOTVkMjViZTAzOGIzZjk1NjE4OWRmNWRjNzg3YWUwIiwiY3JlYXRvcl9zdGFtcF9pZCI6IkNCRy1KM0ROLVYzWFItWFBIRS1BWjI0IiwiZm9ybWF0X3ZlcnNpb24iOjEsIm5lc3RlZCI6eyJhIjp7InkiOiJ4IiwieiI6MH0sImIiOlszLC0xLHRydWUsbnVsbF19LCJwZW5fbmFtZSI6IkFkYSBRdWlsbCIsInNpZ25lZF9hdCI6MTc5ODc2MTYwMCwic3RvcnlfaWQiOiIzMzMzMzMzMy0zMzMzLTQzMzMtODMzMy0zMzMzMzMzMzMzMzMiLCJ1bmljb2RlIjoibmHDr3ZlIOKAlCDinJMifQ==",
+      "name": "short-signature",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "signature_hex": "51e885a8cf457ac4796521c3c77e308ce685708cd6559a564636e6b576a39e21ef6b0efeb8dfb0de0378299c91afd2e325efbfa4534a9229a7d2815110a774",
+      "verdict": "invalid_signature"
+    },
+    {
+      "manifest_bytes_b64": "eyJhcHBfaWQiOiJicmFuY2giLCJhcmNoaXZlX2hhc2giOiJjMzE2YTJiMzE3OGFkMTE3MjA2MGNjMTZlYjdkYWNiYWMwOTVkMjViZTAzOGIzZjk1NjE4OWRmNWRjNzg3YWUwIiwiY3JlYXRvcl9zdGFtcF9pZCI6IkNCRy1KM0ROLVYzWFItWFBIRS1BWjI0IiwiZm9ybWF0X3ZlcnNpb24iOjEsIm5lc3RlZCI6eyJhIjp7InkiOiJ4IiwieiI6MH0sImIiOlszLC0xLHRydWUsbnVsbF19LCJwZW5fbmFtZSI6IkFkYSBRdWlsbCIsInNpZ25lZF9hdCI6MTc5ODc2MTYwMCwic3RvcnlfaWQiOiIzMzMzMzMzMy0zMzMzLTQzMzMtODMzMy0zMzMzMzMzMzMzMzMiLCJ1bmljb2RlIjoibmHDr3ZlIOKAlCDinJMifQ==",
+      "name": "lease-domain-signature",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "signature_hex": "bee8c8337d59fe55a18317247c75efa077facdc96827f5ef851eaae7ba7dc036c9858239edbbe7cc836158b439821aef5a49006ab7a29123a9ed3bfcbbbf280a",
+      "verdict": "invalid_signature"
+    },
+    {
+      "manifest_bytes_b64": "eyJhcHBfaWQiOiJicmFuY2giLCJhcmNoaXZlX2hhc2giOiJjMzE2YTJiMzE3OGFkMTE3MjA2MGNjMTZlYjdkYWNiYWMwOTVkMjViZTAzOGIzZjk1NjE4OWRmNWRjNzg3YWUwIiwiY3JlYXRvcl9zdGFtcF9pZCI6IkNCRy1WVjVNLUVGMjItSzBOQy1aWkE0IiwiZm9ybWF0X3ZlcnNpb24iOjEsIm5lc3RlZCI6eyJhIjp7InkiOiJ4IiwieiI6MH0sImIiOlszLC0xLHRydWUsbnVsbF19LCJwZW5fbmFtZSI6IkFkYSBRdWlsbCIsInNpZ25lZF9hdCI6MTc5ODc2MTYwMCwic3RvcnlfaWQiOiIzMzMzMzMzMy0zMzMzLTQzMzMtODMzMy0zMzMzMzMzMzMzMzMiLCJ1bmljb2RlIjoibmHDr3ZlIOKAlCDinJMifQ==",
+      "name": "stamp-id-mismatch",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "signature_hex": "50ea360b961681074d34c30af86b21334f9c5fe82799780bc82f3559193dc6647a0dfbe002f8c70d2bca91d513b78b611a0ed4958d2c5b4078ffd08261537706",
+      "verdict": "stamp_id_mismatch"
+    },
+    {
+      "manifest_bytes_b64": "eyJjcmVhdG9yX3N0YW1wX2lkIjogIlgifQ==",
+      "name": "non-canonical-but-signed",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "signature_hex": "03223b4a50c3520232185934a1198bcc1f5107f8d8b4f9d3154c32c1349b7866e2a5811abb8d123cfceb204a925635722bb5a2ec34e01428bfe21251fe10db05",
+      "verdict": "malformed"
+    }
+  ]
+}

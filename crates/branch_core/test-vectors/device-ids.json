@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "app_id": "branch",
+      "device_id_hash": "b7b1a88e22cf1100e2dc5b58aa7c5e9c93ebbc6a0cf4f83def9819b448ff9488",
+      "machine_id": "MACHINE-A"
+    },
+    {
+      "app_id": "branch",
+      "device_id_hash": "4124b943f639edba2d3a1dee82b6d60aca6f0df5195ac0e084613ec75cd879ef",
+      "machine_id": "MACHINE-B"
+    },
+    {
+      "app_id": "other-app",
+      "device_id_hash": "090032c35ccc1eac3dcc20bc0c445f9ffcc0677bc5e6c992c923be30d32748bd",
+      "machine_id": "MACHINE-A"
+    },
+    {
+      "app_id": "branch",
+      "device_id_hash": "cfe9762c43e317f3c9506c5933df1d10b951b1058845776ba7f1c0dd19455ece",
+      "machine_id": "4c4c4544-0042-3510-8051-b4c04f4e3632"
+    }
+  ]
+}

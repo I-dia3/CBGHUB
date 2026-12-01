@@ -1,0 +1,30 @@
+{
+  "creators": [
+    {
+      "creator_stamp_id": "CBG-J3DN-V3XR-XPHE-AZ24",
+      "public_key_hex": "f35c7b82aee061f949651881ae2a4aa4a4357519ecc624c5d1389cfdba077de7",
+      "seed_hex": "c86ac1abeb01e61268f15cd17e4b06f2dbaa14a3d371b64643f29a20d05754a2"
+    },
+    {
+      "creator_stamp_id": "CBG-VV5M-EF22-K0NC-ZZA4",
+      "public_key_hex": "165ff8e710c8ce85241f17f7a982dd2c8db69860a1d9f66343a9f180072ce52f",
+      "seed_hex": "9662ec42127e29ce35738ba3e13d9cf2a7e5736bc89da84142a0ddf8d08a15b3"
+    },
+    {
+      "creator_stamp_id": "CBG-GFTZ-KF77-SQTE-5R3N",
+      "public_key_hex": "6faf525a7e6ebe45cb733e17a83371ed35eac2d14b5227fe7764ddca0152eedc",
+      "seed_hex": "3c38a35309b458f3d3a4ef62796762319c2056b515f3abb209b2ee998ee6bc10"
+    }
+  ],
+  "description": "Fixed-seed Ed25519 keys. seed = SHA-256('cbg-test-vector:<label>').",
+  "other_server": {
+    "kid": "test-other",
+    "public_key_hex": "b71295214df9c7bbb4d0d08f0c1227f5e37bc9879f7a66078855b34ebe554e75",
+    "seed_hex": "4f41aeb62a813647b452727c00c55d3a0f3d4f69a08dd0a6a13e81675249bd6e"
+  },
+  "server": {
+    "kid": "test-2027-01",
+    "public_key_hex": "4e9b6c9a494449d6d589921f8402e6e2a6a9d44c833889c75e304370bf1a6d41",
+    "seed_hex": "8b8de1548ab5e34552426226cb92ace3710b26760da9dfe011a14cac8f9520cd"
+  }
+}

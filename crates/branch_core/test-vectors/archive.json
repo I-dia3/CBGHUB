@@ -1,0 +1,206 @@
+{
+  "cases": [
+    {
+      "entries": [
+        {
+          "content_b64": "eyJ0aXRsZSI6IlRoZSBMb25nIEJyYW5jaCJ9",
+          "path": "story.json"
+        },
+        {
+          "content_b64": "IyBDaGFwdGVyIE9uZQoKSXQgYmVnYW4gd2l0aCBhIHNlZWQu",
+          "path": "chapters/001.md"
+        },
+        {
+          "content_b64": "iVBORwABAgM=",
+          "path": "assets/cover.png"
+        }
+      ],
+      "hash_hex": "c316a2b3178ad1172060cc16eb7dacbac095d25be038b3f956189df5dc787ae0",
+      "name": "base"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "iVBORwABAgM=",
+          "path": "assets/cover.png"
+        },
+        {
+          "content_b64": "IyBDaGFwdGVyIE9uZQoKSXQgYmVnYW4gd2l0aCBhIHNlZWQu",
+          "path": "chapters/001.md"
+        },
+        {
+          "content_b64": "eyJ0aXRsZSI6IlRoZSBMb25nIEJyYW5jaCJ9",
+          "path": "story.json"
+        }
+      ],
+      "hash_hex": "c316a2b3178ad1172060cc16eb7dacbac095d25be038b3f956189df5dc787ae0",
+      "name": "reordered"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eyJ0aXRsZSI6IlRoZSBMb25nIEJyYW5jaCJ9",
+          "path": "story.json"
+        },
+        {
+          "content_b64": "IyBDaGFwdGVyIE9uZQoKSXQgYmVnYW4gd2l0aCBhIHNlZWQu",
+          "path": "chapters/002.md"
+        },
+        {
+          "content_b64": "iVBORwABAgM=",
+          "path": "assets/cover.png"
+        }
+      ],
+      "hash_hex": "b654681d80a73337aa6a597ca589326884762e423db891f4e867442e93d75382",
+      "name": "renamed"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eyJ0aXRsZSI6IlRoZSBMb25nIEJyYW5jaCJ9",
+          "path": "story.json"
+        },
+        {
+          "content_b64": "IyBDaGFwdGVyIE9uZQoKSXQgYmVnYW4gd2l0aCBhIHRyZWUu",
+          "path": "chapters/001.md"
+        },
+        {
+          "content_b64": "iVBORwABAgM=",
+          "path": "assets/cover.png"
+        }
+      ],
+      "hash_hex": "bf942c61b277d88094beefd95efb101e36028e597d9ebd4cd35d47c556a7f59a",
+      "name": "content-edited"
+    },
+    {
+      "entries": [],
+      "hash_hex": "a0475aeac14c64c87c3489f4c3941d07b752a34b1c308be327b2664bf3886da0",
+      "name": "empty"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eg==",
+          "path": "Zed.md"
+        },
+        {
+          "content_b64": "YQ==",
+          "path": "a.md"
+        },
+        {
+          "content_b64": "dQ==",
+          "path": "ä.md"
+        }
+      ],
+      "hash_hex": "4799989e294c54cebf5646d98486783e54aef3c5dd50e98950750de83b8ee7fc",
+      "name": "utf8-byte-order"
+    }
+  ],
+  "description": "Archive hash vectors. 'reordered' must equal 'base'.",
+  "rejects": [
+    {
+      "entries": [
+        {
+          "content_b64": "MQ==",
+          "path": "a.md"
+        },
+        {
+          "content_b64": "Mg==",
+          "path": "a.md"
+        }
+      ],
+      "error": "duplicate_path",
+      "name": "duplicate"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "../evil"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "dotdot"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "a/../b"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "inner-dotdot"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "/etc/passwd"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "absolute"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "a\\b"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "backslash"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "C:/x"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "drive"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "a//b"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "empty-segment"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "./a"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "dot-segment"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": "a/"
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "trailing-slash"
+    },
+    {
+      "entries": [
+        {
+          "content_b64": "eA==",
+          "path": ""
+        }
+      ],
+      "error": "unsafe_path",
+      "name": "empty"
+    }
+  ]
+}

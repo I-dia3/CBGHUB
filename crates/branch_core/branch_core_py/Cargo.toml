@@ -1,0 +1,16 @@
+[package]
+name = "branch_core_py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "branch_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+branch_core_lib.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py312"] }
