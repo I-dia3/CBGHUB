@@ -1,6 +1,6 @@
 # Phase 01 — Platform Core, Licensing & Staff Admin
 
-**Status:** Draft spec · awaiting approval · no code written
+**Status:** Approved 2026-12-01 · implementation in progress
 **Date:** 2026-12-01
 **Scope in one line:** Minimal CBG Auth Gateway, device-locked offline licensing, Creator Stamps, and the protected Staff Admin Dashboard, on a Python + Rust + PostgreSQL monorepo.
 
@@ -607,9 +607,26 @@ Under `CBG_ENV=test` only: a `Clock` endpoint to freeze/advance time, a mail out
 
 ---
 
-## 9. Open architectural decisions (need your call)
+## 9. Decisions (resolved 2026-12-01)
 
-Each has a **recommendation**; nothing starts on the affected area until confirmed.
+The spec and all additions in it were approved. Resolutions:
+
+| # | Resolution |
+|---|---|
+| D1 | **Approved.** Custodial, envelope-encrypted (AES-256-GCM, wrapped DEK) Creator Stamp keys; key rotation planned for Phase 02. |
+| D2 | **Approved.** Staff TOTP mandatory in `prod`. |
+| D3 | **Approved.** Email verification + password reset behind a pluggable `Mailer` (dev/test stub; configurable provider in prod). |
+| D4, D8, D9, D15 | **Approved as recommended** (OAuth schema + flag-disabled routes; loopback redirect opt-in per app; 14-day lease TTL with daily refresh; rotating device token, PoP deferred). |
+| D5 | **Approved.** No self-service device unlink in Phase 01. |
+| D6, D7 | **Confirmed.** `story_cloud_quota` counts stories; seats are per user per `app_id`. |
+| D10 | **Approved.** Optional IP allow-list for the admin host. |
+| D11 | **Approved.** Staff management via CLI only. |
+| D12 | **Resolved.** The VPS already runs a *host* Nginx that serves `branch.createbegreat.com` and terminates TLS (Certbot/Let's Encrypt). Compose's Nginx is for **local dev/testing only** (bound to localhost ports). `infra/` also ships **production host-Nginx reverse-proxy templates** for `createbegreat.com` (`/auth/*`), `api.createbegreat.com`, and `admin.createbegreat.com` that sit alongside Branch's existing vhost and proxy to the `api` container (and serve the built SPAs). TLS stays with the host Nginx/Certbot. |
+| D13 | **Approved.** 14-day trial, 7-day past-due grace, 2 seats, 3 cloud stories, immediate cancellation — all configuration. |
+| D14 | **Approved.** Phase 01 locks signing/hashing mechanics; Branch's concrete manifest schema is bound in Phase 02. |
+| Cookie spike | **Approved.** Test Chromium domain-scoped cookies on `*.cbg.localhost` early; fall back to hosts-file entries. |
+
+The original decision text is kept below for rationale.
 
 | # | Decision | Recommendation |
 |---|---|---|
