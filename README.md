@@ -4,12 +4,13 @@ CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator
 
 - [PHASE-OVERVIEW.md](PHASE-OVERVIEW.md) — roadmap and cross-phase invariants
 - [phase-01-platform-core-licensing-and-admin.md](phase-01-platform-core-licensing-and-admin.md) — Phase 01 spec (complete)
+- [phase-02-hybrid-sync-and-provenance.md](phase-02-hybrid-sync-and-provenance.md) — Phase 02 spec (complete)
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `crates/branch_core/` | Rust: `branch_core_lib` (pure Ed25519 leases, Creator Stamp ids, `.branch` signing/hashing), `branch_core_py` (PyO3 → Python module `branch_core`), shared `test-vectors/` |
+| `crates/branch_core/` | Rust: `branch_core_lib` (leases, Creator Stamps and key certificates, strict `.branch` ZIP reader, RFC 8785 JCS, provenance sign/verify, work-for-hire strip, sync trees), `branch_core_py` (PyO3 → Python `branch_core`), `branch_core_wasm` (Branch web), shared `test-vectors/` incl. real Branch fixtures |
 | `server/` | FastAPI API, SQLAlchemy 2 async models, Alembic migrations, ops CLI, pytest suite. `server/openapi.json` is the committed API contract. |
 | `web/auth/` | CBG Auth Gateway SPA (served at `<domain>/auth/`): sign up/in, account status, desktop device-link |
 | `web/admin/` | Staff Admin Dashboard SPA (served at `admin.<domain>`) |
@@ -81,3 +82,11 @@ The API refuses to start in `prod` if any secret is missing, duplicated, malform
 - Lease tokens `CBGL1.<payload>.<sig>`, verified with `branch_core_lib::verify_device_license_lease` (signature → device → app → paused → expired). Public keys: `GET https://api.createbegreat.com/.well-known/cbg-license-keys.json`.
 - Desktop device-link: open `https://createbegreat.com/auth/device-link?app=branch&code_challenge=…&state=…&device_id_hash=…&device_name=…&platform=…&redirect_uri=branch://auth-callback`, receive `branch://auth-callback?code=…&state=…`, then `POST /api/v1/device/activate`. Silent refresh: `POST /api/v1/device/refresh` (rotating `device_token`). Denials carry a signed `notice` lease.
 - Web: cookies on `.createbegreat.com`, `GET /api/v1/me` for profile + effective entitlement.
+
+## Phase 02: sync vault and `.branch` provenance
+
+- **Sync API** (`/api/v1/sync/*`): desktop uses the 15-minute `access_token` returned by `/api/v1/device/activate|refresh` as `Authorization: Bearer`; Branch web uses its cookie session. Push = `POST /blobs/missing` → `PUT /blobs/{sha256}` for the missing ones → `POST /projects/{id}/revisions` with `base_revision`. A stale base gets `409 stale_base` (disjoint changes) or `409 conflict` (overlapping keys listed); nothing is written. Projects are keyed by Branch `story_id` / `universe_id`; quota counts stories (a universe counts its stories).
+- **Provenance:** `POST /api/v1/provenance/sign` (client-computed content root) or `POST /api/v1/sync/projects/{id}/revisions/{n}/sign` (server root) returns the `cbg-provenance/manifest.json` + `signature.json` bytes; `attachProvenance` / `attach_provenance` writes them into the `.branch`. Verify offline with `verifyBranchFile` against `GET /.well-known/cbg-stamp-authority-keys.json`; check `GET /api/v1/provenance/{sha256(manifest)}` online for the CBG signature registry and key status. `stripForWorkForHire` produces the unsigned export.
+- **Branch web:** `just wasm` builds `crates/branch_core/branch_core_wasm/pkg` (ES module) — the same Rust code, no JavaScript reimplementation.
+- **Ops:** `just cli gc-vault --dry-run` / `just cli gc-vault` (retention: 90 days, always the last 50 revisions; deleted projects purged after 30 days) and `just cli rewrap-keys` after setting a new `CBG_KEK`/`CBG_KEK_ID` with the old one in `CBG_KEK_RETIRED`.
+- **Storage:** encrypted objects live in the `blobs` Compose volume (`CBG_BLOB_DIR`); set `CBG_BLOB_STORE=s3` plus the `CBG_S3_*` variables (and `pip install boto3` in the image) for an S3-compatible store.

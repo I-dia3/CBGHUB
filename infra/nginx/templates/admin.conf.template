@@ -3,6 +3,7 @@
 server {
     listen 80;
     server_name admin.${CBG_BASE_DOMAIN};
+    client_max_body_size 64k;
     root /srv/web/admin;
 
     # include /etc/nginx/snippets/admin-allowlist.conf;

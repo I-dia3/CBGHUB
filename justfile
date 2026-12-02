@@ -45,7 +45,7 @@ cli *args:
 # Everything CI runs: Rust, Python, web checks, Playwright E2E
 test: test-rust test-server web-check e2e
 
-# cargo fmt --check, clippy -D warnings, cargo test (shared vectors, fuzz)
+# cargo fmt --check, clippy -D warnings, cargo test (shared vectors, fixtures, fuzz) + WASM build & conformance
 test-rust:
     {{tools}} cargo
 
@@ -83,6 +83,10 @@ openapi:
 # Regenerate crates/branch_core/test-vectors (byte-exact; review the diff!)
 vectors:
     {{tools}} sh -c "cd /work/crates/branch_core && cargo run -q -p branch_core_lib --example gen_test_vectors -- test-vectors"
+
+# Build branch_core_wasm for Branch web -> crates/branch_core/branch_core_wasm/pkg (wasm-bindgen --target web)
+wasm:
+    {{tools}} wasm
 
 # Build the branch_core wheel (abi3) into ./dist
 wheel:

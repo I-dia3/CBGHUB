@@ -67,6 +67,8 @@ services:
       CBG_ADMIN_HOST: admin.cbg.localhost
       CBG_AUTH_PUBLIC_URL: http://cbg.localhost:8088/auth
       FORWARDED_ALLOW_IPS: "*"
+    tmpfs:
+      - /var/lib/cbg/blobs:uid=10001
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]
     depends_on:
       postgres:

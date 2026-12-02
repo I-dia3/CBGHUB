@@ -29,3 +29,10 @@ Thumbs.db
 test-results/
 playwright-report/
 web/shared/api/schema.check.d.ts
+
+# wasm-bindgen output
+crates/branch_core/branch_core_wasm/pkg/
+.tmp-crosscheck/
+
+# local dev vault blobs (CBG_BLOB_DIR default outside Docker)
+server/var/

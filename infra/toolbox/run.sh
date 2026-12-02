@@ -15,7 +15,17 @@ case "${1:-}" in
     cd /work/crates/branch_core
     cargo fmt --all --check
     cargo clippy --all-targets --locked -- -D warnings
-    exec cargo test --locked "$@"
+    cargo test --locked "$@"
+    # branch_core_wasm: build for the browser target and run the shared vectors through it
+    cargo build --locked -q -p branch_core_wasm --target wasm32-unknown-unknown --release
+    wasm-bindgen --target nodejs --out-dir /cache/wasm-pkg "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/branch_core_wasm.wasm"
+    exec node branch_core_wasm/tests/smoke.mjs /cache/wasm-pkg
+    ;;
+  wasm)
+    # Browser package for Branch web: crates/branch_core/branch_core_wasm/pkg (git-ignored)
+    cd /work/crates/branch_core
+    cargo build --locked -q -p branch_core_wasm --target wasm32-unknown-unknown --release
+    exec wasm-bindgen --target web --out-dir branch_core_wasm/pkg "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/branch_core_wasm.wasm"
     ;;
   pytest)
     shift

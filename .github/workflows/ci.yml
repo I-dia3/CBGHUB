@@ -16,6 +16,12 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - name: branch_core_wasm (wasm32 build + shared-vector conformance)
+        run: |
+          cargo install --locked wasm-bindgen-cli --version 0.2.130
+          cargo build --locked -q -p branch_core_wasm --target wasm32-unknown-unknown --release
+          wasm-bindgen --target nodejs --out-dir /tmp/wasm-pkg target/wasm32-unknown-unknown/release/branch_core_wasm.wasm
+          node branch_core_wasm/tests/smoke.mjs /tmp/wasm-pkg
       - name: cargo audit (advisory)
         continue-on-error: true
         run: cargo install cargo-audit --locked && cargo audit
