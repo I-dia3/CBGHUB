@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Any
 
 import branch_core
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -26,6 +27,8 @@ class AppContext:
     key_wrapper: KeyWrapper
     license_seed: bytes = field(repr=False)
     license_public_key: bytes = b""
+    # Phase 02: object store for encrypted vault blobs (app.services.vault.BlobStore)
+    blob_store: Any = None
 
     def __post_init__(self) -> None:
         self.license_public_key = bytes(branch_core.public_key_from_seed(self.license_seed))

@@ -26,6 +26,7 @@ from app.config import Settings
 from app.context import AppContext
 from app.main import build_context, create_app
 from app.services.mailer import OutboxMailer
+from app.services.vault import LocalFsBlobStore
 
 SERVER_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = SERVER_DIR.parent
@@ -45,7 +46,8 @@ BRANCH_ORIGIN = "https://branch.cbg.localhost"
 ADMIN_ORIGIN = ADMIN
 
 TABLES = (
-    "staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
+    "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
+    "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
     "oauth_identities, creator_stamps, admin_audit_logs, staff_users, users"
 )
 
@@ -61,6 +63,9 @@ def make_settings(**overrides: object) -> Settings:
         "cbg_kek_id": "kek-test",
         "cbg_jwt_secret_customer": "customer-jwt-secret-for-tests-only-0123456789",
         "cbg_staff_totp_key": "33" * 32,
+        "cbg_stamp_authority_key": "44" * 32,
+        "cbg_stamp_authority_key_id": "sa-test-1",
+        "cbg_jwt_secret_device": "device-jwt-secret-for-tests-only-0123456789",
         "cbg_cookie_domain": ".cbg.localhost",
         "cbg_allowed_origins": f"{WEB_ORIGIN},{BRANCH_ORIGIN}",
         "cbg_admin_origin": ADMIN_ORIGIN,
@@ -103,15 +108,19 @@ async def owner_engine() -> AsyncIterator[AsyncEngine]:
 async def wipe(owner: AsyncEngine) -> None:
     async with owner.begin() as conn:
         await conn.execute(text("ALTER TABLE admin_audit_logs DISABLE TRIGGER USER"))
+        await conn.execute(text("ALTER TABLE provenance_signatures DISABLE TRIGGER USER"))
         await conn.execute(text(f"TRUNCATE {TABLES} CASCADE"))
         await conn.execute(text("ALTER TABLE admin_audit_logs ENABLE TRIGGER USER"))
+        await conn.execute(text("ALTER TABLE provenance_signatures ENABLE TRIGGER USER"))
         await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14"))
 
 
 @pytest.fixture
-async def ctx(owner_engine: AsyncEngine) -> AsyncIterator[AppContext]:
+async def ctx(owner_engine: AsyncEngine, tmp_path: Path) -> AsyncIterator[AppContext]:
     await wipe(owner_engine)
-    context = build_context(make_settings(), clock=FrozenClock(T0), mailer=OutboxMailer())
+    context = build_context(
+        make_settings(), clock=FrozenClock(T0), mailer=OutboxMailer(), blob_store=LocalFsBlobStore(tmp_path / "blobs")
+    )
     yield context
     await context.engine.dispose()
 

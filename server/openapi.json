@@ -50,6 +50,61 @@
         "title": "AdminActionOut",
         "type": "object"
       },
+      "AdminStampKeyOut": {
+        "properties": {
+          "compromised_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compromised At"
+          },
+          "key_number": {
+            "title": "Key Number",
+            "type": "integer"
+          },
+          "public_key_fingerprint": {
+            "title": "Public Key Fingerprint",
+            "type": "string"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_number",
+          "status",
+          "valid_from",
+          "retired_at",
+          "compromised_at",
+          "public_key_fingerprint"
+        ],
+        "title": "AdminStampKeyOut",
+        "type": "object"
+      },
       "AdminStampOut": {
         "properties": {
           "created_at": {
@@ -92,6 +147,16 @@
           },
           "can_manage_devices": {
             "title": "Can Manage Devices",
+            "type": "boolean"
+          },
+          "can_mark_compromised": {
+            "default": false,
+            "title": "Can Mark Compromised",
+            "type": "boolean"
+          },
+          "can_rotate_stamp": {
+            "default": false,
+            "title": "Can Rotate Stamp",
             "type": "boolean"
           },
           "creator_stamp": {
@@ -140,8 +205,26 @@
             "title": "Recent Audit",
             "type": "array"
           },
+          "stamp_keys": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminStampKeyOut"
+            },
+            "title": "Stamp Keys",
+            "type": "array"
+          },
           "user": {
             "$ref": "#/components/schemas/UserOut"
+          },
+          "vault": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VaultSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "title": "Version",
@@ -476,6 +559,46 @@
         "title": "AuthOut",
         "type": "object"
       },
+      "AuthorityKeyOut": {
+        "properties": {
+          "alg": {
+            "const": "Ed25519",
+            "title": "Alg",
+            "type": "string"
+          },
+          "kid": {
+            "title": "Kid",
+            "type": "string"
+          },
+          "public_key": {
+            "title": "Public Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kid",
+          "alg",
+          "public_key"
+        ],
+        "title": "AuthorityKeyOut",
+        "type": "object"
+      },
+      "AuthorityKeysOut": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorityKeyOut"
+            },
+            "title": "Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "title": "AuthorityKeysOut",
+        "type": "object"
+      },
       "AuthorizeIn": {
         "additionalProperties": false,
         "properties": {
@@ -552,6 +675,24 @@
         "title": "AuthorizeOut",
         "type": "object"
       },
+      "BlobPutOut": {
+        "properties": {
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "stored": {
+            "title": "Stored",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sha256",
+          "stored"
+        ],
+        "title": "BlobPutOut",
+        "type": "object"
+      },
       "ChainReportOut": {
         "properties": {
           "checked": {
@@ -604,6 +745,141 @@
           "head_hash"
         ],
         "title": "ChainReportOut",
+        "type": "object"
+      },
+      "ChangeOut": {
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "required": [
+          "key",
+          "from",
+          "to"
+        ],
+        "title": "ChangeOut",
+        "type": "object"
+      },
+      "ChangesOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "head_revision": {
+            "title": "Head Revision",
+            "type": "integer"
+          },
+          "since": {
+            "title": "Since",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "since",
+          "head_revision",
+          "changes"
+        ],
+        "title": "ChangesOut",
+        "type": "object"
+      },
+      "CommitIn": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "minimum": 0.0,
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "client_saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Saved At"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryIn"
+            },
+            "maxItems": 50000,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "root_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Root Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_revision",
+          "idempotency_key",
+          "root_hash",
+          "entries"
+        ],
+        "title": "CommitIn",
+        "type": "object"
+      },
+      "CommitOut": {
+        "properties": {
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "root_hash": {
+            "title": "Root Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "root_hash",
+          "replayed"
+        ],
+        "title": "CommitOut",
         "type": "object"
       },
       "DeviceActionIn": {
@@ -859,6 +1135,34 @@
         "title": "EntitlementsPatchIn",
         "type": "object"
       },
+      "EntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "minimum": 0.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "size"
+        ],
+        "title": "EntryIn",
+        "type": "object"
+      },
       "ForgotIn": {
         "additionalProperties": false,
         "properties": {
@@ -890,6 +1194,15 @@
       },
       "LeaseOut": {
         "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "access_token_expires_at": {
+            "format": "date-time",
+            "title": "Access Token Expires At",
+            "type": "string"
+          },
           "device_token": {
             "title": "Device Token",
             "type": "string"
@@ -916,7 +1229,9 @@
           "device_token",
           "lease_key_id",
           "lease_expires_at",
-          "entitlement"
+          "entitlement",
+          "access_token",
+          "access_token_expires_at"
         ],
         "title": "LeaseOut",
         "type": "object"
@@ -1081,6 +1396,381 @@
         "title": "MePatchIn",
         "type": "object"
       },
+      "MissingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "hashes": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "title": "Hashes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hashes"
+        ],
+        "title": "MissingIn",
+        "type": "object"
+      },
+      "MissingOut": {
+        "properties": {
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          }
+        },
+        "required": [
+          "missing"
+        ],
+        "title": "MissingOut",
+        "type": "object"
+      },
+      "ProjectCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "app_id": {
+            "default": "branch",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "App Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "story",
+              "universe"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "project_key": {
+            "pattern": "^[A-Za-z0-9_-]{1,200}$",
+            "title": "Project Key",
+            "type": "string"
+          },
+          "story_count": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Story Count",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_key",
+          "kind",
+          "title"
+        ],
+        "title": "ProjectCreateIn",
+        "type": "object"
+      },
+      "ProjectListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ProjectListOut",
+        "type": "object"
+      },
+      "ProjectOut": {
+        "properties": {
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "format_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format Version"
+          },
+          "head_revision": {
+            "title": "Head Revision",
+            "type": "integer"
+          },
+          "head_root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Root"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_save_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Save Id"
+          },
+          "project_key": {
+            "title": "Project Key",
+            "type": "string"
+          },
+          "schema_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Version"
+          },
+          "story_count": {
+            "title": "Story Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_key",
+          "kind",
+          "title",
+          "story_count",
+          "head_revision",
+          "head_root",
+          "last_save_id",
+          "format_version",
+          "schema_version",
+          "app_version",
+          "total_bytes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProjectOut",
+        "type": "object"
+      },
+      "ProvenanceSignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "app_version": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "App Version",
+            "type": "string"
+          },
+          "archive_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Archive Hash",
+            "type": "string"
+          },
+          "entry_count": {
+            "minimum": 1.0,
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "story",
+              "universe"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "project_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,200}$",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "save_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Save Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "archive_hash",
+          "entry_count",
+          "kind",
+          "project_id",
+          "format_version",
+          "schema_version",
+          "save_id",
+          "app_version"
+        ],
+        "title": "ProvenanceSignIn",
+        "type": "object"
+      },
+      "ProvenanceSignOut": {
+        "description": "Write these bytes (base64) as cbg-provenance/manifest.json and signature.json.",
+        "properties": {
+          "creator_stamp_id": {
+            "title": "Creator Stamp Id",
+            "type": "string"
+          },
+          "key_certificate": {
+            "title": "Key Certificate",
+            "type": "string"
+          },
+          "manifest": {
+            "title": "Manifest",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          },
+          "signed_at": {
+            "format": "date-time",
+            "title": "Signed At",
+            "type": "string"
+          },
+          "stamp_key": {
+            "title": "Stamp Key",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "manifest",
+          "signature",
+          "creator_stamp_id",
+          "stamp_key",
+          "signed_at",
+          "key_certificate"
+        ],
+        "title": "ProvenanceSignOut",
+        "type": "object"
+      },
+      "PublicStampOut": {
+        "properties": {
+          "creator_stamp_id": {
+            "title": "Creator Stamp Id",
+            "type": "string"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/StampKeyOut"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "pen_name": {
+            "title": "Pen Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creator_stamp_id",
+          "pen_name",
+          "keys"
+        ],
+        "title": "PublicStampOut",
+        "type": "object"
+      },
+      "QuotaOut": {
+        "properties": {
+          "bytes_used": {
+            "title": "Bytes Used",
+            "type": "integer"
+          },
+          "max_blob_bytes": {
+            "title": "Max Blob Bytes",
+            "type": "integer"
+          },
+          "max_project_bytes": {
+            "title": "Max Project Bytes",
+            "type": "integer"
+          },
+          "max_user_bytes": {
+            "title": "Max User Bytes",
+            "type": "integer"
+          },
+          "stories_used": {
+            "title": "Stories Used",
+            "type": "integer"
+          },
+          "story_cloud_quota": {
+            "title": "Story Cloud Quota",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stories_used",
+          "story_cloud_quota",
+          "bytes_used",
+          "max_blob_bytes",
+          "max_project_bytes",
+          "max_user_bytes"
+        ],
+        "title": "QuotaOut",
+        "type": "object"
+      },
       "RefreshIn": {
         "additionalProperties": false,
         "properties": {
@@ -1139,6 +1829,75 @@
         "title": "RegisterIn",
         "type": "object"
       },
+      "RegistryOut": {
+        "properties": {
+          "creator_stamp_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Stamp Id"
+          },
+          "issued": {
+            "title": "Issued",
+            "type": "boolean"
+          },
+          "key_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Status"
+          },
+          "signed_after_compromise": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed After Compromise"
+          },
+          "signed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed At"
+          },
+          "stamp_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp Key"
+          }
+        },
+        "required": [
+          "issued"
+        ],
+        "title": "RegistryOut",
+        "type": "object"
+      },
       "ResetIn": {
         "additionalProperties": false,
         "properties": {
@@ -1161,6 +1920,194 @@
           "password"
         ],
         "title": "ResetIn",
+        "type": "object"
+      },
+      "RevisionListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RevisionListOut",
+        "type": "object"
+      },
+      "RevisionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "parent_revision": {
+            "title": "Parent Revision",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "root_hash": {
+            "title": "Root Hash",
+            "type": "string"
+          },
+          "save_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Save Id"
+          },
+          "story_count": {
+            "title": "Story Count",
+            "type": "integer"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "via": {
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "parent_revision",
+          "root_hash",
+          "entry_count",
+          "total_bytes",
+          "story_count",
+          "save_id",
+          "via",
+          "created_at"
+        ],
+        "title": "RevisionOut",
+        "type": "object"
+      },
+      "RevisionTreeOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/TreeEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "parent_revision": {
+            "title": "Parent Revision",
+            "type": "integer"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/TreeRecordOut"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "root_hash": {
+            "title": "Root Hash",
+            "type": "string"
+          },
+          "save_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Save Id"
+          },
+          "story_count": {
+            "title": "Story Count",
+            "type": "integer"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "via": {
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "parent_revision",
+          "root_hash",
+          "entry_count",
+          "total_bytes",
+          "story_count",
+          "save_id",
+          "via",
+          "created_at",
+          "entries",
+          "records"
+        ],
+        "title": "RevisionTreeOut",
+        "type": "object"
+      },
+      "RotateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "RotateIn",
+        "type": "object"
+      },
+      "RotateOut": {
+        "properties": {
+          "active_key": {
+            "title": "Active Key",
+            "type": "integer"
+          },
+          "retired_key": {
+            "title": "Retired Key",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "retired_key",
+          "active_key"
+        ],
+        "title": "RotateOut",
         "type": "object"
       },
       "StaffLoginIn": {
@@ -1235,6 +2182,113 @@
         "title": "StaffOut",
         "type": "object"
       },
+      "StampCompromiseIn": {
+        "additionalProperties": false,
+        "properties": {
+          "compromised_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compromised At"
+          },
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "key_number": {
+            "minimum": 1.0,
+            "title": "Key Number",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expected_version",
+          "key_number"
+        ],
+        "title": "StampCompromiseIn",
+        "type": "object"
+      },
+      "StampKeyOut": {
+        "properties": {
+          "certificate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate"
+          },
+          "compromised_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compromised At"
+          },
+          "key_number": {
+            "title": "Key Number",
+            "type": "integer"
+          },
+          "public_key": {
+            "title": "Public Key",
+            "type": "string"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_number",
+          "public_key",
+          "status",
+          "valid_from",
+          "retired_at",
+          "compromised_at",
+          "certificate"
+        ],
+        "title": "StampKeyOut",
+        "type": "object"
+      },
       "StampOut": {
         "properties": {
           "creator_stamp_id": {
@@ -1256,6 +2310,28 @@
           "public_key"
         ],
         "title": "StampOut",
+        "type": "object"
+      },
+      "StampRotateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expected_version"
+        ],
+        "title": "StampRotateIn",
         "type": "object"
       },
       "StatusActionIn": {
@@ -1307,6 +2383,52 @@
           "token"
         ],
         "title": "TokenIn",
+        "type": "object"
+      },
+      "TreeEntryOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "size",
+          "kind"
+        ],
+        "title": "TreeEntryOut",
+        "type": "object"
+      },
+      "TreeRecordOut": {
+        "properties": {
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "fingerprint"
+        ],
+        "title": "TreeRecordOut",
         "type": "object"
       },
       "UserOut": {
@@ -1429,6 +2551,53 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VaultSummaryOut": {
+        "description": "Counts and sizes only: never titles, paths or content (D-P15).",
+        "properties": {
+          "bytes_used": {
+            "title": "Bytes Used",
+            "type": "integer"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "revisions": {
+            "title": "Revisions",
+            "type": "integer"
+          },
+          "stories_used": {
+            "title": "Stories Used",
+            "type": "integer"
+          },
+          "story_cloud_quota": {
+            "title": "Story Cloud Quota",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "projects",
+          "stories_used",
+          "story_cloud_quota",
+          "bytes_used",
+          "revisions",
+          "last_sync_at"
+        ],
+        "title": "VaultSummaryOut",
+        "type": "object"
       }
     }
   },
@@ -1456,6 +2625,28 @@
         },
         "summary": "License Keys",
         "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/.well-known/cbg-stamp-authority-keys.json": {
+      "get": {
+        "operationId": "authority_keys__well_known_cbg_stamp_authority_keys_json_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorityKeysOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Authority Keys",
+        "tags": [
+          "sync",
           "meta"
         ]
       }
@@ -2073,6 +3264,112 @@
         ]
       }
     },
+    "/admin/v1/users/{user_id}/stamp/compromise": {
+      "post": {
+        "operationId": "compromise_stamp_key_admin_v1_users__user_id__stamp_compromise_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StampCompromiseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compromise Stamp Key",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/v1/users/{user_id}/stamp/rotate": {
+      "post": {
+        "operationId": "rotate_stamp_admin_v1_users__user_id__stamp_rotate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StampRotateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate Stamp",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/v1/users/{user_id}/status": {
       "post": {
         "operationId": "change_status_admin_v1_users__user_id__status_post",
@@ -2551,6 +3848,771 @@
         "summary": "Patch Me",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/me/stamp": {
+      "get": {
+        "operationId": "my_stamp_api_v1_me_stamp_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStampOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Stamp",
+        "tags": [
+          "sync",
+          "account"
+        ]
+      }
+    },
+    "/api/v1/me/stamp/rotate": {
+      "post": {
+        "description": "Self-service rotation; requires re-entering the password (D-P10).",
+        "operationId": "rotate_my_key_api_v1_me_stamp_rotate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate My Key",
+        "tags": [
+          "sync",
+          "account"
+        ]
+      }
+    },
+    "/api/v1/provenance/sign": {
+      "post": {
+        "description": "Sign a content root the client computed with branch_core.",
+        "operationId": "sign_api_v1_provenance_sign_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvenanceSignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvenanceSignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign",
+        "tags": [
+          "sync",
+          "provenance"
+        ]
+      }
+    },
+    "/api/v1/provenance/{manifest_sha256}": {
+      "get": {
+        "description": "Public: did CBG issue the signature over this provenance manifest?",
+        "operationId": "registry_api_v1_provenance__manifest_sha256__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "manifest_sha256",
+            "required": true,
+            "schema": {
+              "title": "Manifest Sha256",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registry",
+        "tags": [
+          "sync",
+          "provenance"
+        ]
+      }
+    },
+    "/api/v1/stamps/{creator_stamp_id}": {
+      "get": {
+        "description": "Public: pen name and the full key history (with certificates).",
+        "operationId": "public_stamp_api_v1_stamps__creator_stamp_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creator_stamp_id",
+            "required": true,
+            "schema": {
+              "title": "Creator Stamp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStampOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Stamp",
+        "tags": [
+          "sync",
+          "provenance"
+        ]
+      }
+    },
+    "/api/v1/sync/blobs/missing": {
+      "post": {
+        "description": "Which of these content hashes does THIS account not hold yet? (never cross-user)",
+        "operationId": "missing_blobs_api_v1_sync_blobs_missing_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Missing Blobs",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/blobs/{sha256}": {
+      "get": {
+        "operationId": "get_blob_api_v1_sync_blobs__sha256__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Blob",
+        "tags": [
+          "sync"
+        ]
+      },
+      "put": {
+        "operationId": "put_blob_api_v1_sync_blobs__sha256__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlobPutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Blob",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/projects": {
+      "get": {
+        "operationId": "list_projects_api_v1_sync_projects_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Projects",
+        "tags": [
+          "sync"
+        ]
+      },
+      "post": {
+        "operationId": "create_project_api_v1_sync_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Project",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/projects/{project_id}": {
+      "delete": {
+        "operationId": "delete_project_api_v1_sync_projects__project_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The head revision you last synced",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "description": "The head revision you last synced",
+              "title": "If-Match",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Project",
+        "tags": [
+          "sync"
+        ]
+      },
+      "get": {
+        "operationId": "get_project_api_v1_sync_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Project",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/projects/{project_id}/changes": {
+      "get": {
+        "operationId": "changes_api_v1_sync_projects__project_id__changes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Changes",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/projects/{project_id}/revisions": {
+      "get": {
+        "operationId": "revisions_api_v1_sync_projects__project_id__revisions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revisions",
+        "tags": [
+          "sync"
+        ]
+      },
+      "post": {
+        "description": "Fast-forward only. A stale base gets 409 `stale_base` (disjoint changes)\nor 409 `conflict` (overlapping keys listed); nothing is written.",
+        "operationId": "commit_api_v1_sync_projects__project_id__revisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Commit",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/projects/{project_id}/revisions/{number}": {
+      "get": {
+        "operationId": "revision_tree_api_v1_sync_projects__project_id__revisions__number__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionTreeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revision Tree",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/projects/{project_id}/revisions/{number}/sign": {
+      "post": {
+        "description": "Sign a synced revision with the server's own stored content root.",
+        "operationId": "sign_revision_api_v1_sync_projects__project_id__revisions__number__sign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvenanceSignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign Revision",
+        "tags": [
+          "sync",
+          "provenance"
+        ]
+      }
+    },
+    "/api/v1/sync/quota": {
+      "get": {
+        "operationId": "quota_api_v1_sync_quota_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Quota",
+        "tags": [
+          "sync"
         ]
       }
     },

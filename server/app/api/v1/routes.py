@@ -104,6 +104,8 @@ def lease_out(g: LeaseGrant) -> LeaseOut:
         lease_key_id=g.lease_key_id,
         lease_expires_at=g.lease_expires_at,
         entitlement=ent_out(g.entitlement),
+        access_token=g.access_token,
+        access_token_expires_at=g.access_token_expires_at,  # type: ignore[arg-type]
     )
 
 

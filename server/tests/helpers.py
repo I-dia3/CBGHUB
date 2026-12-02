@@ -3,10 +3,14 @@ branch_core (PKCE + device id hash + lease verification)."""
 
 from __future__ import annotations
 
+import io
+import json
 import secrets
 import uuid
+import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import branch_core
@@ -73,6 +77,7 @@ class Desktop:
     state: str = field(default_factory=lambda: secrets.token_urlsafe(16))
     device_token: str | None = None
     lease: str | None = None
+    access_token: str | None = None
 
     @property
     def device_id_hash(self) -> str:
@@ -109,6 +114,7 @@ class Desktop:
         if r.status_code == 200:
             self.device_token = r.json()["device_token"]
             self.lease = r.json()["lease"]
+            self.access_token = r.json()["access_token"]
         return r
 
     async def link(self, web: httpx.AsyncClient, http: httpx.AsyncClient) -> httpx.Response:
@@ -122,6 +128,7 @@ class Desktop:
         if r.status_code == 200:
             self.device_token = r.json()["device_token"]
             self.lease = r.json()["lease"]
+            self.access_token = r.json()["access_token"]
         return r
 
     def verify(self, ctx: AppContext, token: str, now: datetime) -> Any:
@@ -172,3 +179,103 @@ async def user_version(admin_client: httpx.AsyncClient, user_id: str) -> int:
     r = await admin_client.get(f"/admin/v1/users/{user_id}")
     assert r.status_code == 200, r.text
     return r.json()["version"]
+
+
+# ------------------------------------------------------------------ Phase 02 --
+
+FIXTURES = Path(__file__).resolve().parents[2] / "crates" / "branch_core" / "test-vectors" / "fixtures"
+
+
+def fixture_bytes(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
+
+def branch_files(data: bytes) -> dict[str, bytes]:
+    zf = zipfile.ZipFile(io.BytesIO(data))
+    return {i.filename: zf.read(i.filename) for i in zf.infolist() if not i.is_dir()}
+
+
+def build_branch(files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(zipfile.ZipInfo("mimetype"), files["mimetype"], compress_type=zipfile.ZIP_STORED)
+        for path, data in files.items():
+            if path != "mimetype":
+                zf.writestr(path, data)
+    return buf.getvalue()
+
+
+def edit_branch(data: bytes, *, save: str = "save_edit", files: dict[str, bytes | None] | None = None,
+                record: tuple[str, str, str, dict] | None = None) -> bytes:
+    """A Branch-like save: new save_id, replaced/removed files, or one record patched."""
+    out = branch_files(data)
+    manifest = json.loads(out["manifest.json"])
+    manifest["save_id"] = save
+    for path, content in (files or {}).items():
+        if content is None:
+            out.pop(path, None)
+        else:
+            out[path] = content
+    if record:
+        path, table, key, patch = record
+        doc = json.loads(out[path])
+        doc["tables"][table][key].update(patch)
+        out[path] = json.dumps(doc, indent=2, sort_keys=True).encode()
+    out["manifest.json"] = json.dumps(manifest, indent=2, sort_keys=True).encode()
+    return build_branch(out)
+
+
+class SyncClient:
+    """A fake Branch sync client: real branch_core for hashing, HTTP for the API."""
+
+    def __init__(self, http: httpx.AsyncClient, *, token: str | None = None) -> None:
+        self.http = http
+        self.token = token
+        self.base = 0
+        self.project_id: str | None = None
+
+    def headers(self) -> dict[str, str]:
+        h = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        return {**h, **csrf(self.http)}
+
+    async def call(self, method: str, url: str, **kw: Any) -> httpx.Response:
+        return await self.http.request(method, url, headers={**self.headers(), **kw.pop("headers", {})}, **kw)
+
+    async def create(self, data: bytes, title: str = "My Novel") -> httpx.Response:
+        insp = branch_core.inspect_branch(data)
+        r = await self.call("POST", "/api/v1/sync/projects", json={
+            "project_key": insp["manifest"]["project_id"], "kind": insp["manifest"]["kind"], "title": title,
+            "story_count": insp["story_count"],
+        })
+        if r.status_code in (200, 201):
+            self.project_id = r.json()["id"]
+            self.base = r.json()["head_revision"]
+        return r
+
+    async def upload(self, data: bytes) -> list[str]:
+        insp = branch_core.inspect_branch(data)
+        files = branch_files(data)
+        hashes = [bytes(e["sha256"]).hex() for e in insp["entries"]]
+        r = await self.call("POST", "/api/v1/sync/blobs/missing", json={"hashes": hashes})
+        assert r.status_code == 200, r.text
+        missing = r.json()["missing"]
+        for e in insp["entries"]:
+            h = bytes(e["sha256"]).hex()
+            if h in missing:
+                put = await self.call("PUT", f"/api/v1/sync/blobs/{h}", content=files[e["path"]],
+                                      headers={"Content-Type": "application/octet-stream"})
+                assert put.status_code == 200, put.text
+        return missing
+
+    async def push(self, data: bytes, *, base: int | None = None, key: uuid.UUID | None = None) -> httpx.Response:
+        await self.upload(data)
+        insp = branch_core.inspect_branch(data)
+        r = await self.call("POST", f"/api/v1/sync/projects/{self.project_id}/revisions", json={
+            "base_revision": self.base if base is None else base,
+            "idempotency_key": str(key or uuid.uuid4()),
+            "root_hash": bytes(insp["content_root"]).hex(),
+            "entries": [{"path": e["path"], "sha256": bytes(e["sha256"]).hex(), "size": e["size"]} for e in insp["entries"]],
+        })
+        if r.status_code in (200, 201):
+            self.base = r.json()["revision"]
+        return r

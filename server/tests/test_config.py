@@ -13,6 +13,9 @@ PROD_OK = {
     "cbg_kek_id": "kek-2026-12",
     "cbg_jwt_secret_customer": "c" * 40,
     "cbg_staff_totp_key": "d" * 43,  # 32 bytes as unpadded base64url
+    "cbg_stamp_authority_key": "e" * 64,
+    "cbg_stamp_authority_key_id": "sa-2026-12",
+    "cbg_jwt_secret_device": "f" * 40,
     "cbg_allowed_origins": "https://createbegreat.com, https://branch.createbegreat.com",
     "cbg_admin_origin": "https://admin.createbegreat.com",
     "cbg_admin_host": "admin.createbegreat.com",
@@ -115,10 +118,21 @@ def test_blank_env_lines_fall_back_to_dev_defaults_outside_prod():
 
 
 def test_prod_refuses_kid_the_lease_format_cannot_carry():
-    with pytest.raises(ValidationError, match="embedded in leases"):
+    with pytest.raises(ValidationError, match="embedded in signed tokens"):
         make(cbg_license_key_id="lic 2027/01")
 
 
 def test_prod_refuses_blank_key_ids():
     with pytest.raises(ValidationError, match="key ids"):
         make(cbg_license_key_id="")
+
+
+def test_prod_requires_phase02_secrets_distinct_and_valid():
+    with pytest.raises(ValidationError, match="cbg_stamp_authority_key"):
+        make(cbg_stamp_authority_key="dev-insecure-x")
+    with pytest.raises(ValidationError, match="distinct"):
+        make(cbg_jwt_secret_device="c" * 40)
+    with pytest.raises(ValidationError, match="key ids"):
+        make(cbg_stamp_authority_key_id="dev-1")
+    with pytest.raises(ValidationError, match="s3"):
+        make(cbg_blob_store="s3")

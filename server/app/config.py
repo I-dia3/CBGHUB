@@ -30,8 +30,11 @@ _SECRET_FIELDS = (
     "cbg_kek",
     "cbg_jwt_secret_customer",
     "cbg_staff_totp_key",
+    "cbg_stamp_authority_key",
+    "cbg_jwt_secret_device",
 )
-_KEY32_FIELDS = ("cbg_license_signing_key", "cbg_kek", "cbg_staff_totp_key")
+_KEY32_FIELDS = ("cbg_license_signing_key", "cbg_kek", "cbg_staff_totp_key", "cbg_stamp_authority_key")
+_JWT_FIELDS = ("cbg_jwt_secret_customer", "cbg_jwt_secret_device")
 
 
 def parse_key32(value: str) -> bytes | None:
@@ -71,6 +74,14 @@ class Settings(BaseSettings):
     cbg_kek_id: str = "dev-1"
     cbg_jwt_secret_customer: str = f"{DEV_SECRET_PREFIX}jwt-customer"
     cbg_staff_totp_key: str = f"{DEV_SECRET_PREFIX}staff-totp"
+    # Phase 02: Creator Stamp key certificates (spec §3.4) and desktop sync tokens (§4.1)
+    cbg_stamp_authority_key: str = f"{DEV_SECRET_PREFIX}stamp-authority"
+    cbg_stamp_authority_key_id: str = "dev-1"
+    # Still-trusted older authority keys: "kid=<base64url pk>,..."
+    cbg_stamp_authority_retired_keys: str = ""
+    cbg_jwt_secret_device: str = f"{DEV_SECRET_PREFIX}jwt-device"
+    # Older KEKs still accepted for unwrapping during rotation: "kek_id=<32-byte key>,..."
+    cbg_kek_retired: str = ""
 
     # --- hosts / cookies / CORS ---------------------------------------------
     cbg_base_domain: str = "cbg.localhost"
@@ -105,6 +116,22 @@ class Settings(BaseSettings):
     cbg_argon2_time_cost: int = 3
     cbg_argon2_memory_kib: int = 64 * 1024
     cbg_argon2_parallelism: int = 1
+
+    # --- cloud vault (Phase 02) ------------------------------------------------------
+    cbg_blob_store: Literal["local", "s3"] = "local"
+    cbg_blob_dir: str = "var/blobs"
+    cbg_s3_endpoint: str = ""
+    cbg_s3_bucket: str = ""
+    cbg_s3_region: str = "auto"
+    cbg_s3_access_key_id: str = ""
+    cbg_s3_secret_access_key: str = ""
+    cbg_vault_max_blob_bytes: int = 64 * 1024 * 1024
+    cbg_vault_max_project_bytes: int = 1024 * 1024 * 1024
+    cbg_vault_max_user_bytes: int = 5 * 1024 * 1024 * 1024
+    cbg_revision_retention_days: int = 90
+    cbg_revision_keep_min: int = 50
+    cbg_deleted_project_purge_days: int = 30
+    cbg_device_access_token_ttl_seconds: int = 15 * 60
 
     # --- features ---------------------------------------------------------------
     cbg_oauth_enabled: bool = False
@@ -155,7 +182,24 @@ class Settings(BaseSettings):
     def staff_totp_key_bytes(self) -> bytes:
         return self._key32("cbg_staff_totp_key")
 
-    @field_validator(*_SECRET_FIELDS, "cbg_license_key_id", "cbg_kek_id", mode="after")
+    @cached_property
+    def stamp_authority_seed(self) -> bytes:
+        return self._key32("cbg_stamp_authority_key")
+
+    @cached_property
+    def retired_keks(self) -> dict[str, bytes]:
+        out: dict[str, bytes] = {}
+        for item in filter(None, (x.strip() for x in self.cbg_kek_retired.split(","))):
+            kid, _, value = item.partition("=")
+            key = parse_key32(value)
+            if key is None:
+                key = hashlib.sha256(value.encode()).digest() if self.cbg_env != "prod" else b""
+            if len(key) != 32:
+                raise ValueError(f"cbg_kek_retired: {kid} is not a 32-byte key")
+            out[kid.strip()] = key
+        return out
+
+    @field_validator(*_SECRET_FIELDS, "cbg_license_key_id", "cbg_kek_id", "cbg_stamp_authority_key_id", mode="after")
     @classmethod
     def _blank_means_dev_default(cls, value: str, info: ValidationInfo) -> str:
         """A blank line copied from .env.example must not become an empty key.
@@ -179,15 +223,18 @@ class Settings(BaseSettings):
                 problems.append(f"{name} is missing or a dev default")
             elif name in _KEY32_FIELDS and parse_key32(value) is None:
                 problems.append(f"{name} must be 32 bytes (64 hex or 43 base64url chars)")
-            elif name == "cbg_jwt_secret_customer" and len(value) < 32:
+            elif name in _JWT_FIELDS and len(value) < 32:
                 problems.append(f"{name} must be at least 32 characters")
         if len(set(values.values())) != len(values):
             problems.append("secrets must all be distinct")
-        key_ids = (self.cbg_license_key_id.strip(), self.cbg_kek_id.strip())
+        key_ids = (self.cbg_license_key_id.strip(), self.cbg_kek_id.strip(), self.cbg_stamp_authority_key_id.strip())
         if not all(key_ids) or any(k.startswith("dev-") for k in key_ids):
             problems.append("key ids must not be dev defaults")
-        if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", self.cbg_license_key_id):
-            problems.append("cbg_license_key_id must match [A-Za-z0-9._-]{1,64} (it is embedded in leases)")
+        for kid_field in ("cbg_license_key_id", "cbg_stamp_authority_key_id"):
+            if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", getattr(self, kid_field)):
+                problems.append(f"{kid_field} must match [A-Za-z0-9._-]{{1,64}} (it is embedded in signed tokens)")
+        if self.cbg_blob_store == "s3" and not (self.cbg_s3_bucket and self.cbg_s3_access_key_id and self.cbg_s3_secret_access_key):
+            problems.append("cbg_blob_store=s3 needs cbg_s3_bucket and credentials")
         if not self.allowed_origins:
             problems.append("cbg_allowed_origins must be set")
         if any(not o.startswith("https://") for o in self.allowed_origins):

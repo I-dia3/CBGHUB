@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.context import AppContext
 from app.db.models import CreatorStamp, User
 from app.security.keywrap import open_private_key, seal_private_key
+from app.services.stamp_keys import create_genesis_key
 
 
 def generate_keypair() -> Any:
@@ -33,6 +34,8 @@ async def issue_stamp(ctx: AppContext, session: AsyncSession, user: User, now: d
     del kp  # drop the only reference to the plaintext seed
     session.add(stamp)
     await session.flush()
+    # Phase 02: the key history (key 1 = genesis key) with its certificate.
+    await create_genesis_key(ctx, session, stamp, now)
     return stamp
 
 

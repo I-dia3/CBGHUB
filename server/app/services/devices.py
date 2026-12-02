@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import branch_core
@@ -19,6 +19,7 @@ from app.db.models import AppRegistry, DeviceAuthCode, LicensedDevice, User
 from app.domain.entitlement import Entitlement, clamp_lease_expiry, evaluate
 from app.domain.rules import seat_available
 from app.errors import ApiError
+from app.security.device_jwt import issue_device_access_token
 from app.security.tokens import constant_time_eq, new_token, pkce_s256, token_hash
 
 log = logging.getLogger("cbg.devices")
@@ -34,6 +35,8 @@ class LeaseGrant:
     lease_key_id: str
     lease_expires_at: datetime
     device_id: uuid.UUID
+    access_token: str = ""
+    access_token_expires_at: datetime | None = None
 
 
 def _lease_payload(ctx: AppContext, user: User, device_id_hash: str, app_id: str, issued_at: datetime) -> dict:
@@ -187,7 +190,18 @@ def _grant(
     lease = issue_lease(ctx, user, device.device_id_hash, app.app_id, now, expires)
     device.last_seen_at = now
     device.lease_expires_at = expires
-    return LeaseGrant(lease, token, ent, ctx.settings.cbg_license_key_id, expires, device.id)
+    access, access_exp = issue_device_access_token(
+        ctx.settings.cbg_jwt_secret_device,
+        user_id=user.id,
+        device_id=device.id,
+        session_epoch=user.session_epoch,
+        now=now,
+        ttl_seconds=ctx.settings.cbg_device_access_token_ttl_seconds,
+    )
+    return LeaseGrant(
+        lease, token, ent, ctx.settings.cbg_license_key_id, expires, device.id, access,
+        datetime.fromtimestamp(access_exp, UTC),
+    )
 
 
 async def activate(

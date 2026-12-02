@@ -148,6 +148,9 @@ class LeaseOut(BaseModel):
     lease_key_id: str
     lease_expires_at: datetime
     entitlement: EntitlementOut
+    # Phase 02 (additive): 15-minute bearer token for the sync API
+    access_token: str
+    access_token_expires_at: datetime
 
 
 class LicenseKey(BaseModel):
@@ -241,6 +244,26 @@ class AdminStampOut(BaseModel):
     created_at: datetime
 
 
+class VaultSummaryOut(BaseModel):
+    """Counts and sizes only: never titles, paths or content (D-P15)."""
+
+    projects: int
+    stories_used: int
+    story_cloud_quota: int
+    bytes_used: int
+    revisions: int
+    last_sync_at: datetime | None
+
+
+class AdminStampKeyOut(BaseModel):
+    key_number: int
+    status: str
+    valid_from: datetime
+    retired_at: datetime | None
+    compromised_at: datetime | None
+    public_key_fingerprint: str
+
+
 class AdminUserDetail(BaseModel):
     user: UserOut
     version: int
@@ -253,6 +276,11 @@ class AdminUserDetail(BaseModel):
     editable_entitlement_fields: list[str]
     can_manage_devices: bool
     recent_audit: list[AuditEntryOut]
+    # Phase 02 (additive)
+    vault: VaultSummaryOut | None = None
+    stamp_keys: list[AdminStampKeyOut] = []
+    can_rotate_stamp: bool = False
+    can_mark_compromised: bool = False
 
 
 class AdminActionOut(BaseModel):

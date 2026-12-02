@@ -6,6 +6,8 @@
     python -m app.cli disable-staff --email s@createbegreat.com --reason "..."
     python -m app.cli set-role --email s@createbegreat.com --role billing --reason "..."
     python -m app.cli verify-audit-chain
+    python -m app.cli gc-vault [--dry-run]        # revision retention + unreferenced blob sweep (D-P8)
+    python -m app.cli rewrap-keys                 # re-wrap envelopes under CBG_KEK/CBG_KEK_ID
 
 Every mutation is audited with ``actor_email = 'cli:<os user>'``.
 """
@@ -73,6 +75,8 @@ def cmd_gen_secrets(_: argparse.Namespace) -> int:
     print(f"CBG_KEK={key()}")
     print(f"CBG_STAFF_TOTP_KEY={key()}")
     print(f"CBG_JWT_SECRET_CUSTOMER={secrets.token_urlsafe(48)}")
+    print(f"CBG_STAMP_AUTHORITY_KEY={key()}")
+    print(f"CBG_JWT_SECRET_DEVICE={secrets.token_urlsafe(48)}")
     return 0
 
 
@@ -129,6 +133,26 @@ def cmd_verify(_: argparse.Namespace) -> int:
     return 2
 
 
+def cmd_gc(args: argparse.Namespace) -> int:
+    from app.services.vault_ops import gc_vault
+
+    r = asyncio.run(_with_ctx(lambda ctx, s: gc_vault(ctx, s, actor=_actor(), dry_run=args.dry_run)))
+    label = "would delete" if r.dry_run else "deleted"
+    print(
+        f"{label}: {r.revisions_deleted} revisions, {r.projects_purged} purged projects, "
+        f"{r.blobs_deleted} blobs ({r.bytes_freed} bytes)"
+    )
+    return 0
+
+
+def cmd_rewrap(_: argparse.Namespace) -> int:
+    from app.services.vault_ops import rewrap_keys
+
+    counts = asyncio.run(_with_ctx(lambda ctx, s: rewrap_keys(ctx, s, actor=_actor())))
+    print(f"re-wrapped {counts['vault_keys']} vault keys and {counts['stamp_keys']} stamp keys")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -161,6 +185,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(fn=cmd_set_role)
 
     sub.add_parser("verify-audit-chain").set_defaults(fn=cmd_verify)
+
+    sp = sub.add_parser("gc-vault", help="apply revision retention and sweep unreferenced blobs")
+    sp.add_argument("--dry-run", action="store_true")
+    sp.set_defaults(fn=cmd_gc)
+
+    sub.add_parser("rewrap-keys", help="re-wrap key envelopes under the current KEK").set_defaults(fn=cmd_rewrap)
     return p
 
 

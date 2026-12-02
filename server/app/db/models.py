@@ -48,7 +48,7 @@ ischema_names["citext"] = CITEXT
 ACCOUNT_STATUSES = ("active", "paused", "frozen", "locked_out")
 SUBSCRIPTION_STATUSES = ("trial", "active", "past_due", "canceled", "comped")
 STAFF_ROLES = ("super_admin", "support", "billing")
-AUDIT_CATEGORIES = ("auth", "account", "device", "entitlement", "staff", "system")
+AUDIT_CATEGORIES = ("auth", "account", "device", "entitlement", "staff", "system", "provenance")
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -298,3 +298,177 @@ class AdminAuditLog(Base):
     request_id: Mapped[str | None] = mapped_column(Text)
     prev_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     entry_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, unique=True)
+
+
+# ============================================================== Phase 02 ====
+
+
+class CreatorStampKey(Base):
+    """Signing-key history of a Creator Stamp (spec §3). Key 1 is the genesis
+    key the stamp id derives from; later keys are bound by certificates."""
+
+    __tablename__ = "creator_stamp_keys"
+    __table_args__ = (
+        UniqueConstraint("stamp_id", "key_number", name="uq_creator_stamp_keys_stamp_number"),
+        CheckConstraint("status IN ('active', 'retired', 'compromised')", name="ck_creator_stamp_keys_status"),
+        CheckConstraint("key_number >= 1", name="ck_creator_stamp_keys_number"),
+        CheckConstraint("octet_length(public_key) = 32", name="ck_creator_stamp_keys_public_key_len"),
+        Index(
+            "uq_creator_stamp_keys_one_active", "stamp_id", unique=True, postgresql_where=text("status = 'active'")
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    stamp_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("creator_stamps.id", ondelete="RESTRICT"), nullable=False)
+    key_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    public_key: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    encrypted_private_key: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    key_envelope: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    certificate: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    compromised_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    compromise_reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class VaultKey(Base):
+    """Per-user data key (DEK) for the cloud vault, wrapped by the KEK."""
+
+    __tablename__ = "vault_keys"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'retired')", name="ck_vault_keys_status"),
+        Index("uq_vault_keys_one_active", "user_id", unique=True, postgresql_where=text("status = 'active'")),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    key_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    wrapped_key: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    key_envelope: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Project(Base):
+    """A cloud-synced Branch project, keyed by Branch story_id / universe_id."""
+
+    __tablename__ = "projects"
+    __table_args__ = (
+        UniqueConstraint("user_id", "app_id", "project_key", name="uq_projects_user_app_key"),
+        CheckConstraint("kind IN ('story', 'universe')", name="ck_projects_kind"),
+        CheckConstraint("status IN ('active', 'deleted')", name="ck_projects_status"),
+        CheckConstraint("story_count >= 1", name="ck_projects_story_count"),
+        CheckConstraint("head_revision >= 0", name="ck_projects_head_revision"),
+        Index("ix_projects_user_active", "user_id", postgresql_where=text("status = 'active'")),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    app_id: Mapped[str] = mapped_column(ForeignKey("app_registry.app_id"), nullable=False)
+    project_key: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    story_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    title_enc: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    format_version: Mapped[int | None] = mapped_column(Integer)
+    schema_version: Mapped[int | None] = mapped_column(Integer)
+    app_version: Mapped[str | None] = mapped_column(Text)
+    last_save_id: Mapped[str | None] = mapped_column(Text)
+    head_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    head_root: Mapped[bytes | None] = mapped_column(LargeBinary)
+    total_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProjectRevision(Base):
+    """Revision history: no UPDATE (trigger); deleted only by retention GC."""
+
+    __tablename__ = "project_revisions"
+    __table_args__ = (
+        UniqueConstraint("project_id", "revision", name="uq_project_revisions_number"),
+        UniqueConstraint("project_id", "idempotency_key", name="uq_project_revisions_idempotency"),
+        CheckConstraint("via IN ('device', 'web')", name="ck_project_revisions_via"),
+        CheckConstraint("octet_length(root_hash) = 32", name="ck_project_revisions_root_len"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    parent_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    root_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    tree_blob: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    entry_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    story_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    save_id: Mapped[str | None] = mapped_column(Text)
+    idempotency_key: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    device_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    via: Mapped[str] = mapped_column(Text, nullable=False)
+    client_saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ProjectEntry(Base):
+    """The head revision file index (paths are Branch ids only, D-P13)."""
+
+    __tablename__ = "project_entries"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    path: Mapped[str] = mapped_column(Text, primary_key=True)
+    blob_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    size: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class ProjectRecord(Base):
+    """The head revision entity records (fingerprints only; payloads stay encrypted)."""
+
+    __tablename__ = "project_records"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    source_path: Mapped[str] = mapped_column(Text, primary_key=True)
+    table_name: Mapped[str] = mapped_column(Text, primary_key=True)
+    record_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    fingerprint: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    updated_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Blob(Base):
+    """Per-user content index. Never shared across users (no cross-user dedup)."""
+
+    __tablename__ = "blobs"
+    __table_args__ = (CheckConstraint("octet_length(content_hash) = 32", name="ck_blobs_hash_len"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    content_hash: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    object_key: Mapped[str] = mapped_column(Text, nullable=False)
+    size: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    stored_size: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    vault_key_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ProvenanceSignature(Base):
+    """Registry of every signature CBG issued (append-only, spec §3.6)."""
+
+    __tablename__ = "provenance_signatures"
+    __table_args__ = (CheckConstraint("via IN ('device', 'web', 'revision')", name="ck_provenance_signatures_via"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    creator_stamp_id: Mapped[str] = mapped_column(Text, nullable=False)
+    stamp_key: Mapped[int] = mapped_column(Integer, nullable=False)
+    manifest_sha256: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, unique=True)
+    archive_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    signed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    project_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    revision: Mapped[int | None] = mapped_column(Integer)
+    device_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    via: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created_at()

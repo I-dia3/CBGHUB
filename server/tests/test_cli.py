@@ -37,8 +37,8 @@ async def cli(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
 async def test_gen_secrets_are_distinct_and_valid():
     r = await cli("gen-secrets")
     values = dict(line.split("=", 1) for line in r.stdout.strip().splitlines())
-    assert len(set(values.values())) == 4
-    for k in ("CBG_LICENSE_SIGNING_KEY", "CBG_KEK", "CBG_STAFF_TOTP_KEY"):
+    assert len(set(values.values())) == 6
+    for k in ("CBG_LICENSE_SIGNING_KEY", "CBG_KEK", "CBG_STAFF_TOTP_KEY", "CBG_STAMP_AUTHORITY_KEY"):
         assert parse_key32(values[k]) is not None
 
 

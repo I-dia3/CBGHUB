@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.admin.staff_deps import (
@@ -31,14 +32,17 @@ from app.api.schemas import (
     StaffLoginIn,
     StaffOut,
     StatusActionIn,
+    VaultSummaryOut,
+    AdminStampKeyOut,
 )
 from app.api.v1.routes import device_out, ent_out, user_out
 from app.context import AppContext
-from app.db.models import AdminAuditLog, CreatorStamp, LicensedDevice, StaffUser, User
+from app.db.models import AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
 from app.domain.entitlement import evaluate
 from app.domain.rules import CAPABILITIES, ENTITLEMENT_FIELDS, allowed_status_actions, can
 from app.errors import ApiError
-from app.services import admin, audit, staff_auth
+from app.api.sync_schemas import StampCompromiseIn, StampRotateIn
+from app.services import admin, audit, staff_auth, stamp_keys, sync, vault
 from app.services.admin import AuditFilter
 from app.services.staff_auth import StaffPrincipal
 
@@ -183,6 +187,10 @@ async def _detail(ctx: AppContext, session: AsyncSession, viewer: StaffPrincipal
         editable_entitlement_fields=sorted(f for f, (roles, _a) in ENTITLEMENT_FIELDS.items() if role in roles),
         can_manage_devices=can(role, "devices.manage"),
         recent_audit=[audit_out(r) for r in recent],
+        vault=await _vault_summary(session, user),
+        stamp_keys=await _stamp_keys(session, user.id),
+        can_rotate_stamp=can(role, "stamp.rotate"),
+        can_mark_compromised=can(role, "stamp.compromise"),
     )
 
 
@@ -288,6 +296,93 @@ async def update_entitlements(
 
 
 # --------------------------------------------------------------- audit ------
+
+
+async def _vault_summary(session: AsyncSession, user: User) -> VaultSummaryOut:
+    """Counts and sizes only (D-P15): no titles, paths or content ever reach staff."""
+    projects = await sync.list_projects(session, user.id)
+    revisions = await session.scalar(
+        select(func.count()).select_from(ProjectRevision).join(Project, Project.id == ProjectRevision.project_id)
+        .where(Project.user_id == user.id, Project.status == "active")
+    )
+    return VaultSummaryOut(
+        projects=len(projects),
+        stories_used=sum(p.story_count for p in projects),
+        story_cloud_quota=user.story_cloud_quota,
+        bytes_used=await vault.bytes_used(session, user.id),
+        revisions=int(revisions or 0),
+        last_sync_at=max((p.updated_at for p in projects if p.head_revision > 0), default=None),
+    )
+
+
+async def _stamp_keys(session: AsyncSession, user_id: uuid.UUID) -> list[AdminStampKeyOut]:
+    stamp = await session.scalar(select(CreatorStamp).where(CreatorStamp.user_id == user_id))
+    if stamp is None:
+        return []
+    return [
+        AdminStampKeyOut(
+            key_number=k.key_number,
+            status=k.status,
+            valid_from=k.valid_from,
+            retired_at=k.retired_at,
+            compromised_at=k.compromised_at,
+            public_key_fingerprint=hashlib.sha256(bytes(k.public_key)).hexdigest()[:16],
+        )
+        for k in await stamp_keys.keys_for(session, stamp)
+    ]
+
+
+async def _stamp_action(
+    ctx: AppContext, session: AsyncSession, principal: StaffPrincipal, user_id: uuid.UUID, expected_version: int
+) -> tuple[User, CreatorStamp]:
+    user = await session.scalar(select(User).where(User.id == user_id).with_for_update())
+    if user is None:
+        raise ApiError(404, "not_found", "User not found.")
+    if user.version != expected_version:
+        raise ApiError(409, "version_conflict", "This account was changed by someone else. Reload and try again.",
+                       current_version=user.version)
+    stamp = await stamp_keys.stamp_for_user(session, user.id, lock=True)
+    user.version += 1
+    user.updated_at = ctx.clock.now()
+    return user, stamp
+
+
+@router.post("/users/{user_id}/stamp/rotate", response_model=AdminActionOut)
+async def rotate_stamp(
+    user_id: uuid.UUID,
+    body: StampRotateIn,
+    request: Request,
+    principal: StaffPrincipal = Depends(require("stamp.rotate")),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> AdminActionOut:
+    user, stamp = await _stamp_action(ctx, session, principal, user_id, body.expected_version)
+    await stamp_keys.rotate(ctx, session, stamp, actor=principal.actor, reason=body.reason,
+                            meta=request_meta(request), target_user=user.id)
+    await session.commit()
+    rows, _c = await admin.list_audit(session, principal.actor, AuditFilter(target_user=user.id, action="stamp.rotate"),
+                                      cursor=None, limit=1)
+    return AdminActionOut(user=await _detail(ctx, session, principal, user_id), audit=[audit_out(r) for r in rows])
+
+
+@router.post("/users/{user_id}/stamp/compromise", response_model=AdminActionOut)
+async def compromise_stamp_key(
+    user_id: uuid.UUID,
+    body: StampCompromiseIn,
+    request: Request,
+    principal: StaffPrincipal = Depends(require("stamp.compromise")),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> AdminActionOut:
+    user, stamp = await _stamp_action(ctx, session, principal, user_id, body.expected_version)
+    await stamp_keys.mark_compromised(ctx, session, stamp, key_number=body.key_number,
+                                      compromised_at=body.compromised_at, actor=principal.actor, reason=body.reason,
+                                      meta=request_meta(request), target_user=user.id)
+    await session.commit()
+    rows, _c = await admin.list_audit(
+        session, principal.actor, AuditFilter(target_user=user.id, action="stamp.key_compromise"), cursor=None, limit=1
+    )
+    return AdminActionOut(user=await _detail(ctx, session, principal, user_id), audit=[audit_out(r) for r in rows])
 
 
 @router.get("/audit-logs", response_model=AuditListOut)

@@ -3,22 +3,30 @@ under dev/prod. Used by the Playwright E2E suites."""
 
 from __future__ import annotations
 
+import base64
+import io
+import shutil
+import uuid
+import zipfile
 from datetime import datetime, timedelta
 
 import branch_core
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.api.deps import get_ctx
 from app.clock import FrozenClock
 from app.context import AppContext
 from app.errors import ApiError
+from app.db.models import User
 from app.security import totp
-from app.services import admin
+from app.services import admin, sync, vault
 from app.services.audit import Actor
 from app.services.mailer import OutboxMailer
+from app.services.sync import Pusher
+from app.services.vault import LocalFsBlobStore
 
 router = APIRouter(prefix="/__test__", include_in_schema=False)
 
@@ -31,7 +39,8 @@ SEED_STAFF = [
 SEED_STAFF_PASSWORD = "staff-password-123"
 
 TABLES = (
-    "staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
+    "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
+    "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
     "oauth_identities, creator_stamps, admin_audit_logs, staff_users, users"
 )
 
@@ -88,13 +97,17 @@ async def reset(ctx: AppContext = Depends(get_ctx)) -> dict[str, str]:
     try:
         async with engine.begin() as conn:
             await conn.execute(text("ALTER TABLE admin_audit_logs DISABLE TRIGGER USER"))
+            await conn.execute(text("ALTER TABLE provenance_signatures DISABLE TRIGGER USER"))
             await conn.execute(text(f"TRUNCATE {TABLES} CASCADE"))
             await conn.execute(text("ALTER TABLE admin_audit_logs ENABLE TRIGGER USER"))
+            await conn.execute(text("ALTER TABLE provenance_signatures ENABLE TRIGGER USER"))
             await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14"))
     finally:
         await engine.dispose()
     if isinstance(ctx.mailer, OutboxMailer):
         ctx.mailer.outbox.clear()
+    if isinstance(ctx.blob_store, LocalFsBlobStore):
+        shutil.rmtree(ctx.blob_store.root, ignore_errors=True)
     _clock(ctx).set(datetime.fromisoformat(ctx.settings.cbg_test_clock_start))
     return {"status": "reset"}
 
@@ -142,3 +155,34 @@ async def verify_lease(body: VerifyLeaseIn, ctx: AppContext = Depends(get_ctx)) 
 @router.post("/device-id-hash")
 async def device_id_hash(body: dict[str, str]) -> dict[str, str]:
     return {"device_id_hash": branch_core.derive_device_id_hash(body["app_id"], body["machine_id"])}
+
+
+class SyncFixtureIn(_M):
+    email: str
+    file_b64: str
+    title: str = "Fixture project"
+
+
+@router.post("/sync-fixture")
+async def sync_fixture(body: SyncFixtureIn, ctx: AppContext = Depends(get_ctx)) -> dict[str, object]:
+    """E2E setup: push a .branch file into a user's cloud vault via the real services."""
+    data = base64.b64decode(body.file_b64)
+    insp = branch_core.inspect_branch(data)
+    async with ctx.sessionmaker() as session:
+        user = await session.scalar(select(User).where(User.email == body.email.lower()))
+        if user is None:
+            raise ApiError(404, "not_found", "No such user.")
+        pusher = Pusher(user, None)
+        project, _ = await sync.create_project(
+            ctx, session, pusher, project_key=insp["manifest"]["project_id"], app_id="branch",
+            kind=insp["manifest"]["kind"], title=body.title, story_count=insp["story_count"],
+        )
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        for e in insp["entries"]:
+            await vault.put_blob(ctx, session, user.id, bytes(e["sha256"]), zf.read(e["path"]))
+        result = await sync.commit(
+            ctx, session, pusher, project.id, base_revision=project.head_revision,
+            idempotency_key=uuid.uuid4(), root_hash=bytes(insp["content_root"]),
+            entries=[(e["path"], bytes(e["sha256"]), e["size"]) for e in insp["entries"]], client_saved_at=None,
+        )
+    return {"project_id": str(project.id), "revision": result.revision}

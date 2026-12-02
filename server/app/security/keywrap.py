@@ -65,8 +65,19 @@ def _b64(b: bytes) -> str:
     return base64.b64encode(b).decode()
 
 
-def seal_private_key(seed: bytes, creator_stamp_id: str, wrapper: KeyWrapper) -> tuple[bytes, dict[str, Any]]:
-    aad = f"cbg-stamp-v{AAD_VERSION}|{creator_stamp_id}".encode()
+def _stamp_aad(version: int, creator_stamp_id: str, key_number: int) -> bytes:
+    # v1 (Phase 01 genesis keys): bound to the stamp id. v2 (Phase 02 keys):
+    # also bound to the key number, so key material can't be swapped between keys.
+    if version == 1:
+        return f"cbg-stamp-v1|{creator_stamp_id}".encode()
+    return f"cbg-stamp-v2|{creator_stamp_id}|{key_number}".encode()
+
+
+def seal_private_key(
+    seed: bytes, creator_stamp_id: str, wrapper: KeyWrapper, key_number: int = 1
+) -> tuple[bytes, dict[str, Any]]:
+    version = AAD_VERSION if key_number == 1 else 2
+    aad = _stamp_aad(version, creator_stamp_id, key_number)
     dek = bytearray(os.urandom(32))
     try:
         nonce = os.urandom(12)
@@ -80,19 +91,41 @@ def seal_private_key(seed: bytes, creator_stamp_id: str, wrapper: KeyWrapper) ->
         "kek_id": wrapper.kek_id,
         "wrapped_dek": _b64(wrapped),
         "nonce": _b64(nonce),
-        "aad_version": AAD_VERSION,
+        "aad_version": version,
     }
     return ciphertext, envelope
 
 
 def open_private_key(
-    ciphertext: bytes, envelope: dict[str, Any], creator_stamp_id: str, wrapper: KeyWrapper
+    ciphertext: bytes, envelope: dict[str, Any], creator_stamp_id: str, wrapper: KeyWrapper, key_number: int = 1
 ) -> bytes:
-    if envelope.get("alg") != ALG or envelope.get("aad_version") != AAD_VERSION:
+    version = envelope.get("aad_version")
+    if envelope.get("alg") != ALG or version not in (1, 2):
         raise KeyUnwrapError("unsupported envelope")
-    aad = f"cbg-stamp-v{AAD_VERSION}|{creator_stamp_id}".encode()
+    aad = _stamp_aad(version, creator_stamp_id, key_number)
     dek = wrapper.unwrap(base64.b64decode(envelope["wrapped_dek"]), envelope["kek_id"], aad)
     try:
         return AESGCM(dek).decrypt(base64.b64decode(envelope["nonce"]), ciphertext, aad)
     except (InvalidTag, ValueError) as exc:
         raise KeyUnwrapError("private key decrypt failed") from exc
+
+
+def rewrap_envelope(envelope: dict[str, Any], aad: bytes, wrapper: KeyWrapper) -> dict[str, Any]:
+    """Re-wrap an envelope's DEK under the wrapper's current KEK (KEK rotation).
+    The data ciphertext is untouched; only the small wrapped DEK changes."""
+    dek = wrapper.unwrap(base64.b64decode(envelope["wrapped_dek"]), envelope["kek_id"], aad)
+    return {**envelope, "kek_id": wrapper.kek_id, "wrapped_dek": _b64(wrapper.wrap(dek, aad))}
+
+
+def stamp_envelope_aad(envelope: dict[str, Any], creator_stamp_id: str, key_number: int) -> bytes:
+    return _stamp_aad(int(envelope.get("aad_version", 1)), creator_stamp_id, key_number)
+
+
+def wrap_data_key(dek: bytes, aad: bytes, wrapper: KeyWrapper) -> tuple[bytes, dict[str, Any]]:
+    """Wrap a raw data key (vault DEK) → (wrapped bytes, envelope)."""
+    wrapped = wrapper.wrap(dek, aad)
+    return wrapped, {"alg": ALG, "kek_id": wrapper.kek_id, "wrapped_dek": _b64(wrapped), "aad_version": 1}
+
+
+def unwrap_data_key(envelope: dict[str, Any], aad: bytes, wrapper: KeyWrapper) -> bytes:
+    return wrapper.unwrap(base64.b64decode(envelope["wrapped_dek"]), envelope["kek_id"], aad)

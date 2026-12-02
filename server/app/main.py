@@ -8,6 +8,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +17,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from app.api.admin.routes import router as admin_router
 from app.api.v1.routes import router as customer_router
+from app.api.v1.sync_routes import router as sync_router
 from app.clock import Clock, FrozenClock, SystemClock
 from app.config import Settings
 from app.context import AppContext
@@ -25,6 +27,7 @@ from app.logging import configure_logging, request_id_var
 from app.security.keywrap import LocalKeyWrapper
 from app.security.passwords import PasswordService
 from app.services.mailer import Mailer, make_mailer
+from app.services.vault import make_blob_store
 
 log = logging.getLogger("cbg.api")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -57,14 +60,16 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 return JSONResponse({"code": "not_found", "message": "Not found."}, status_code=404)
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
-        if path.startswith(("/admin/", "/api/v1/auth", "/api/v1/me", "/api/v1/device")):
+        if path.startswith(("/admin/", "/api/v1/auth", "/api/v1/me", "/api/v1/device", "/api/v1/sync", "/api/v1/provenance/sign")):
             response.headers["Cache-Control"] = "no-store"
         if path.startswith("/admin/"):
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
 
-def build_context(settings: Settings, clock: Clock | None = None, mailer: Mailer | None = None) -> AppContext:
+def build_context(
+    settings: Settings, clock: Clock | None = None, mailer: Mailer | None = None, blob_store: Any = None
+) -> AppContext:
     if clock is None:
         clock = (
             FrozenClock(datetime.fromisoformat(settings.cbg_test_clock_start))
@@ -83,8 +88,9 @@ def build_context(settings: Settings, clock: Clock | None = None, mailer: Mailer
             memory_kib=settings.cbg_argon2_memory_kib,
             parallelism=settings.cbg_argon2_parallelism,
         ),
-        key_wrapper=LocalKeyWrapper(settings.cbg_kek_id, settings.kek_bytes),
+        key_wrapper=LocalKeyWrapper(settings.cbg_kek_id, settings.kek_bytes, settings.retired_keks),
         license_seed=settings.license_signing_seed,
+        blob_store=blob_store or make_blob_store(settings),
     )
 
 
@@ -110,6 +116,7 @@ def create_app(settings: Settings | None = None, *, ctx: AppContext | None = Non
     app.state.ctx = context
     install_handlers(app)
     app.include_router(customer_router)
+    app.include_router(sync_router)
     app.include_router(admin_router)
     if settings.test_hooks_enabled:
         from app.api.test_hooks import router as test_router
@@ -120,8 +127,8 @@ def create_app(settings: Settings | None = None, *, ctx: AppContext | None = Non
         CORSMiddleware,
         allow_origins=settings.allowed_origins,  # exact-origin allow-list, never "*"
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Content-Type", "X-CBG-CSRF", "X-Request-ID"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        allow_headers=["Content-Type", "X-CBG-CSRF", "X-Request-ID", "If-Match"],
         max_age=600,
     )
     return app

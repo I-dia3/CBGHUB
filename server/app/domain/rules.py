@@ -33,6 +33,9 @@ CAPABILITIES: dict[str, frozenset[str]] = {
     "audit.read_all": frozenset({SUPER}),
     "audit.verify_chain": frozenset({SUPER}),
     "staff.manage": frozenset({SUPER}),
+    # Phase 02 (D-P10): staff can rotate or flag keys; they can never sign or read them.
+    "stamp.rotate": frozenset({SUPER, SUPPORT}),
+    "stamp.compromise": frozenset({SUPER}),
 }
 
 # Entitlement field -> (roles, audit action). One audit row per action.
