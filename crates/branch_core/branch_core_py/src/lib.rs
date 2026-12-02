@@ -11,6 +11,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyBytes, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
 use serde_json::Value;
 
+mod phase02;
+
 create_exception!(
     branch_core,
     BranchCoreError,
@@ -18,7 +20,7 @@ create_exception!(
     "Raised for invalid input to branch_core."
 );
 
-fn err(e: impl std::fmt::Display) -> PyErr {
+pub(crate) fn err(e: impl std::fmt::Display) -> PyErr {
     BranchCoreError::new_err(e.to_string())
 }
 
@@ -89,7 +91,7 @@ fn wrap_keypair(kp: core::CreatorKeypair) -> CreatorKeypair {
     }
 }
 
-fn seed32(what: &'static str, b: &[u8]) -> PyResult<[u8; 32]> {
+pub(crate) fn seed32(what: &'static str, b: &[u8]) -> PyResult<[u8; 32]> {
     <[u8; 32]>::try_from(b).map_err(|_| err(format!("{what} must be 32 bytes, got {}", b.len())))
 }
 
@@ -422,5 +424,6 @@ fn branch_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sign_branch_manifest, m)?)?;
     m.add_function(wrap_pyfunction!(verify_branch_signature, m)?)?;
     m.add_function(wrap_pyfunction!(compute_branch_archive_hash, m)?)?;
+    phase02::register(m)?;
     Ok(())
 }

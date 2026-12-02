@@ -11,14 +11,20 @@
 
 mod archive;
 mod b64;
+pub mod branch;
 mod canonical;
 mod device;
 mod error;
+pub mod jcs;
 mod lease;
 mod manifest;
+pub mod provenance;
 mod stamp;
+pub mod stamp_cert;
+pub mod tree;
+pub mod zipio;
 
-pub use archive::{compute_branch_archive_hash, validate_archive_path};
+pub use archive::{archive_hash_from_digests, compute_branch_archive_hash, validate_archive_path};
 pub use canonical::canonical_json;
 pub use device::derive_device_id_hash;
 pub use error::CoreError;

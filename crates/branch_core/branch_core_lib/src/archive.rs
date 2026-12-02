@@ -29,11 +29,23 @@ where
     P: AsRef<str>,
     C: AsRef<[u8]>,
 {
+    let digests: Vec<(&str, [u8; 32])> = entries
+        .iter()
+        .map(|(p, c)| (p.as_ref(), Sha256::digest(c.as_ref()).into()))
+        .collect();
+    archive_hash_from_digests(&digests)
+}
+
+/// The same content root from `(path, SHA-256(content))` pairs, for callers
+/// (the sync server) that hold content hashes rather than content.
+pub fn archive_hash_from_digests<P: AsRef<str>>(
+    entries: &[(P, [u8; 32])],
+) -> Result<[u8; 32], CoreError> {
     let mut items: Vec<(&[u8], [u8; 32])> = Vec::with_capacity(entries.len());
-    for (path, content) in entries {
+    for (path, digest) in entries {
         let path = path.as_ref();
         validate_archive_path(path)?;
-        items.push((path.as_bytes(), Sha256::digest(content.as_ref()).into()));
+        items.push((path.as_bytes(), *digest));
     }
     items.sort_unstable_by(|a, b| a.0.cmp(b.0));
     if let Some(w) = items.windows(2).find(|w| w[0].0 == w[1].0) {

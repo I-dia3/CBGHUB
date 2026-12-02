@@ -571,4 +571,140 @@ fn main() {
             ],
         }),
     );
+
+    phase02_vectors(out, &write);
+}
+
+/// Phase 02: certificates, JCS, Branch fixtures, signed provenance.
+fn phase02_vectors(out: &std::path::Path, write: &dyn Fn(&str, &Value)) {
+    use branch_core_lib::branch::{inspect_branch, strip_for_work_for_hire};
+    use branch_core_lib::jcs::{jcs, record_fingerprint};
+    use branch_core_lib::provenance::{
+        attach_provenance, sign_provenance, verify_branch_file, ProvenanceFacts,
+    };
+    use branch_core_lib::stamp_cert::{
+        issue_stamp_key_certificate, AuthorityKey, StampKeyCertificate,
+    };
+    use branch_core_lib::zipio::ZipLimits;
+
+    let limits = ZipLimits::default();
+    let authority_seed = seed("stamp-authority-1");
+    let authority_pk = public_key_from_seed(&authority_seed);
+    let genesis = keypair_from_seed(&seed("creator-0"));
+    let key2_seed = seed("creator-0-key-2");
+    let key2_pk = public_key_from_seed(&key2_seed);
+    let cert = |n: u32, pk: [u8; 32], nb: i64| {
+        issue_stamp_key_certificate(
+            &StampKeyCertificate {
+                kid: "auth-test-1".into(),
+                creator_stamp_id: genesis.creator_stamp_id.clone(),
+                key_number: n,
+                public_key: pk,
+                not_before: nb,
+                issued_at: nb,
+            },
+            &authority_seed,
+        )
+        .unwrap()
+    };
+    let cert1 = cert(1, genesis.public_key, T0);
+    let cert2 = cert(2, key2_pk, T0 + 30 * DAY);
+
+    let jcs_cases: Vec<Value> = [
+        r#"[333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001]"#,
+        r#"{"€":"Euro Sign","\r":"Carriage Return","דּ":"Hebrew Letter Dalet With Dagesh","1":"One","😀":"Emoji: Grinning Face","\u0080":"Control","ö":"Latin Small Letter O With Diaeresis"}"#,
+        r#"{"xPercent": 33.333333333333336, "yPercent": 0.30000000000000004, "n": 1.0, "neg": -0.0, "big": 1e21, "small": 1e-7}"#,
+        r#"{"s":"tab\there \u0001 \"q\" \\ \u2028 \u00e9","nested":{"b":[true,false,null],"a":{}}}"#,
+    ]
+    .iter()
+    .map(|input| {
+        let v: Value = serde_json::from_str(input).unwrap();
+        json!({"input": input, "jcs": String::from_utf8(jcs(&v).unwrap()).unwrap(), "fingerprint_hex": hex::encode(record_fingerprint(&v).unwrap())})
+    })
+    .collect();
+
+    let fixtures_dir = out.join("fixtures");
+    let mut fixtures = Vec::new();
+    for name in [
+        "story-schema8.branch",
+        "story-schema11.branch",
+        "universe-v2.branch",
+    ] {
+        let bytes = std::fs::read(fixtures_dir.join(name)).unwrap();
+        let insp = inspect_branch(&bytes, &limits).unwrap();
+        let stripped = strip_for_work_for_hire(&bytes, &limits).unwrap();
+        let stripped_insp = inspect_branch(&stripped, &limits).unwrap();
+        let authorities = [AuthorityKey {
+            kid: "auth-test-1".into(),
+            public_key: authority_pk,
+        }];
+        fixtures.push(json!({
+            "file": name,
+            "kind": insp.manifest.kind,
+            "format_version": insp.manifest.format_version,
+            "schema_version": insp.manifest.schema_version,
+            "project_id": insp.manifest.project_id,
+            "save_id": insp.manifest.save_id,
+            "content_root_hex": hex::encode(insp.content_root),
+            "entry_count": insp.entries.len(),
+            "record_count": insp.records.len(),
+            "story_count": insp.story_count,
+            "residue": insp.residue,
+            "status": verify_branch_file(&bytes, &authorities, &limits).status.as_str(),
+            "stripped_residue": stripped_insp.residue,
+            "stripped_status": verify_branch_file(&stripped, &authorities, &limits).status.as_str(),
+        }));
+    }
+
+    // A signed fixture: story-schema11 signed with key 2.
+    let bytes = std::fs::read(fixtures_dir.join("story-schema11.branch")).unwrap();
+    let insp = inspect_branch(&bytes, &limits).unwrap();
+    let facts = ProvenanceFacts {
+        app_id: "branch".into(),
+        app_version: insp.manifest.app_version.clone(),
+        archive_hash: insp.content_root,
+        entry_count: insp.entries.len() as u64,
+        format_version: insp.manifest.format_version,
+        kind: insp.manifest.kind.clone(),
+        project_id: insp.manifest.project_id.clone(),
+        save_id: insp.manifest.save_id.clone(),
+        schema_version: insp.manifest.schema_version,
+        creator_stamp_id: genesis.creator_stamp_id.clone(),
+        stamp_key: 2,
+        pen_name: "Ada Quill".into(),
+        signed_at: T0 + 31 * DAY,
+    };
+    let signed = sign_provenance(&facts, &key2_seed, &cert2).unwrap();
+    let signed_file = attach_provenance(&bytes, &signed, &limits).unwrap();
+    std::fs::write(
+        fixtures_dir
+            .join("generated")
+            .join("story-schema11.signed.branch"),
+        &signed_file,
+    )
+    .unwrap();
+
+    write(
+        "provenance.json",
+        &json!({
+            "description": "Phase 02: Stamp Authority certificates, JCS, Branch fixtures (generated by Branch's own packer), signed provenance.",
+            "authority": {"kid": "auth-test-1", "seed_hex": hex::encode(authority_seed), "public_key_hex": hex::encode(authority_pk)},
+            "stamp": {
+                "creator_stamp_id": genesis.creator_stamp_id,
+                "key1": {"seed_hex": hex::encode(genesis.private_key.as_ref()), "public_key_hex": hex::encode(genesis.public_key), "not_before": T0, "certificate": cert1},
+                "key2": {"seed_hex": hex::encode(key2_seed), "public_key_hex": hex::encode(key2_pk), "not_before": T0 + 30 * DAY, "certificate": cert2},
+            },
+            "jcs_cases": jcs_cases,
+            "fixtures": fixtures,
+            "signed": {
+                "source": "story-schema11.branch",
+                "stamp_key": 2,
+                "pen_name": "Ada Quill",
+                "signed_at": T0 + 31 * DAY,
+                "manifest": String::from_utf8(signed.manifest_bytes).unwrap(),
+                "signature": String::from_utf8(signed.signature_bytes).unwrap(),
+                "file": "generated/story-schema11.signed.branch",
+            },
+        }),
+    );
 }

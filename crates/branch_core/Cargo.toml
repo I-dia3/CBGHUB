@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["branch_core_lib", "branch_core_py"]
+members = ["branch_core_lib", "branch_core_py", "branch_core_wasm"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,7 +14,9 @@ ed25519-dalek = { version = "2.1", default-features = false, features = ["std", 
 sha2 = "0.10"
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+ryu-js = "1"
 rand_core = { version = "0.6", features = ["getrandom"] }
 zeroize = "1.8"
 thiserror = "2"

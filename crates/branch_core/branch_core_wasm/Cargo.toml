@@ -1,0 +1,21 @@
+[package]
+name = "branch_core_wasm"
+description = "branch_core_lib for Branch web (wasm-bindgen): the same Rust code, no JS reimplementation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+branch_core_lib.workspace = true
+serde_json.workspace = true
+# Pinned exactly: the wasm-bindgen CLI in the toolbox image must match.
+wasm-bindgen = "=0.2.130"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# OS randomness for key generation in the browser (crypto.getRandomValues).
+getrandom = { version = "0.2", features = ["js"] }

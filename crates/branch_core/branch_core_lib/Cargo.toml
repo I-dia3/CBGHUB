@@ -16,6 +16,8 @@ rand_core.workspace = true
 zeroize.workspace = true
 thiserror.workspace = true
 subtle.workspace = true
+zip.workspace = true
+ryu-js.workspace = true
 
 [dev-dependencies]
 proptest = "1"
