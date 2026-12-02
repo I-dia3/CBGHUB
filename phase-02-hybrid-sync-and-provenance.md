@@ -1,6 +1,6 @@
 # Phase 02 — Hybrid Local-Folder + PostgreSQL Sync API & Signed vs. Work-for-Hire `.branch` Provenance
 
-**Status:** Approved 2026-12-01 · implementation in progress (decisions resolved in §9)
+**Status:** Complete ✅ 2026-12-01 — exit criteria met (§8.4); implementation notes in §11
 **Date:** 2026-12-01
 **Builds on:** Phase 01 (`phase-01-complete`): identity, entitlement, device leases, Creator Stamps, `branch_core` signing/hashing primitives, audit log.
 **Scope in one line:** A quota-enforced, encrypted cloud vault for Branch projects with deterministic multi-device conflict detection, and offline-verifiable authorship provenance for `.branch` files (signed, or deliberately unsigned for work-for-hire), including Creator Stamp key rotation.
@@ -442,13 +442,17 @@ Gateway account page shows "Cloud stories: 2 of 3" and stamp key history with a 
 
 ### 8.4 Exit criteria: Phase 02 is DONE when
 
-- [ ] A synthetic v1 (schema 11) and a v2 `.branch` (and the real Branch fixtures, D-P1) can be signed, verified offline as `signed_valid`, tampered → `signed_tampered`, and exported unsigned → `unsigned`.
-- [ ] Key rotation leaves all previously signed files `signed_valid`. Compromise flags only post-compromise signatures.
-- [ ] Two fake desktop clients plus a web client sync one project with deterministic `stale_base`/`conflict` outcomes and no lost update, proven under concurrency.
-- [ ] Quota is enforced atomically in stories. Dedup is proven per user and never cross-user.
-- [ ] No plaintext prose anywhere outside the owner's authenticated download (sentinel test).
-- [ ] Every sync/sign endpoint honours `locked_out > frozen > device_revoked > paused`.
-- [ ] `cargo test`, `pytest`, Playwright and CI green. Vectors are shared with Branch. Docs and `.env.example` are updated. Open decisions are resolved and recorded here.
+- [x] A synthetic v1 (schema 11) and a v2 `.branch` (and the real Branch fixtures, D-P1) can be signed, verified offline as `signed_valid`, tampered → `signed_tampered`, and exported unsigned → `unsigned`.
+- [x] Key rotation leaves all previously signed files `signed_valid`. Compromise flags only post-compromise signatures.
+- [x] Two fake desktop clients plus a web client sync one project with deterministic `stale_base`/`conflict` outcomes and no lost update, proven under concurrency.
+- [x] Quota is enforced atomically in stories. Dedup is proven per user and never cross-user.
+- [x] No plaintext prose anywhere outside the owner's authenticated download (sentinel test).
+- [x] Every sync/sign endpoint honours `locked_out > frozen > device_revoked > paused`.
+- [x] `cargo test`, `pytest`, Playwright green locally with the CI-identical toolbox; the CI workflow (now including the WASM build and conformance) runs when `main` is pushed, which was held for review. Vectors are shared with Branch. Docs and `.env.example` are updated. Open decisions are resolved and recorded here.
+
+---
+
+**Close-out run (2026-12-01):** Rust 52 tests (35 from Phase 01 + 17 Phase 02), plus fmt and clippy `-D warnings` clean, and a `branch_core_wasm` wasm32 release build passing **46 conformance checks** on the same vectors. pytest **261** passed against PostgreSQL 16 + pgvector as `cbg_app`. Playwright **25** passed, twice in a row (21 Phase 01 + 4 Phase 02). The dev `docker compose up` was verified (migration head `0002`, blob volume writable by the non-root API user, authority keys published). Branch's own reader (`readProject`, from a clone of Branch `c0c8aaf`) opens the CBG-stripped and CBG-signed fixtures.
 
 ---
 
@@ -486,3 +490,28 @@ All decisions were approved as recommended, with the D-P1 schema corrections fol
 6. **M6** Provenance signing endpoints, registry, rotation/compromise (customer + staff), audit.
 7. **M7** Gateway + admin UI additions; Playwright.
 8. **M8** CLI (`gc-vault`, `rewrap-keys`), docs, CI, exit-criteria walkthrough.
+
+---
+
+## 11. Implementation notes (recorded at close-out)
+
+Where the build resolved an ambiguity or refined the text above. None changes a Phase 01 contract. The Phase 02 v1 sync/provenance contract is as built.
+
+| # | Topic | What was built, and why |
+|---|---|---|
+| N1 | Fixtures | The three fixtures were produced by **Branch's own** `packStory`/`packUniverse` from Branch's synthetic `richStory()`, inside a throwaway clone; the Branch repo was not modified. The generator is committed at `test-vectors/fixtures/generate/`. The schema-11 fixture exercises Phase 11 data, a WebP, unrounded JS doubles (`33.333333333333336`, `0.30000000000000004`), a WriterProfile, a byline and a contact block. |
+| N2 | Round-trip proof | CBG's work-for-hire output and a CBG-signed file were opened with Branch's real reader (`readProject`) in that clone: all accepted. Branch's tables, the strip's rewritten tables and Branch's manifest re-serialise **byte for byte** via `branch_canonical_json`, which also reproduces JavaScript's integer-key ordering. |
+| N3 | ZIP parser differential | The `zip` crate silently keeps one of several same-named entries. The reader therefore cross-checks the raw central-directory (EOCD / ZIP64) entry count and rejects mismatches, so CBG and Branch (fflate) can never disagree about which bytes are in a file. |
+| N4 | Floats | `serde_json` is built with `float_roundtrip` (exact double parsing) and numbers are written with `ryu-js`; RFC 8785's own appendix examples are in the vectors. |
+| N5 | Records | The server derives record fingerprints itself from committed table files; client-sent fingerprints are never accepted. Record keys use the key exactly as it appears in the file (`<path>#<table>/<key>`), so CBG needs no per-table knowledge. |
+| N6 | Volatile files | Branch rewrites `manifest.json` and its table files on every save, so those are compared record by record and never conflict as whole files (§4.4). |
+| N7 | Provenance manifest | Adds `kind` and `project_id` (Branch `story_id`/`universe_id`) to the draft field set. Key 1 certificates must derive the stamp id (genesis binding); zero-trust checks: certificate → key → signature → canonical bytes → stamp/key match → `signed_at ≥ not_before` → content root. |
+| N8 | Freeze / lock-out vs desktop sync | Freeze and lock-out bump `session_epoch`, which also kills the 15-minute device sync token immediately (401). The desktop's next license refresh returns the signed `frozen`/`locked_out` denial. Paused accounts keep read-only access. `POST /sync/blobs/missing` counts as a write (part of uploading). |
+| N9 | Revision table | `project_revisions` forbids UPDATE (trigger) but allows DELETE for retention GC (D-P8). `provenance_signatures` is fully append-only. `creator_stamp_keys` allows only forward status transitions, a write-once certificate and write-once compromise time; `key_envelope` may change so KEK re-wrap works. |
+| N10 | KEK rotation | `rewrap-keys` re-wraps every vault key and every `creator_stamp_keys` envelope. The Phase 01 `creator_stamps` key columns are frozen by their immutability trigger and are no longer used for signing (the key table is authoritative), so they are intentionally not re-wrapped. |
+| N11 | Migration downgrade | 0002's downgrade re-adds the old audit category CHECK as `NOT VALID`: append-only `provenance` audit rows must survive as history. A regression test covers this. |
+| N12 | GC dry run | The mark phase excludes revisions/projects scheduled for deletion, so `--dry-run` reports exactly what a real run deletes (asserted in tests). Blobs younger than one day are never swept (uploads awaiting their commit). |
+| N13 | Uploads through nginx | The 64 KiB body cap moved from the shared proxy snippet to server level; `/api/v1/sync/` allows 65 MiB with request buffering off (Compose and host templates). |
+| N14 | WASM | `wasm-bindgen` is pinned to `=0.2.130` with the matching CLI baked into the toolbox. `getrandom`'s `js` feature applies on wasm32 only. `just wasm` builds the browser package; the toolbox and CI run the vectors through Node. |
+| N15 | Staff | The vault summary is counts, sizes, revision count and last-sync time. Key history shows only a 16-hex SHA-256 fingerprint of each public key. Customer self-rotation is audited with actor `customer:<user id>` (no email in the audit log). |
+| N16 | Test hook | `/__test__/sync-fixture` (test env only) pushes a `.branch` into a user's vault through the real services for E2E setup. |
