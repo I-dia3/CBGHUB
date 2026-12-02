@@ -1,6 +1,6 @@
 # CreateBeGreat Platform (`cbg-hub`) — Phase Overview
 
-> Last updated: 2026-12-02 · Phases 01–04: **Complete ✅** · Next phase: **05** (planned)
+> Last updated: 2026-12-02 · Phases 01–04: **Complete ✅** · Active phase: **05** (approved, implementation in progress)
 
 ## 1. What this repository is
 
@@ -18,7 +18,7 @@
 | Repo | Owns | Stack | Status |
 |---|---|---|---|
 | **Branch** (separate repo) | The creative app itself: editor, local-first story files (`.branch`), UI. Web at `branch.createbegreat.com`, later a Tauri v2 desktop build. | React / TypeScript / Vite | 11 phases complete, live behind Nginx |
-| **`cbg-hub`** (this repo) | Identity, licensing, Creator Stamps, sync, AI gateway, staff admin. | Python (FastAPI) + Rust (`branch_core`) + PostgreSQL 16 + React (auth/admin) | Phases 01–04 complete ✅ |
+| **`cbg-hub`** (this repo) | Identity, licensing, Creator Stamps, sync, AI gateway, staff admin. | Python (FastAPI) + Rust (`branch_core`) + PostgreSQL 16 + React (auth/admin) | Phases 01–04 complete ✅ · Phase 05 active |
 
 The repos meet only at **versioned contracts**: the HTTP API (`/api/v1/*`), the signed lease token format, the Creator Stamp / `.branch` signature primitives, and the `branch://auth-callback` deep link. Branch never reaches into hub internals, and the hub never needs Branch source.
 
@@ -38,7 +38,7 @@ Immediate focus is making **Branch** work on both web and (future) Tauri v2 desk
 | **02** | **Complete ✅** (2026-12-01, tag `phase-02-complete`) → [phase-02-hybrid-sync-and-provenance.md](phase-02-hybrid-sync-and-provenance.md) | Hybrid Local-Folder + PostgreSQL Sync API & Signed vs. Work-for-Hire `.branch` Provenance | Sync API between the local story folder and PostgreSQL; per-user cloud quota enforcement; Creator-Stamp-signed `.branch` saves vs. unsigned work-for-hire saves; provenance verification; desktop (Tauri v2) integration of `branch_core_lib` |
 | **03** | **Complete ✅** (2026-12-02, tag `phase-03-complete`) → [phase-03-ai-gateway-and-series-rag.md](phase-03-ai-gateway-and-series-rag.md) | Server-Side AI Gateway (`/api/v1/*`) & Full-Series Semantic RAG (`pgvector`) | All AI calls proxied through the hub (keys never in clients); entitlement-gated and metered; full-series embeddings in `pgvector` with semantic retrieval |
 | **04** | **Complete ✅** (2026-12-02, tag `phase-04-complete`) → [phase-04-background-audits-voice-and-visuals.md](phase-04-background-audits-voice-and-visuals.md) | Background Showrunner Continuity Audits, Multi-Voice Neural TTS (`Kokoro-82M`) & Visual Studio | Background job runner for continuity audits across a series; multi-voice neural TTS; Visual Studio features |
-| **05** | Planned | Full CreateBeGreat.com Multi-App Hub, Billing Webhooks & Public Launch | Public createbegreat.com hub for multiple apps; billing provider webhooks driving `subscription_status`; hardening and public launch |
+| **05** | **▶ Active · approved, implementation in progress** → [phase-05-cbg-hub-billing-and-launch.md](phase-05-cbg-hub-billing-and-launch.md) | Full CreateBeGreat.com Multi-App Hub, Billing Webhooks & Public Launch | Public createbegreat.com hub for multiple apps; billing provider webhooks driving `subscription_status`; hardening and public launch |
 
 Phase 01 is the foundation: later phases add endpoints and tables but **must not** need to change the identity, entitlement, lease, or audit contracts defined there.
 
