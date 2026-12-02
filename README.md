@@ -6,6 +6,7 @@ CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator
 - [phase-01-platform-core-licensing-and-admin.md](phase-01-platform-core-licensing-and-admin.md) — Phase 01 spec (complete)
 - [phase-02-hybrid-sync-and-provenance.md](phase-02-hybrid-sync-and-provenance.md) — Phase 02 spec (complete)
 - [phase-03-ai-gateway-and-series-rag.md](phase-03-ai-gateway-and-series-rag.md) — Phase 03 spec (complete)
+- [phase-04-background-audits-voice-and-visuals.md](phase-04-background-audits-voice-and-visuals.md) — Phase 04 spec (complete)
 
 ## Layout
 
@@ -27,7 +28,7 @@ You do **not** need Rust, Python or Visual Studio Build Tools on the host: `carg
 ```sh
 cp .env.example .env     # optional for dev; required for prod
 just setup               # web deps, Playwright Chromium, toolbox image
-just up                  # postgres + api + nginx + worker + embedder, all bound to 127.0.0.1
+just up                  # postgres + api + nginx + worker + embedder + tts, all bound to 127.0.0.1
 ```
 
 | URL | What |
@@ -72,7 +73,7 @@ The VPS's existing host Nginx terminates TLS (Certbot) and keeps serving `branch
 
 ```sh
 python -m app.cli gen-secrets          # or via the api image; put the values in .env with CBG_ENV=prod
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api worker embedder
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api worker embedder tts
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml run --rm api alembic upgrade head
 ```
 
@@ -102,3 +103,12 @@ The API refuses to start in `prod` if any secret is missing, duplicated, malform
 - **Errors (v1 AI contract):** `429 fair_use_limited` (`retry_after` only), `503 ai_unavailable`, `400 unsupported_request`, `409 ai_excluded`, plus the Phase 01 denial codes.
 - **Branch contract:** `server/app/ai/branch_contract.json` and `crates/branch_core/test-vectors/branch-ai.json` are generated from Branch's own TypeScript by `crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts` (run in a throwaway Branch clone). The persona and schemas are hash-pinned in `server/app/ai/contract.py`; drift fails start-up and tests.
 - **Tests:** offline. Recorded upstream responses live in `server/tests/cassettes/`, embeddings come from a deterministic fake, and a socket guard fails any test that opens a connection other than to the test Postgres. The E2E stack runs index jobs via `POST /__test__/ai/run-index`.
+
+## Phase 04: background reviews, read-aloud and images
+
+- **Background reviews:** writers opt in per project ("Background reviews" on the account page, or `PATCH /api/v1/sync/projects/{id}` with `ai_background`). When a scene becomes `completed` or a completed scene changes, the `worker` reviews continuity and plot summaries while the writer is away (15 min debounce, at most once per project every 6 h). Branch pulls results with `GET /api/v1/ai/results?project_id=` (re-validated against the current prose on every pull) and reports decisions with `POST /api/v1/ai/results/ack`. Manual reviews: `POST /api/v1/ai/audits`. Results are sealed with the user's vault key; the server never writes into the project.
+- **Read-aloud:** the `tts` service runs Kokoro-82M (Apache-2.0) on the VPS. `POST /api/v1/audio/speech` is OpenAI-compatible (`cbg-voice`, curated voices from `GET /api/v1/audio/voices`, auditions at `/api/v1/audio/voices/{id}/preview`). `POST /api/v1/audio/script` splits a scene into narrator and character segments (UTF-16 offsets) using the shared Rust `dialogue` rules and the Branch voice cast. Audio is cached per user per sentence, sealed, so unchanged sentences are never re-rendered.
+- **Images:** `POST /api/v1/images/generations` (OpenAI-compatible, `cbg-image` / `cbg-image-fast`, one PNG as `b64_json`) and `POST /api/v1/images/entity` (prompt crafted from the canon with Branch's `promptCraft` rules). Images go to Fireworks or Together FLUX with zero data retention; nothing is stored. Off by default: set `CBG_IMAGES_ENABLED=true`, the provider settings and `CBG_IMAGE_ZDR_ATTESTED=true` once the provider-side ZDR setting is confirmed.
+- **One provider entry in Branch:** `/api/v1/ai/openai/v1` also serves `audio/speech` and `images/generations`, so text, images and speech share one `openai-compatible` provider with the device token.
+- **Sizing:** 6 Compose services. Recommended 8 vCPU / 16 GB (`tts` limited to 4 CPUs, `embedder` to 2); on 4 vCPU set `CBG_TTS_CONCURRENCY=1`. Benchmark read-aloud on the server before launch (spec §7.1).
+- **Tests:** fully offline: deterministic fake speech and images, recorded upstream cassettes, Branch-generated `promptCraft` vectors and shared `dialogue` vectors.

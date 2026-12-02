@@ -45,6 +45,37 @@ server {
         proxy_pass http://${CBG_API_UPSTREAM};
     }
 
+    # Phase 04 speech: small JSON bodies, audio responses unbuffered, up to 60 s.
+    location /api/v1/audio/ {
+        limit_req zone=cbg_api burst=80 nodelay;
+        client_max_body_size 16k;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_set_header Connection "";
+        proxy_read_timeout 60s;
+        proxy_buffering off;
+        proxy_pass http://${CBG_API_UPSTREAM};
+    }
+
+    # Phase 04 images: small JSON bodies, up to 90 s per generation.
+    location /api/v1/images/ {
+        limit_req zone=cbg_api burst=20 nodelay;
+        client_max_body_size 16k;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_set_header Connection "";
+        proxy_read_timeout 90s;
+        proxy_pass http://${CBG_API_UPSTREAM};
+    }
+
     location /api/v1/device/ {
         limit_req zone=cbg_device burst=20 nodelay;
         include /etc/nginx/snippets/proxy-api.conf;

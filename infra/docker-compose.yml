@@ -1,4 +1,4 @@
-# Local dev stack: postgres, api, nginx, worker, embedder (Phase 03, D3-4).
+# Local dev stack: postgres, api, nginx, worker, embedder (Phase 03, D3-4), tts (Phase 04, D4-14).
 # Everything binds to 127.0.0.1 only. Production uses the host Nginx + TLS instead of this nginx
 # service (see infra/nginx/host and docker-compose.prod.yml; spec D12).
 #
@@ -6,13 +6,15 @@
 #   http://api.cbg.localhost:8080/      API (also 127.0.0.1:8000 direct)
 #   http://admin.cbg.localhost:8080/    Staff Admin Dashboard
 #
-# AI: the embedder downloads Qwen3-Embedding-0.6B (~1.2 GB) on first start.
+# AI: the embedder downloads Qwen3-Embedding-0.6B (~1.2 GB) on first start; the tts
+# image (Kokoro-82M, CPU) is ~2 GB.
 # Chat generations need an OpenAI-compatible upstream (CBG_LLM_* in .env);
 # without one, AI endpoints answer 503 ai_unavailable and nothing else breaks.
 name: cbg-hub
 
 x-ai-env: &ai-env
   CBG_EMBED_BASE_URL: http://embedder:80/v1
+  CBG_TTS_BASE_URL: http://tts:8880/v1
 
 x-db-env: &db-env
   DATABASE_URL: postgresql+asyncpg://cbg_app:${CBG_APP_PASSWORD:-cbg_app_dev}@postgres:5432/cbg
@@ -95,6 +97,13 @@ services:
     command: ["--model-id", "Qwen/Qwen3-Embedding-0.6B", "--port", "80", "--max-client-batch-size", "64"]
     volumes:
       - embedder-models:/data
+    cpus: 2
+
+  # Phase 04 (D4-14): self-hosted Kokoro-82M read-aloud (Apache-2.0), OpenAI-compatible.
+  # Internal network only; no prose leaves our infrastructure for speech.
+  tts:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.8.2@sha256:8545e2a4ae8d040749a369a848236fcf768aabc3b5b7a89451afa6507101c59a
+    cpus: 4
 
   nginx:
     build:

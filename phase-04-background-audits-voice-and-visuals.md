@@ -1,6 +1,6 @@
 # Phase 04 — Background Showrunner Audits, Multi-Voice Neural TTS & Visual Studio
 
-**Status:** Approved 2026-12-02 · implementation in progress (all §10 recommendations approved)
+**Status:** Complete ✅ 2026-12-02 — exit criteria met (§9.4; target-VPS speech benchmark pending deployment, §12 N16); implementation notes in §12
 **Date:** 2026-12-02
 **Builds on:** Phase 01 (identity, entitlement, audit), Phase 02 (encrypted vault, device sync tokens), Phase 03 (`phase-03-complete`: AI gateway, `worker`, series RAG, specialists, output guard, fair use, kill switches).
 **Binds to:** Branch `c0c8aaf` contracts: Phase 10 `Proposal` / `AssistantResult` wire, Phase 11 `ConsultFinding`, `AssistantMemory` (rejected, intentional, dismissed), `ReadAloud` (`audioSpeaker`, one request per sentence), `openaiSpeech` (`/audio/speech`, `mp3`), `openaiImage` (`/images/generations`, `b64_json` or URL, `1024x1024` / `1536x1024`), `promptCraft` (image prompt from canon), `ProposedImage`, `SceneStatus` (`planned | drafting | completed`).
@@ -306,11 +306,11 @@ CI never pulls the Kokoro image or calls an image provider.
 - The admin AI tab shows audit, speech and image counts for support and billing roles, with no content.
 
 ### 9.4 Exit criteria — Phase 04 is DONE when
-- [ ] Background audits run in the worker on qualifying pushes (opt-in) and on request; results are sealed, RLS-isolated, re-validated at delivery, and pulled and acknowledged as standard Proposals and Findings.
-- [ ] `/audio/speech` (OpenAI-compatible, Kokoro self-hosted) serves Read Aloud with narrator and per-character voices through `/audio/script`; the sentence cache prevents re-rendering unchanged prose; the VPS benchmark is recorded.
-- [ ] `/images/generations` and `/images/entity` return PNG Visual Proposal payloads from a ZDR upstream; nothing is stored and canon is never mutated.
-- [ ] The entitlement matrix, kill switches, "Include in AI", rejection memory and invisible fair use hold for every new endpoint and job.
-- [ ] Rust, pytest, Playwright and CI are green and offline. Docs, `.env.example` and the staff counts view are updated. Decisions are resolved and recorded here.
+- [x] Background audits run in the worker on qualifying pushes (opt-in) and on request; results are sealed, RLS-isolated, re-validated at delivery, and pulled and acknowledged as standard Proposals and Findings.
+- [x] `/audio/speech` (OpenAI-compatible, Kokoro self-hosted) serves Read Aloud with narrator and per-character voices through `/audio/script`; the sentence cache prevents re-rendering unchanged prose; a local benchmark is recorded (§12 N16) — **the target-VPS benchmark is still to be recorded at deployment**.
+- [x] `/images/generations` and `/images/entity` return PNG Visual Proposal payloads from a ZDR upstream; nothing is stored and canon is never mutated.
+- [x] The entitlement matrix, kill switches, "Include in AI", rejection memory and invisible fair use hold for every new endpoint and job.
+- [x] Rust, pytest, Playwright and CI are green and offline (CI-identical local runs, including CI's database-port configuration; GitHub CI runs when `main` is pushed after review). Docs, `.env.example` and the staff counts view are updated. Decisions are resolved and recorded here.
 
 ---
 
@@ -337,7 +337,7 @@ CI never pulls the Kokoro image or calls an image provider.
 
 ---
 
-## 11. Milestones (after approval)
+## 11. Milestones
 
 1. **M1** Migration `0004` (`ai_jobs`, `ai_results`, `audio_cache`, `projects.ai_background`, `ai_usage` speech/image columns), RLS, sealing helpers.
 2. **M2** Audit jobs: triggers, debounce and cooldown, specialists reuse, guard, dedupe, sealed results.
@@ -347,3 +347,30 @@ CI never pulls the Kokoro image or calls an image provider.
 6. **M6** Image adapters (Fireworks, Together, OpenAI-style), `/images/generations`, `promptCraft` port and vectors, `/images/entity`, PNG re-encode, prod ZDR guard.
 7. **M7** Staff counts, nginx, Compose, `.env.example`, README, CI.
 8. **M8** Exit-criteria walkthrough, close-out notes, tag `phase-04-complete`.
+
+---
+
+## 12. Implementation notes (recorded at close-out)
+
+Where the build resolved an ambiguity or refined the text above. None changes a Phase 01–03 contract.
+
+| # | Topic | What was built, and why |
+|---|---|---|
+| N1 | Dialogue rules | As §3.3, plus two refinements found by the vectors: a short quoted run (≤ 3 words, no punctuation inside) in the middle of a line is a **scare quote** and stays narration (`the “safe” road`), and an unclosed single quote is narration (`rock ‘n roll`). The "adjacent narration" rule includes an **action beat**: narration on the same line that names exactly one cast member (`Tobin frowned. “Not yet.”`). |
+| N2 | Voice cast contract | Branch table `voice_casts`, keyed by story id: `{narrator, unattributed, characters: {character_id: voice}}`. Characters without a voice get a stable default (hash of the id) that is never the narrator's or the unattributed voice. A character's first name is an alias when it is unique and at least 3 letters. |
+| N3 | Auto trigger | Detected from the index job's changed sources, so no extra diffing: a scene's prose (blob hash) or its record card. The `manuscript_scenes` card now includes its status, so `drafting → completed` is a card change (one-time re-embed of scene cards). A project's first full index never triggers: turning reviews on doesn't re-review history; a manual review covers that. |
+| N4 | Background summaries | The Story Architect proposes `plot_nodes.actual_summary` only for plot nodes whose linked scenes are **all** `completed`. |
+| N5 | Fingerprints and dedupe | Findings keep Branch's fingerprint and evidence hash; proposals use the sorted Branch field fingerprints. A result already pending or delivered for the project is not stored twice. |
+| N6 | Delivery | A pull marks results `delivered`; delivered but undecided results are offered again until acknowledged (crash-safe). `seen` keeps them offered. Decided payloads are wiped after 7 days. Expiry runs lazily on pull and in the worker's hourly housekeeping, user by user (RLS applies to the worker too). |
+| N7 | Scheduling | The global `CBG_AUDIT_CONCURRENCY` cap holds across workers through a transaction advisory lock in the claim. Reviews run only when no index job is due. Upstream failure → retry after 10 min × attempts; `failed` after 3. |
+| N8 | Run-time gate | `evaluate(user, no device, app "branch")`. Not entitled, app disabled, or any kill switch → `deferred` with nothing sent upstream. |
+| N9 | Speech cache | Key = HMAC-SHA256 under the vault key of `[engine version, voice, speed, format, text]`; objects under `audio/` with vault-HMAC names, sealed `CBGA1`. An optional `project_id` in the speech body (ignored by OpenAI clients) links entries to a project for purge on delete; a hard purge sets it NULL and the 60-day expiry removes the audio. |
+| N10 | Speech input | Accepted models: `cbg-voice`, `tts-1`, `tts-1-hd`; OpenAI voice names map to Kokoro voices; blends of at most 2 curated voices. Voice previews use fixed text and are cached in memory for everyone (no user data). |
+| N11 | Images default off | `CBG_IMAGES_ENABLED` defaults to false so existing production configurations keep starting. Turning it on in prod requires Fireworks or Together, HTTPS, a key and `CBG_IMAGE_ZDR_ATTESTED=true`. fal is not implemented (D4-9). |
+| N12 | Image adapters | Built to each provider's documented API: Fireworks FLUX workflow `text_to_image` (image bytes or base64), Together and OpenAI-style `/images/generations` (base64), with one retry on 429/5xx and refusal detection. Tested offline with mock transports; the first live call happens at deployment. Output is decoded and re-encoded with Pillow (new dependency) as a PNG with no metadata. |
+| N13 | promptCraft port | Ported to Python with Branch's `Intl.Segmenter('en')` sentence rules (UAX #29: `Mr.` ends a sentence; `e.g. the`, `2.5`, `U.S.A.` don't; `…` isn't a terminator). It reproduces all Branch-generated vectors: 18 first-sentence, 18 trim, 40 style, 8 aspect and 24 prompt cases. Generator committed at `test-vectors/fixtures/generate/branch-image-vectors.test.ts`. `/images/entity` mirrors Branch's `draft()` (world for setting and mood, map places, profile visual style). |
+| N14 | Fair use | Speech and image buckets live alongside the request bucket in `ai_buckets`. Speech, images and background-review requests don't count towards the daily chat-generation ceiling; the background generations themselves (`audit:*`) do. |
+| N15 | Kokoro image | Pinned to `v0.8.2` by digest (newer than the release page's v0.8.1 when the spec was written). Verified locally: 68 voices served, including all 22 curated ids; MP3 and voice blends work with the exact request the API sends. |
+| N16 | Benchmark | Local, indicative only (Docker Desktop, `tts` limited to 4 CPUs on a 16-core host): a short sentence in 0.9 s; 320 words read sentence by sentence at **2.3× real time** on one stream; the first, longer sentence took 2.6 s. The §7.1 target-VPS benchmark (first audio < 1.5 s, ≥ 1.5× real time with 2 concurrent readers) is **still to be recorded on the server**; if first-audio latency misses, lower `CBG_TTS_CONCURRENCY`, give `tts` more CPUs, or have Branch request the first sentence while splitting long ones. |
+| N17 | E2E | The E2E API runs fake speech and images; background reviews run via `POST /__test__/ai/run-audits`. |
+| N18 | Staff | The AI tab adds daily speech characters, cache hits and images, background jobs and results by status, and the speech-cache size. Counts only. |

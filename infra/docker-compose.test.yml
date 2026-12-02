@@ -72,6 +72,10 @@ services:
       CBG_LLM_PROVIDER: cassette
       CBG_LLM_CASSETTE_DIR: /cassettes
       CBG_EMBED_PROVIDER: fake
+      # Phase 04: offline speech and images (deterministic fakes)
+      CBG_TTS_PROVIDER: fake
+      CBG_IMAGES_ENABLED: "true"
+      CBG_IMAGE_PROVIDER: fake
     tmpfs:
       - /var/lib/cbg/blobs:uid=10001
     volumes:
