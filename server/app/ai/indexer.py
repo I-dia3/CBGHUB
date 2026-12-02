@@ -305,6 +305,19 @@ async def run_job(ctx: AppContext, embedder: Embedder, job_id: uuid.UUID) -> str
             status="done", finished_at=now(), locked_by=None, error_code=None,
             sources_changed=len(work) + len(gone), embedded_chunks=embedded))
         await session.commit()
+    # Phase 04: completed scenes whose prose or card changed may queue a background
+    # review (never on a project's first full index: turning reviews on does not
+    # re-review history; a manual review covers that).
+    if existing:
+        changed = {w.key.split(":", 1)[1] for w in work if w.kind == "scene"}
+        changed |= {str(w.meta.get("record_key")) for w in work
+                    if w.kind == "record" and w.meta.get("table_name") == "manuscript_scenes"}
+        completed = {sid for sid in changed
+                     if (r := canon.record("manuscript_scene", sid)) and r.data.get("status") == "completed"}
+        if completed:
+            from app.ai import audits  # local: audits builds on the service layer, which imports this module
+
+            await audits.on_indexed(ctx, project_id, completed)
     log.info("index job done", extra={"cbg": {
         "job_id": str(job_id), "project_id": str(project_id), "revision": revision,
         "sources_changed": len(work) + len(gone), "embedded_chunks": embedded}})

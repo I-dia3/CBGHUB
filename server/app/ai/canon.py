@@ -88,6 +88,8 @@ class Canon:
     intentional: list[dict[str, Any]] = field(default_factory=list)
     dismissed: list[dict[str, Any]] = field(default_factory=list)
     profile: dict[str, Any] | None = None
+    # Phase 04: Branch voice casts (table `voice_casts`, keyed by story id)
+    voice_casts: dict[str, dict[str, Any]] = field(default_factory=dict)
     fingerprints: dict[str, bytes] = field(default_factory=dict)  # record ref → Phase 02 fingerprint
     _prose: dict[str, str] = field(default_factory=dict)
     _ctx: AppContext | None = None
@@ -169,6 +171,9 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
                         canon.intentional.extend(x for x in m.get("intentional") or [] if isinstance(x, dict))
                         canon.dismissed.extend(x for x in m.get("dismissed_findings") or [] if isinstance(x, dict))
                 continue
+            if table == "voice_casts":
+                canon.voice_casts.update({k: v for k, v in rows.items() if isinstance(v, dict)})
+                continue
             if table == "manuscript_chapters":
                 canon.chapters.update({k: v for k, v in rows.items() if isinstance(v, dict)})
             etype = etypes.get(table)
@@ -234,7 +239,10 @@ def render_card(canon: Canon, rec: Rec) -> str:
         if a or b:
             lines.append(f"Between: {a.name if a else '?'} and {b.name if b else '?'}")
     if rec.table == "manuscript_scenes":
-        # Titles and summaries only: never prose.
+        # Titles, status and summaries only: never prose. (Status makes a scene
+        # becoming `completed` a card change, which background reviews watch.)
+        if isinstance(rec.data.get("status"), str):
+            lines.append(f"Status: {rec.data['status']}")
         for f, label in _EXTRA_FIELDS["manuscript_scene"]:
             val = _value(rec.data.get(f))
             if val:

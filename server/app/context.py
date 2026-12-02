@@ -32,6 +32,9 @@ class AppContext:
     # Phase 03: chat upstream (app.ai.upstream) and embedder (app.ai.embedder)
     llm: Any = None
     embedder: Any = None
+    # Phase 04: speech (app.ai.speech) and image (app.ai.images) upstreams
+    tts: Any = None
+    images: Any = None
 
     def __post_init__(self) -> None:
         self.license_public_key = bytes(branch_core.public_key_from_seed(self.license_seed))

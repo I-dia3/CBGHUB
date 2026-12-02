@@ -181,6 +181,55 @@ class Settings(BaseSettings):
     cbg_ai_consult_per_day: int = 30
     cbg_ai_max_input_tokens: int = 32_000
     cbg_ai_max_output_tokens: int = 4096
+    # --- Phase 04: background reviews, speech, images ----------------------------
+    cbg_audits_enabled: bool = True
+    cbg_audit_concurrency: int = 2  # background generations at once, across all users
+    cbg_audit_debounce_seconds: int = 15 * 60
+    cbg_audit_cooldown_seconds: int = 6 * 3600
+    cbg_audit_auto_per_day: int = 6
+    cbg_audit_result_days: int = 30
+    cbg_audit_decided_keep_days: int = 7
+    cbg_tts_enabled: bool = True
+    cbg_tts_provider: Literal["http", "fake"] = "http"
+    cbg_tts_base_url: str = "http://tts:8880/v1"  # Kokoro-FastAPI, internal network only
+    cbg_tts_model: str = "kokoro"
+    cbg_tts_engine_version: str = "kokoro-82m@v1.0"  # part of every cache key
+    # Curated voices: "id|Label|language|gender", comma-separated (Kokoro-82M v1.0 ids).
+    cbg_tts_voices: str = (
+        "af_heart|Heart|en-US|female,af_bella|Bella|en-US|female,af_nicole|Nicole|en-US|female,"
+        "af_sarah|Sarah|en-US|female,af_sky|Sky|en-US|female,af_nova|Nova|en-US|female,af_alloy|Alloy|en-US|female,"
+        "am_adam|Adam|en-US|male,am_michael|Michael|en-US|male,am_eric|Eric|en-US|male,am_echo|Echo|en-US|male,"
+        "am_onyx|Onyx|en-US|male,am_fenrir|Fenrir|en-US|male,am_puck|Puck|en-US|male,"
+        "bf_emma|Emma|en-GB|female,bf_isabella|Isabella|en-GB|female,bf_alice|Alice|en-GB|female,"
+        "bf_lily|Lily|en-GB|female,bm_george|George|en-GB|male,bm_lewis|Lewis|en-GB|male,"
+        "bm_daniel|Daniel|en-GB|male,bm_fable|Fable|en-GB|male"
+    )
+    cbg_tts_narrator_voice: str = "af_heart"
+    cbg_tts_unattributed_voice: str = "bf_emma"
+    cbg_tts_concurrency: int = 2
+    cbg_tts_queue_wait_seconds: float = 10.0
+    cbg_tts_timeout_seconds: float = 60.0
+    cbg_tts_cache_bytes: int = 1024 * 1024 * 1024
+    cbg_tts_cache_days: int = 60
+    cbg_tts_burst_chars: int = 8000
+    cbg_tts_refill_chars_per_second: float = 150.0
+    cbg_tts_daily_soft_ceiling_chars: int = 300_000
+    cbg_images_enabled: bool = False  # on once a ZDR image provider is configured (prod guard below)
+    cbg_image_provider: Literal["fireworks", "together", "openai", "fake"] = "fireworks"
+    cbg_image_base_url: str = "https://api.fireworks.ai/inference/v1"
+    cbg_image_api_key: str = ""
+    # alias=upstream model, comma-separated; clients only ever see the aliases
+    cbg_image_models: str = (
+        "cbg-image=accounts/fireworks/models/flux-1-dev-fp8,"
+        "cbg-image-fast=accounts/fireworks/models/flux-1-schnell-fp8"
+    )
+    # The operator confirms the provider-side zero-data-retention setting (D4-9).
+    cbg_image_zdr_attested: bool = False
+    cbg_image_timeout_seconds: float = 60.0
+    cbg_image_burst: int = 6
+    cbg_image_refill_seconds: float = 60.0
+    cbg_image_daily_soft_ceiling: int = 60
+
     # Worker
     cbg_worker_poll_seconds: float = 2.0
     cbg_index_max_attempts: int = 5
@@ -221,6 +270,26 @@ class Settings(BaseSettings):
                 raise ValueError("cbg_llm_models: context and max_output must be integers") from None
         if not {"cbg-standard", "cbg-fast", "cbg-review"} <= out.keys():
             raise ValueError("cbg_llm_models must map cbg-standard, cbg-fast and cbg-review")
+        return out
+
+    @cached_property
+    def image_models(self) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for item in filter(None, (x.strip() for x in self.cbg_image_models.split(","))):
+            alias, _, model = item.partition("=")
+            if not alias.startswith("cbg-image") or not model.strip():
+                raise ValueError("cbg_image_models must be alias=model with cbg-image aliases")
+            out[alias.strip()] = model.strip()
+        if not {"cbg-image", "cbg-image-fast"} <= out.keys():
+            raise ValueError("cbg_image_models must map cbg-image and cbg-image-fast")
+        return out
+
+    @cached_property
+    def tts_voices(self) -> dict[str, dict[str, str]]:
+        out: dict[str, dict[str, str]] = {}
+        for item in filter(None, (x.strip() for x in self.cbg_tts_voices.split(","))):
+            vid, label, lang, gender = (item.split("|") + ["", "", ""])[:4]
+            out[vid] = {"id": vid, "label": label or vid, "language": lang, "gender": gender}
         return out
 
     @property
@@ -330,6 +399,19 @@ class Settings(BaseSettings):
                 self.llm_models  # noqa: B018 - parse check
             except ValueError as exc:
                 problems.append(str(exc))
+            if self.cbg_tts_enabled and self.cbg_tts_provider == "fake":
+                problems.append("cbg_tts_provider=fake is for tests only")
+            if self.cbg_images_enabled:
+                if self.cbg_image_provider not in ("fireworks", "together"):
+                    problems.append("cbg_image_provider must be fireworks or together in prod (D4-9)")
+                if not self.cbg_image_base_url.startswith("https://") or not self.cbg_image_api_key:
+                    problems.append("image upstream needs https and cbg_image_api_key")
+                if not self.cbg_image_zdr_attested:
+                    problems.append("cbg_image_zdr_attested must be true: confirm zero data retention with the provider")
+                try:
+                    self.image_models  # noqa: B018 - parse check
+                except ValueError as exc:
+                    problems.append(str(exc))
         if problems:
             raise ValueError("refusing to start in prod: " + "; ".join(problems))
         return self

@@ -22,7 +22,7 @@ from app.context import AppContext
 from app.errors import ApiError
 from app.db.models import User
 from app.security import totp
-from app.ai import indexer
+from app.ai import audits, indexer
 from app.services import admin, sync, vault
 from app.services.audit import Actor
 from app.services.mailer import OutboxMailer
@@ -40,7 +40,7 @@ SEED_STAFF = [
 SEED_STAFF_PASSWORD = "staff-password-123"
 
 TABLES = (
-    "rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
+    "audio_cache, ai_results, ai_jobs, rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
     "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
     "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
     "oauth_identities, creator_stamps, admin_audit_logs, staff_users, users"
@@ -194,3 +194,9 @@ async def sync_fixture(body: SyncFixtureIn, ctx: AppContext = Depends(get_ctx)) 
 async def run_index(ctx: AppContext = Depends(get_ctx)) -> dict[str, int]:
     """E2E: run due index jobs inline (the E2E stack has no separate worker)."""
     return {"ran": await indexer.run_pending(ctx, ctx.embedder, "e2e")}
+
+
+@router.post("/ai/run-audits")
+async def run_audits(ctx: AppContext = Depends(get_ctx)) -> dict[str, int]:
+    """E2E: run due background reviews inline."""
+    return {"ran": await audits.run_pending(ctx, "e2e")}

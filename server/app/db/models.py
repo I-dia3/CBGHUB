@@ -403,6 +403,8 @@ class Project(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
     # Phase 03: "Include in AI" (D3-14); false purges the project's vectors.
     ai_index: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    # Phase 04: opt-in background reviews (D4-1)
+    ai_background: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -609,6 +611,10 @@ class AiUsage(Base):
     output_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     dropped: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     errors: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # Phase 04: speech characters synthesised, speech cache hits, images generated
+    characters: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    cache_hits: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    images: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
 
 class AiBucket(Base):
@@ -621,3 +627,94 @@ class AiBucket(Base):
     refreshed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     inflight: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     inflight_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Phase 04: separate invisible buckets for speech (characters) and images
+    speech_tokens: Mapped[float | None] = mapped_column(REAL)
+    speech_refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    image_tokens: Mapped[float | None] = mapped_column(REAL)
+    image_refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ------------------------------------------------------------------ Phase 04 --
+
+AI_JOB_STATUSES = ("queued", "running", "done", "failed", "superseded", "deferred")
+AI_RESULT_STATUSES = (
+    "pending", "delivered", "accepted", "rejected", "dismissed", "intentional", "superseded", "expired",
+)
+
+
+class AiJob(Base):
+    """A background review (Showrunner lenses + Story Architect summaries). Ids only, no content."""
+
+    __tablename__ = "ai_jobs"
+    __table_args__ = (
+        CheckConstraint("kind IN ('audit', 'summary')", name="ck_ai_jobs_kind"),
+        CheckConstraint("trigger IN ('auto', 'manual')", name="ck_ai_jobs_trigger"),
+        CheckConstraint(_in("status", AI_JOB_STATUSES), name="ck_ai_jobs_status"),
+        Index("uq_ai_jobs_one_queued", "project_id", "kind", unique=True, postgresql_where=text("status = 'queued'")),
+        Index("ix_ai_jobs_claim", "status", "run_after"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    trigger: Mapped[str] = mapped_column(Text, nullable=False)
+    target_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    scope: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    lenses: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    locked_by: Mapped[str | None] = mapped_column(Text)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[str | None] = mapped_column(Text)
+    results: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AiResult(Base):
+    """A pending background Proposal or Finding, sealed with the user's vault key. RLS: owner only."""
+
+    __tablename__ = "ai_results"
+    __table_args__ = (
+        CheckConstraint("kind IN ('finding', 'proposal')", name="ck_ai_results_kind"),
+        CheckConstraint(_in("status", AI_RESULT_STATUSES), name="ck_ai_results_status"),
+        Index("ix_ai_results_user_project_status", "user_id", "project_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence: Mapped[str | None] = mapped_column(Text)
+    payload_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    vault_key_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AudioCache(Base):
+    """Per-user sealed sentence audio, keyed by an HMAC under the vault key. RLS: owner only."""
+
+    __tablename__ = "audio_cache"
+    __table_args__ = (
+        PrimaryKeyConstraint("user_id", "cache_key", name="pk_audio_cache"),
+        CheckConstraint("octet_length(cache_key) = 32", name="ck_audio_cache_key_len"),
+        Index("ix_audio_cache_lru", "user_id", "last_used_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    cache_key: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    object_key: Mapped[str] = mapped_column(Text, nullable=False)
+    byte_size: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    voice: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

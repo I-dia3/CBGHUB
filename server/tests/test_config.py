@@ -153,3 +153,22 @@ def test_prod_ai_guard():
     assert prod(cbg_ai_enabled=False, cbg_llm_provider="cassette").cbg_ai_enabled is False
     with pytest.raises(ValidationError, match="cbg_llm_models"):
         prod(cbg_llm_models="cbg-standard=x|1|1|1")
+
+
+# Phase 04: speech and image providers in prod
+def test_prod_studio_guard():
+    assert make().cbg_images_enabled is False  # images stay off until a ZDR provider is configured
+    with pytest.raises(ValidationError, match="tests only"):
+        make(cbg_tts_provider="fake")
+    ok = {"cbg_images_enabled": True, "cbg_image_provider": "fireworks",
+          "cbg_image_base_url": "https://api.fireworks.ai/inference/v1", "cbg_image_api_key": "fw-key",
+          "cbg_image_zdr_attested": True}
+    assert make(**ok).cbg_images_enabled
+    with pytest.raises(ValidationError, match="zdr"):
+        make(**{**ok, "cbg_image_zdr_attested": False})
+    with pytest.raises(ValidationError, match="fireworks or together"):
+        make(**{**ok, "cbg_image_provider": "fake"})
+    with pytest.raises(ValidationError, match="https"):
+        make(**{**ok, "cbg_image_base_url": "http://api.fireworks.ai/inference/v1"})
+    with pytest.raises(ValidationError, match="cbg_image_models"):
+        make(**{**ok, "cbg_image_models": "cbg-image=x"})

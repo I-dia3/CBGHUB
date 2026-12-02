@@ -5,6 +5,7 @@ v1 AI contract with Branch: ``Source``, ``dropped`` and the error codes
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -134,3 +135,120 @@ class ModelOut(BaseModel):
 class ModelListOut(BaseModel):
     object: Literal["list"] = "list"
     data: list[ModelOut]
+
+
+# ------------------------------------------------------------------ Phase 04 --
+
+
+class AuditScopeIn(Req):
+    scene_ids: Annotated[list[BranchId], Field(max_length=200)] = []
+    chapter_id: BranchId | None = None
+    story_id: BranchId | None = None
+
+
+class AuditIn(Req):
+    project_id: uuid.UUID
+    scope: AuditScopeIn | Literal["project"] = "project"
+    lenses: Annotated[list[Lens], Field(max_length=5)] = []
+
+
+class AuditJobOut(BaseModel):
+    id: uuid.UUID
+    trigger: str
+    status: str
+    target_revision: int
+    results: int
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class AuditJobsOut(BaseModel):
+    items: list[AuditJobOut]
+
+
+class ResultOut(BaseModel):
+    id: uuid.UUID
+    kind: Literal["finding", "proposal"]
+    job_id: uuid.UUID | None
+    revision: int
+    created_at: datetime
+    item: dict[str, Any] = Field(description="A Phase 11 Finding draft or a Phase 10 wire proposal, valid at the head")
+
+
+class ResultsOut(BaseModel):
+    results: list[ResultOut]
+    next: uuid.UUID | None
+    revision: int
+
+
+class AckIn(Req):
+    ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=200)]
+    outcome: Literal["seen", "accepted", "rejected", "dismissed", "intentional"]
+
+
+class AckOut(BaseModel):
+    updated: int
+
+
+class VoiceOut(BaseModel):
+    id: str
+    label: str
+    language: str
+    gender: str
+
+
+class VoicesOut(BaseModel):
+    voices: list[VoiceOut]
+
+
+class CastIn(Req):
+    narrator: Annotated[str, StringConstraints(max_length=64)] | None = None
+    unattributed: Annotated[str, StringConstraints(max_length=64)] | None = None
+    characters: dict[BranchId, Annotated[str, StringConstraints(max_length=64)]] = {}
+
+
+class ScriptIn(Req):
+    project_id: uuid.UUID
+    scene_id: BranchId
+    cast: CastIn | None = None
+
+
+class ScriptSegmentOut(BaseModel):
+    kind: Literal["narration", "dialogue"]
+    start: int
+    end: int
+    speaker: str | None
+    voice: str
+
+
+class ScriptOut(BaseModel):
+    scene_id: str
+    revision: int
+    narrator: str
+    unattributed: str
+    segments: list[ScriptSegmentOut]
+
+
+class EntityImageIn(Req):
+    project_id: uuid.UUID
+    entity_type: Literal["character", "world", "location", "event", "plot_node", "faction", "artifact"]
+    entity_id: BranchId
+    slot: Literal["image", "map"] = "image"
+    style: Annotated[str, StringConstraints(max_length=40)] | None = None
+    setting: Annotated[str, StringConstraints(max_length=300)] | None = None
+    mood: Annotated[str, StringConstraints(max_length=300)] | None = None
+    writer_prompt: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    model: Literal["cbg-image", "cbg-image-fast"] = "cbg-image"
+
+
+class EntityImageOut(BaseModel):
+    image_b64: str
+    mime_type: Literal["image/png"]
+    width: int
+    height: int
+    byte_size: int
+    prompt: str
+    style: str
+    seed: int
+    generator: Literal["provider"]
+    slot: Literal["image", "map"]

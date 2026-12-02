@@ -12,7 +12,9 @@ import os
 import signal
 import socket
 
-from app.ai import indexer
+import time
+
+from app.ai import audits, indexer
 from app.config import Settings
 from app.logging import configure_logging
 from app.main import build_context
@@ -34,10 +36,17 @@ async def main() -> None:
         except NotImplementedError:  # Windows dev shells
             pass
     log.info("worker started", extra={"cbg": {"worker": worker_id, "model_id": embedder.model_id}})
+    housekept = 0.0
     try:
         while not stop.is_set():
             try:
+                # Index jobs first; background reviews only when indexing is idle (Phase 04 §2.2).
                 ran = await indexer.run_pending(ctx, embedder, worker_id, limit=10)
+                if ran == 0:
+                    ran = await audits.run_pending(ctx, worker_id, limit=2)
+                if time.monotonic() - housekept > 3600:
+                    housekept = time.monotonic()
+                    await audits.housekeeping(ctx)
             except Exception:  # noqa: BLE001 - keep the worker alive; the job records its own failure
                 log.exception("worker loop error")
                 ran = 0

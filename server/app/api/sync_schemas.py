@@ -49,10 +49,14 @@ class ProjectOut(BaseModel):
     # Phase 03 (additive): "Include in AI" and the search index state (never contents)
     ai_index: bool = True
     ai_state: Literal["off", "empty", "updating", "up_to_date", "failed"] | None = None
+    # Phase 04 (additive): opt-in background reviews and how many results wait (a count only)
+    ai_background: bool = False
+    ai_results_pending: int = 0
 
 
 class ProjectPatchIn(Req):
-    ai_index: bool
+    ai_index: bool | None = None
+    ai_background: bool | None = None
 
 
 class ProjectListOut(BaseModel):

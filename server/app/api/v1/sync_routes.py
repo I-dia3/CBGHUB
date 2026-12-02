@@ -42,7 +42,7 @@ from app.api.v1.sync_deps import SyncPrincipal, sync_read, sync_write
 from app.context import AppContext
 from app.db.models import Project, ProjectRevision, User
 from app.errors import ApiError
-from app.ai import indexer
+from app.ai import audits, indexer
 from app.services import provenance, stamp_keys, sync, vault
 from app.services.audit import Actor
 
@@ -72,6 +72,8 @@ async def project_out(ctx: AppContext, session: AsyncSession, p: Project) -> Pro
         updated_at=p.updated_at,
         ai_index=p.ai_index,
         ai_state=(await indexer.status(session, p, ctx.embedder.model_id)).state,
+        ai_background=p.ai_background,
+        ai_results_pending=await audits.pending_count(session, p),
     )
 
 
@@ -150,8 +152,10 @@ async def patch_project(
     ctx: AppContext = Depends(get_ctx),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectOut:
-    """"Include in AI" (D3-14). Turning it off deletes the project's search index immediately."""
-    project = await sync.set_ai_index(ctx, session, p.pusher.user.id, project_id, body.ai_index)
+    """"Include in AI" (D3-14) and "Background reviews" (D4-1). Turning either off deletes what it
+    produced immediately (search index and/or pending background results)."""
+    project = await sync.set_ai_flags(ctx, session, p.pusher.user.id, project_id, ai_index=body.ai_index,
+                                      ai_background=body.ai_background)
     return await project_out(ctx, session, project)
 
 

@@ -279,6 +279,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audits
+         * @description Recent background reviews: state and counts only.
+         */
+        get: operations["list_audits_api_v1_ai_audits_get"];
+        put?: never;
+        /**
+         * Request Audit
+         * @description Queue a background review of a scene set, chapter, story or the whole project.
+         */
+        post: operations["request_audit_api_v1_ai_audits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/consult": {
         parameters: {
             query?: never;
@@ -319,6 +343,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/openai/v1/audio/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Openai Audio Speech
+         * @description Alias of /api/v1/audio/speech under the OpenAI-compatible base.
+         */
+        post: operations["openai_audio_speech_api_v1_ai_openai_v1_audio_speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/openai/v1/chat/completions": {
         parameters: {
             query?: never;
@@ -335,6 +379,26 @@ export interface paths {
          *     buffered until the guard has run.
          */
         post: operations["chat_completions_api_v1_ai_openai_v1_chat_completions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/openai/v1/images/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Openai Images Generations
+         * @description Alias of /api/v1/images/generations under the OpenAI-compatible base.
+         */
+        post: operations["openai_images_generations_api_v1_ai_openai_v1_images_generations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -361,6 +425,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Results
+         * @description Pending background Proposals and Findings, re-validated against the head on every pull.
+         */
+        get: operations["results_api_v1_ai_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/results/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ack
+         * @description Record what the writer did (status only; the decision itself lives in Branch's memory).
+         */
+        post: operations["ack_api_v1_ai_results_ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/retrieve": {
         parameters: {
             query?: never;
@@ -375,6 +479,86 @@ export interface paths {
          * @description Semantic search over the caller's project: verbatim passages and record ids (no LLM).
          */
         post: operations["retrieve_api_v1_ai_retrieve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/script": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Audio Script
+         * @description A scene as narration and dialogue segments (UTF-16 offsets) with a voice each. Offsets and voice ids only.
+         */
+        post: operations["audio_script_api_v1_audio_script_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Audio Speech
+         * @description Self-hosted Kokoro speech, cached per user per sentence (sealed).
+         */
+        post: operations["audio_speech_api_v1_audio_speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audio Voices
+         * @description Curated Kokoro voices.
+         */
+        get: operations["audio_voices_api_v1_audio_voices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/voices/{voice_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audio Preview
+         * @description A fixed sample sentence in this voice, for auditioning.
+         */
+        get: operations["audio_preview_api_v1_audio_voices__voice_id__preview_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -574,6 +758,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/images/entity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Images Entity
+         * @description A Visual Proposal for a record, prompted from its canon with Branch's promptCraft rules.
+         */
+        post: operations["images_entity_api_v1_images_entity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/images/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Images Generations
+         * @description One PNG (metadata stripped) as b64_json. Nothing is stored.
+         */
+        post: operations["images_generations_api_v1_images_generations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -762,7 +986,8 @@ export interface paths {
         head?: never;
         /**
          * Patch Project
-         * @description "Include in AI" (D3-14). Turning it off deletes the project's search index immediately.
+         * @description "Include in AI" (D3-14) and "Background reviews" (D4-1). Turning either off deletes what it
+         *     produced immediately (search index and/or pending background results).
          */
         patch: operations["patch_project_api_v1_sync_projects__project_id__patch"];
         trace?: never;
@@ -881,6 +1106,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AckIn */
+        AckIn: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "seen" | "accepted" | "rejected" | "dismissed" | "intentional";
+        };
+        /** AckOut */
+        AckOut: {
+            /** Updated */
+            updated: number;
+        };
         /** ActivateIn */
         ActivateIn: {
             /** Code */
@@ -901,8 +1141,27 @@ export interface components {
          * @description Counts, tokens, drops and index status only (D3-15). Never prompts, queries or content.
          */
         AdminAiOut: {
+            /**
+             * Background Jobs
+             * @default {}
+             */
+            background_jobs: {
+                [key: string]: number;
+            };
+            /**
+             * Background Results
+             * @default {}
+             */
+            background_results: {
+                [key: string]: number;
+            };
             /** Index */
             index: components["schemas"]["AiIndexOut"][];
+            /**
+             * Speech Cache Bytes
+             * @default 0
+             */
+            speech_cache_bytes: number;
             /** Usage */
             usage: components["schemas"]["AiUsageDayOut"][];
         };
@@ -1028,6 +1287,16 @@ export interface components {
         /** AiUsageDayOut */
         AiUsageDayOut: {
             /**
+             * Cache Hits
+             * @default 0
+             */
+            cache_hits: number;
+            /**
+             * Characters
+             * @default 0
+             */
+            characters: number;
+            /**
              * Day
              * Format: date
              */
@@ -1036,6 +1305,11 @@ export interface components {
             dropped: number;
             /** Errors */
             errors: number;
+            /**
+             * Images
+             * @default 0
+             */
+            images: number;
             /** Input Tokens */
             input_tokens: number;
             /** Output Tokens */
@@ -1167,12 +1441,70 @@ export interface components {
             /** Target User Id */
             target_user_id: string | null;
         };
+        /** AuditIn */
+        AuditIn: {
+            /**
+             * Lenses
+             * @default []
+             */
+            lenses: ("contradiction" | "gap" | "logic" | "world" | "relationship")[];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Scope
+             * @default project
+             */
+            scope: components["schemas"]["AuditScopeIn"] | "project";
+        };
+        /** AuditJobOut */
+        AuditJobOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Results */
+            results: number;
+            /** Status */
+            status: string;
+            /** Target Revision */
+            target_revision: number;
+            /** Trigger */
+            trigger: string;
+        };
+        /** AuditJobsOut */
+        AuditJobsOut: {
+            /** Items */
+            items: components["schemas"]["AuditJobOut"][];
+        };
         /** AuditListOut */
         AuditListOut: {
             /** Items */
             items: components["schemas"]["AuditEntryOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** AuditScopeIn */
+        AuditScopeIn: {
+            /** Chapter Id */
+            chapter_id?: string | null;
+            /**
+             * Scene Ids
+             * @default []
+             */
+            scene_ids: string[];
+            /** Story Id */
+            story_id?: string | null;
         };
         /** AuthOut */
         AuthOut: {
@@ -1240,6 +1572,20 @@ export interface components {
             entity_id: string;
             /** Entity Type */
             entity_type: string;
+        };
+        /** CastIn */
+        CastIn: {
+            /**
+             * Characters
+             * @default {}
+             */
+            characters: {
+                [key: string]: string;
+            };
+            /** Narrator */
+            narrator?: string | null;
+            /** Unattributed */
+            unattributed?: string | null;
         };
         /** ChainReportOut */
         ChainReportOut: {
@@ -1447,6 +1793,73 @@ export interface components {
             /** Trial Ends At */
             trial_ends_at?: string | null;
         };
+        /** EntityImageIn */
+        EntityImageIn: {
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "character" | "world" | "location" | "event" | "plot_node" | "faction" | "artifact";
+            /**
+             * Model
+             * @default cbg-image
+             * @enum {string}
+             */
+            model: "cbg-image" | "cbg-image-fast";
+            /** Mood */
+            mood?: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Setting */
+            setting?: string | null;
+            /**
+             * Slot
+             * @default image
+             * @enum {string}
+             */
+            slot: "image" | "map";
+            /** Style */
+            style?: string | null;
+            /** Writer Prompt */
+            writer_prompt?: string | null;
+        };
+        /** EntityImageOut */
+        EntityImageOut: {
+            /** Byte Size */
+            byte_size: number;
+            /**
+             * Generator
+             * @constant
+             */
+            generator: "provider";
+            /** Height */
+            height: number;
+            /** Image B64 */
+            image_b64: string;
+            /**
+             * Mime Type
+             * @constant
+             */
+            mime_type: "image/png";
+            /** Prompt */
+            prompt: string;
+            /** Seed */
+            seed: number;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "image" | "map";
+            /** Style */
+            style: string;
+            /** Width */
+            width: number;
+        };
         /** EntryIn */
         EntryIn: {
             /** Path */
@@ -1616,10 +2029,20 @@ export interface components {
         /** ProjectOut */
         ProjectOut: {
             /**
+             * Ai Background
+             * @default false
+             */
+            ai_background: boolean;
+            /**
              * Ai Index
              * @default true
              */
             ai_index: boolean;
+            /**
+             * Ai Results Pending
+             * @default 0
+             */
+            ai_results_pending: number;
             /** Ai State */
             ai_state?: ("off" | "empty" | "updating" | "up_to_date" | "failed") | null;
             /** App Version */
@@ -1662,8 +2085,10 @@ export interface components {
         };
         /** ProjectPatchIn */
         ProjectPatchIn: {
+            /** Ai Background */
+            ai_background?: boolean | null;
             /** Ai Index */
-            ai_index: boolean;
+            ai_index?: boolean | null;
         };
         /** ProvenanceSignIn */
         ProvenanceSignIn: {
@@ -1775,6 +2200,44 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** ResultOut */
+        ResultOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item
+             * @description A Phase 11 Finding draft or a Phase 10 wire proposal, valid at the head
+             */
+            item: {
+                [key: string]: unknown;
+            };
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "finding" | "proposal";
+            /** Revision */
+            revision: number;
+        };
+        /** ResultsOut */
+        ResultsOut: {
+            /** Next */
+            next: string | null;
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
+            /** Revision */
+            revision: number;
+        };
         /** RetrieveIn */
         RetrieveIn: {
             /**
@@ -1875,6 +2338,46 @@ export interface components {
             active_key: number;
             /** Retired Key */
             retired_key: number;
+        };
+        /** ScriptIn */
+        ScriptIn: {
+            cast?: components["schemas"]["CastIn"] | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Scene Id */
+            scene_id: string;
+        };
+        /** ScriptOut */
+        ScriptOut: {
+            /** Narrator */
+            narrator: string;
+            /** Revision */
+            revision: number;
+            /** Scene Id */
+            scene_id: string;
+            /** Segments */
+            segments: components["schemas"]["ScriptSegmentOut"][];
+            /** Unattributed */
+            unattributed: string;
+        };
+        /** ScriptSegmentOut */
+        ScriptSegmentOut: {
+            /** End */
+            end: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "narration" | "dialogue";
+            /** Speaker */
+            speaker: string | null;
+            /** Start */
+            start: number;
+            /** Voice */
+            voice: string;
         };
         /**
          * SourceOut
@@ -2077,6 +2580,22 @@ export interface components {
             stories_used: number;
             /** Story Cloud Quota */
             story_cloud_quota: number;
+        };
+        /** VoiceOut */
+        VoiceOut: {
+            /** Gender */
+            gender: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Language */
+            language: string;
+        };
+        /** VoicesOut */
+        VoicesOut: {
+            /** Voices */
+            voices: components["schemas"]["VoiceOut"][];
         };
     };
     responses: never;
@@ -2568,6 +3087,70 @@ export interface operations {
             };
         };
     };
+    list_audits_api_v1_ai_audits_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditJobsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_audit_api_v1_ai_audits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     consult_api_v1_ai_consult_post: {
         parameters: {
             query?: never;
@@ -2632,6 +3215,39 @@ export interface operations {
             };
         };
     };
+    openai_audio_speech_api_v1_ai_openai_v1_audio_speech_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chat_completions_api_v1_ai_openai_v1_chat_completions_post: {
         parameters: {
             query?: never;
@@ -2665,6 +3281,41 @@ export interface operations {
             };
         };
     };
+    openai_images_generations_api_v1_ai_openai_v1_images_generations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     models_api_v1_ai_openai_v1_models_get: {
         parameters: {
             query?: never;
@@ -2681,6 +3332,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelListOut"];
+                };
+            };
+        };
+    };
+    results_api_v1_ai_results_get: {
+        parameters: {
+            query: {
+                project_id: string;
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ack_api_v1_ai_results_ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2705,6 +3422,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetrieveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_script_api_v1_audio_script_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScriptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_speech_api_v1_audio_speech_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_voices_api_v1_audio_voices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicesOut"];
+                };
+            };
+        };
+    };
+    audio_preview_api_v1_audio_voices__voice_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
                 };
             };
             /** @description Validation Error */
@@ -3023,6 +3857,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    images_entity_api_v1_images_entity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityImageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityImageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    images_generations_api_v1_images_generations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

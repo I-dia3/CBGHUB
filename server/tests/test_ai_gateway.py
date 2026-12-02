@@ -531,7 +531,8 @@ async def test_prose_sentinel_never_leaks(app, client, desktop_http, ctx, owner_
                                  "sources": ai_view["index"][0]["sources"], "chunks": ai_view["index"][0]["chunks"],
                                  "lag": 0}]
     assert ai_view["usage"][0]["requests"] >= 3 and ai_view["usage"][0]["errors"] == 1
-    assert set(ai_view["usage"][0]) == {"day", "requests", "input_tokens", "output_tokens", "dropped", "errors"}
+    assert set(ai_view["usage"][0]) == {"day", "requests", "input_tokens", "output_tokens", "dropped", "errors",
+                                        "characters", "cache_hits", "images"}  # counts only
 
 
 # -------------------------------------------------------------------- config ---

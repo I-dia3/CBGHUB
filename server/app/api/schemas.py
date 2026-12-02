@@ -271,6 +271,10 @@ class AiUsageDayOut(BaseModel):
     output_tokens: int
     dropped: int
     errors: int
+    # Phase 04 (additive)
+    characters: int = 0
+    cache_hits: int = 0
+    images: int = 0
 
 
 class AiIndexOut(BaseModel):
@@ -289,6 +293,10 @@ class AdminAiOut(BaseModel):
 
     usage: list[AiUsageDayOut]
     index: list[AiIndexOut]
+    # Phase 04 (additive): background reviews and speech cache, counts only
+    background_jobs: dict[str, int] = {}
+    background_results: dict[str, int] = {}
+    speech_cache_bytes: int = 0
 
 
 class AdminUserDetail(BaseModel):

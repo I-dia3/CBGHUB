@@ -56,6 +56,8 @@ markupsafe==3.0.4
     # via mako
 opentelemetry-api==1.45.3
     # via fastapi
+pillow==13.0.0
+    # via cbg-hub-server (pyproject.toml)
 pycparser==3.12
     # via cffi
 pydantic==2.14.4

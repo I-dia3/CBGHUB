@@ -41,7 +41,8 @@ from app.api.schemas import (
 from app.api.v1.routes import device_out, ent_out, user_out
 from app.context import AppContext
 from app.ai import indexer
-from app.db.models import AiUsage, AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
+from app.ai.rls import as_user
+from app.db.models import AiJob, AiResult, AiUsage, AudioCache, AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
 from app.domain.entitlement import evaluate
 from app.domain.rules import CAPABILITIES, ENTITLEMENT_FIELDS, allowed_status_actions, can
 from app.errors import ApiError
@@ -326,7 +327,8 @@ async def _ai_summary(ctx: AppContext, session: AsyncSession, user: User) -> Adm
     rows = (
         await session.execute(
             select(AiUsage.day, func.sum(AiUsage.requests), func.sum(AiUsage.input_tokens),
-                   func.sum(AiUsage.output_tokens), func.sum(AiUsage.dropped), func.sum(AiUsage.errors))
+                   func.sum(AiUsage.output_tokens), func.sum(AiUsage.dropped), func.sum(AiUsage.errors),
+                   func.sum(AiUsage.characters), func.sum(AiUsage.cache_hits), func.sum(AiUsage.images))
             .where(AiUsage.user_id == user.id, AiUsage.day >= since)
             .group_by(AiUsage.day).order_by(AiUsage.day.desc())
         )
@@ -336,10 +338,21 @@ async def _ai_summary(ctx: AppContext, session: AsyncSession, user: User) -> Adm
         st = await indexer.status(session, p, ctx.embedder.model_id)
         index.append(AiIndexOut(kind=p.kind, ai_index=p.ai_index, state=st.state, sources=st.sources,
                                 chunks=st.chunks, lag=max(0, st.head_revision - st.indexed_revision)))
+    await as_user(session, user.id)
+    jobs = dict((await session.execute(select(AiJob.status, func.count()).where(AiJob.user_id == user.id)
+                                       .group_by(AiJob.status))).all())
+    results = dict((await session.execute(select(AiResult.status, func.count()).where(AiResult.user_id == user.id)
+                                          .group_by(AiResult.status))).all())
+    cache = int(await session.scalar(select(func.coalesce(func.sum(AudioCache.byte_size), 0))
+                                     .where(AudioCache.user_id == user.id)) or 0)
     return AdminAiOut(
         usage=[AiUsageDayOut(day=d, requests=int(r), input_tokens=int(i), output_tokens=int(o), dropped=int(x),
-                             errors=int(e)) for d, r, i, o, x, e in rows],
+                             errors=int(e), characters=int(c), cache_hits=int(h), images=int(g))
+               for d, r, i, o, x, e, c, h, g in rows],
         index=index,
+        background_jobs={k: int(v) for k, v in jobs.items()},
+        background_results={k: int(v) for k, v in results.items()},
+        speech_cache_bytes=cache,
     )
 
 

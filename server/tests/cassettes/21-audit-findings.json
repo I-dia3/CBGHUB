@@ -1,0 +1,42 @@
+[
+  {
+    "name": "audit-gap",
+    "match": {
+      "specialist": "continuity_showrunner",
+      "lens": "gap",
+      "contains": [
+        "lantern-keeper"
+      ]
+    },
+    "response": {
+      "content": {
+        "findings": [
+          {
+            "certainty": "gap",
+            "title": "The lantern-keeper never returns",
+            "explanation": "Set up in the Crossing and never mentioned again.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_tf19ig9xpj9"
+              }
+            ],
+            "quotes": [
+              {
+                "scene_id": "mscene_1796181406775_wym72plwm5n",
+                "text": "The lantern-keeper never came back."
+              }
+            ]
+          },
+          {
+            "certainty": "contradiction",
+            "title": "Asserted contradiction",
+            "explanation": "Dropped by the guard.",
+            "subjects": [],
+            "quotes": []
+          }
+        ]
+      }
+    }
+  }
+]

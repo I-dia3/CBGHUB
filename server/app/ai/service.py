@@ -102,31 +102,11 @@ async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bod
     dropped = Dropped()
     try:
         canon = await load_canon(ctx, session, p)
-        a = body.anchor
-        anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
-        if a.plot_node_id:
-            anchor_records.append(("plot_node", a.plot_node_id))
-        scene_ids = list(a.scene_ids)
-        if spec is prompts.ARCHITECT and a.plot_node_id:
-            scene_ids += [s for s, r in ((s, canon.record("manuscript_scene", s)) for s in canon.scenes)
-                          if r and r.data.get("plot_node_id") == a.plot_node_id and s not in scene_ids]
-        names = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
-        query = " ".join(x for x in [prompts.TASKS[body.intent], *names, body.writer_input or ""] if x)
-        found = await retrieve(
-            ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
-            anchor_records=anchor_records, anchor_scenes=scene_ids, full_anchor_scenes=spec.full_anchor_scenes,
-        )
-        messages = prompts.assist_messages(spec, canon, found, body, _brief(body, canon))
-        _cap_input(ctx, messages)
-        rejected = canon.rejected | set(body.recent_rejections)
         try:
-            parsed, used = await _generate(ctx, spec.alias, messages, kind="wire",
-                                           meta={"specialist": spec.name, "feature": body.feature,
-                                                 "intent": body.intent}, dropped=dropped)
+            result, found, used = await assist_core(ctx, session, spec, canon, body, _brief(body, canon), dropped)
         except UpstreamUnavailable:
             await fairuse.record_usage(ctx, user_id, feature, errors=1)
             raise unavailable() from None
-        result = guard_wire(parsed, canon, rejected, dropped) if parsed is not None else empty_wire()
         lag = await _index_lag(session, p, ctx.embedder.model_id)
         await session.rollback()  # read-only: never write to the vault
     finally:
@@ -140,6 +120,71 @@ async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bod
         "result": result, "sources": found.sources(ordered=spec is prompts.ARCHITECT), "dropped": dropped.as_dict(),
         "request_id": request_id, "model": spec.alias, "revision": canon.revision, "index_lag": lag,
     }
+
+
+async def assist_core(
+    ctx: AppContext, session: AsyncSession, spec: prompts.Specialist, canon: Canon, body: AssistIn,
+    brief: dict[str, Any] | None, dropped: Dropped,
+) -> tuple[dict[str, Any], Retrieval, ChatResult]:
+    """Retrieve → prompt → generate (one repair) → guard. Shared by live requests and background jobs.
+    Raises UpstreamUnavailable."""
+    a = body.anchor
+    anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
+    if a.plot_node_id:
+        anchor_records.append(("plot_node", a.plot_node_id))
+    scene_ids = list(a.scene_ids)
+    if spec is prompts.ARCHITECT and a.plot_node_id:
+        scene_ids += [s for s, r in ((s, canon.record("manuscript_scene", s)) for s in canon.scenes)
+                      if r and r.data.get("plot_node_id") == a.plot_node_id and s not in scene_ids]
+    names = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
+    query = " ".join(x for x in [prompts.TASKS[body.intent], *names, body.writer_input or ""] if x)
+    found = await retrieve(
+        ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+        anchor_records=anchor_records, anchor_scenes=scene_ids, full_anchor_scenes=spec.full_anchor_scenes,
+    )
+    messages = prompts.assist_messages(spec, canon, found, body, brief)
+    _cap_input(ctx, messages)
+    rejected = canon.rejected | set(body.recent_rejections)
+    parsed, used = await _generate(ctx, spec.alias, messages, kind="wire",
+                                   meta={"specialist": spec.name, "feature": body.feature, "intent": body.intent},
+                                   dropped=dropped)
+    result = guard_wire(parsed, canon, rejected, dropped) if parsed is not None else empty_wire()
+    return result, found, used
+
+
+async def consult_core(
+    ctx: AppContext, session: AsyncSession, canon: Canon, lenses: list[str], subjects: list[tuple[str, str]],
+    brief: dict[str, Any] | None, writer_input: str | None, dropped: Dropped,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, int]:
+    """Continuity Showrunner over every book: (findings, sources, input tokens, output tokens).
+    Shared by live requests and background jobs. Raises UpstreamUnavailable."""
+    spec = prompts.SHOWRUNNER
+    names = [r.name for et, eid in subjects if (r := canon.record(et, eid))]
+    taken: set[str] = set()
+    findings: list[dict[str, Any]] = []
+    sources: dict[tuple[Any, ...], dict[str, Any]] = {}
+    tokens_in = tokens_out = 0
+
+    async def prose_of(scene_id: str) -> str | None:
+        return await canon.prose(session, scene_id)
+
+    for lens in lenses:
+        query = " ".join([prompts.LENS_LOOKS_FOR[lens], *names, writer_input or ""])
+        found = await retrieve(
+            ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+            anchor_records=subjects,
+        )
+        for src in found.sources(ordered=True):
+            sources.setdefault((src["kind"], src.get("scene_id"), src.get("char_start"), src.get("ref")), src)
+        messages = prompts.consult_messages(canon, found, lens, brief, writer_input)
+        _cap_input(ctx, messages)
+        parsed, used = await _generate(ctx, spec.alias, messages, kind="findings",
+                                       meta={"specialist": spec.name, "lens": lens}, dropped=dropped)
+        tokens_in += used.input_tokens
+        tokens_out += used.output_tokens
+        if parsed is not None:
+            findings += await guard_findings(parsed, canon, lens, prose_of, dropped, taken=taken)
+    return findings, list(sources.values()), tokens_in, tokens_out
 
 
 def _cap_input(ctx: AppContext, messages: list[dict[str, str]]) -> None:
@@ -158,40 +203,16 @@ async def consult(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bo
     feature = f"consult:{spec.name}"
     lenses = list(contract.LENSES) if body.lens == "all" else [body.lens]
     dropped = Dropped()
-    findings: list[dict[str, Any]] = []
-    sources: dict[tuple[Any, ...], dict[str, Any]] = {}
-    tokens_in = tokens_out = 0
     started = time.monotonic()
     try:
         canon = await load_canon(ctx, session, p)
         subjects = [(s.entity_type, s.entity_id) for s in body.subjects if canon.in_scope(s.entity_type, s.entity_id)]
-        names = [r.name for et, eid in subjects if (r := canon.record(et, eid))]
-        brief = _brief(body, canon)
-        taken: set[str] = set()
-
-        async def prose_of(scene_id: str) -> str | None:
-            return await canon.prose(session, scene_id)
-
-        for lens in lenses:
-            query = " ".join([prompts.LENS_LOOKS_FOR[lens], *names, body.writer_input or ""])
-            found: Retrieval = await retrieve(
-                ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
-                anchor_records=subjects,
-            )
-            for s in found.sources(ordered=True):
-                sources.setdefault((s["kind"], s.get("scene_id"), s.get("char_start"), s.get("ref")), s)
-            messages = prompts.consult_messages(canon, found, lens, brief, body.writer_input)
-            _cap_input(ctx, messages)
-            try:
-                parsed, used = await _generate(ctx, spec.alias, messages, kind="findings",
-                                               meta={"specialist": spec.name, "lens": lens}, dropped=dropped)
-            except UpstreamUnavailable:
-                await fairuse.record_usage(ctx, user_id, feature, errors=1)
-                raise unavailable() from None
-            tokens_in += used.input_tokens
-            tokens_out += used.output_tokens
-            if parsed is not None:
-                findings += await guard_findings(parsed, canon, lens, prose_of, dropped, taken=taken)
+        try:
+            findings, sources, tokens_in, tokens_out = await consult_core(
+                ctx, session, canon, lenses, subjects, _brief(body, canon), body.writer_input, dropped)
+        except UpstreamUnavailable:
+            await fairuse.record_usage(ctx, user_id, feature, errors=1)
+            raise unavailable() from None
         lag = await _index_lag(session, p, ctx.embedder.model_id)
         await session.rollback()
     finally:
@@ -203,7 +224,7 @@ async def consult(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bo
          findings=len(findings), input_tokens=tokens_in, output_tokens=tokens_out, dropped=dropped.as_dict(),
          latency_ms=int(1000 * (time.monotonic() - started)))
     return {
-        "findings": findings, "sources": list(sources.values()), "dropped": dropped.as_dict(),
+        "findings": findings, "sources": sources, "dropped": dropped.as_dict(),
         "request_id": request_id, "model": spec.alias, "revision": canon.revision, "index_lag": lag,
     }
 

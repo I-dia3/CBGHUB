@@ -151,19 +151,31 @@ async def delete_project(ctx: AppContext, session: AsyncSession, pusher: Pusher,
         raise ApiError(409, "stale_base", "The project changed since you last synced.", head_revision=p.head_revision)
     p.status, p.deleted_at, p.updated_at = "deleted", ctx.clock.now(), ctx.clock.now()
     await indexer.purge(ctx, session, p)  # vectors go in the same transaction (spec §3.5.4)
+    from app.ai import audits  # local import: audits builds on this module
+
+    await audits.purge(ctx, session, p)  # Phase 04: background results and cached audio too
     await session.commit()
 
 
-async def set_ai_index(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID,
-                       enabled: bool) -> Project:
-    """"Include in AI" (D3-14): off purges the project's vectors now; on re-indexes it."""
+async def set_ai_flags(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID, *,
+                       ai_index: bool | None = None, ai_background: bool | None = None) -> Project:
+    """"Include in AI" (D3-14): off purges vectors and background results now; on re-indexes.
+    "Background reviews" (D4-1): off purges pending background results and queued reviews."""
+    from app.ai import audits  # local import: audits builds on this module
+
     p = await get_project(session, user_id, project_id, lock=True)
-    if p.ai_index != enabled:
-        p.ai_index, p.updated_at = enabled, ctx.clock.now()
-        if enabled:
+    now = ctx.clock.now()
+    if ai_index is not None and p.ai_index != ai_index:
+        p.ai_index, p.updated_at = ai_index, now
+        if ai_index:
             await indexer.enqueue(ctx, session, p)
         else:
             await indexer.purge(ctx, session, p)
+            await audits.purge(ctx, session, p, audio=False)
+    if ai_background is not None and p.ai_background != ai_background:
+        p.ai_background, p.updated_at = ai_background, now
+        if not ai_background:
+            await audits.purge(ctx, session, p, audio=False)
     await session.commit()
     return p
 

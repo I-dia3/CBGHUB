@@ -63,7 +63,8 @@ def patch(data: bytes, *, save: str = "save_t", files: dict[str, bytes | None] |
 
 
 def story(prose: dict[str, str] | None = None, *, save: str = "save_t", memory: dict[str, Any] | None = None,
-          profile: dict[str, Any] | None = None, char_patch: dict[str, Any] | None = None) -> bytes:
+          profile: dict[str, Any] | None = None, char_patch: dict[str, Any] | None = None,
+          statuses: dict[str, str] | None = None, voice_cast: dict[str, Any] | None = None) -> bytes:
     files = {f"manuscript/{sid}.txt": t.encode() for sid, t in (prose or {}).items()}
     edits: dict[str, Callable[[dict[str, Any]], None]] = {}
 
@@ -72,8 +73,12 @@ def story(prose: dict[str, str] | None = None, *, save: str = "save_t", memory: 
             doc["tables"]["assistant_memory"] = {STORY_ID: {"story_id": STORY_ID, "asked": {}, **memory}}
         if char_patch:
             doc["tables"]["characters"][MARA].update(char_patch)
+        for sid, st in (statuses or {}).items():
+            doc["tables"]["manuscript_scenes"][sid]["status"] = st
+        if voice_cast is not None:
+            doc["tables"]["voice_casts"] = {STORY_ID: {"id": STORY_ID, "story_id": STORY_ID, **voice_cast}}
 
-    if memory is not None or char_patch:
+    if memory is not None or char_patch or statuses or voice_cast is not None:
         edits["data/story.json"] = story_edit
     if profile is not None:
         edits["data/writer-profile.json"] = lambda d: d.update(profile)

@@ -23,6 +23,8 @@ from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.ai.embedder import FakeEmbedder
+from app.ai.images import FakeImages
+from app.ai.speech import FakeTts
 from app.ai.upstream import CassetteUpstream
 from app.clock import FrozenClock
 from app.config import Settings
@@ -50,7 +52,7 @@ BRANCH_ORIGIN = "https://branch.cbg.localhost"
 ADMIN_ORIGIN = ADMIN
 
 TABLES = (
-    "rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
+    "audio_cache, ai_results, ai_jobs, rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
     "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
     "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
     "oauth_identities, creator_stamps, admin_audit_logs, staff_users, users"
@@ -82,6 +84,10 @@ def make_settings(**overrides: object) -> Settings:
         "cbg_llm_provider": "cassette",
         "cbg_llm_cassette_dir": str(CASSETTES),
         "cbg_embed_provider": "fake",
+        # Phase 04: offline speech and images
+        "cbg_tts_provider": "fake",
+        "cbg_images_enabled": True,
+        "cbg_image_provider": "fake",
     }
     base.update(overrides)
     return Settings(_env_file=None, **base)  # type: ignore[arg-type]
@@ -160,6 +166,8 @@ async def ctx(owner_engine: AsyncEngine, tmp_path: Path) -> AsyncIterator[AppCon
         settings, clock=FrozenClock(T0), mailer=OutboxMailer(), blob_store=LocalFsBlobStore(tmp_path / "blobs"),
         llm=CassetteUpstream.from_dir(CASSETTES, settings),
         embedder=FakeEmbedder(settings.cbg_embed_model_id, settings.cbg_embed_dims),
+        tts=FakeTts(),
+        images=FakeImages(),
     )
     yield context
     await context.engine.dispose()

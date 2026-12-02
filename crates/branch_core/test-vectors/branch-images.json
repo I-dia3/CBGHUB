@@ -1,0 +1,950 @@
+{
+  "description": "Generated from Branch's TypeScript (promptCraft.ts, text/segment.ts). Do not edit.",
+  "branch_commit": "c0c8aaf",
+  "styles": [
+    "Painterly",
+    "Ink & wash",
+    "Engraving",
+    "Cinematic",
+    "Heraldic",
+    "Parchment map"
+  ],
+  "first_sentence": [
+    {
+      "input": "",
+      "first": ""
+    },
+    {
+      "input": "A ferrywoman.",
+      "first": "A ferrywoman."
+    },
+    {
+      "input": "A ferrywoman who fears deep water. She never learned to swim.",
+      "first": "A ferrywoman who fears deep water."
+    },
+    {
+      "input": "Tall, quiet, and kind!  Nobody knows why.",
+      "first": "Tall, quiet, and kind!"
+    },
+    {
+      "input": "Is it cursed? Maybe.",
+      "first": "Is it cursed?"
+    },
+    {
+      "input": "Mr. Vell keeps the lighthouse. He is old.",
+      "first": "Mr."
+    },
+    {
+      "input": "The U.S.A. edition differs. Second sentence.",
+      "first": "The U.S.A. edition differs."
+    },
+    {
+      "input": "Version 2.5 arrived. Then 3.0.",
+      "first": "Version 2.5 arrived."
+    },
+    {
+      "input": "She said “run.” Then she ran.",
+      "first": "She said “run.”"
+    },
+    {
+      "input": "Ellipses… and more. End",
+      "first": "Ellipses… and more."
+    },
+    {
+      "input": "e.g. the river runs east. Done.",
+      "first": "e.g. the river runs east."
+    },
+    {
+      "input": "No terminal punctuation at all",
+      "first": "No terminal punctuation at all"
+    },
+    {
+      "input": "First line\nSecond line. Third.",
+      "first": "First line"
+    },
+    {
+      "input": "  Leading spaces. Trailing  ",
+      "first": "Leading spaces."
+    },
+    {
+      "input": "Wait!!! Really?! Yes.",
+      "first": "Wait!!!"
+    },
+    {
+      "input": "It's the 'old' bridge (mostly). Next.",
+      "first": "It's the 'old' bridge (mostly)."
+    },
+    {
+      "input": "Ünïcödé café. Ünd so weiter.",
+      "first": "Ünïcödé café."
+    },
+    {
+      "input": "日本語の文。次の文。",
+      "first": "日本語の文。"
+    }
+  ],
+  "trim_end": [
+    {
+      "input": "",
+      "trimmed": ""
+    },
+    {
+      "input": "A ferrywoman.",
+      "trimmed": "A ferrywoman"
+    },
+    {
+      "input": "A ferrywoman who fears deep water. She never learned to swim.",
+      "trimmed": "A ferrywoman who fears deep water. She never learned to swim"
+    },
+    {
+      "input": "Tall, quiet, and kind!  Nobody knows why.",
+      "trimmed": "Tall, quiet, and kind!  Nobody knows why"
+    },
+    {
+      "input": "Is it cursed? Maybe.",
+      "trimmed": "Is it cursed? Maybe"
+    },
+    {
+      "input": "Mr. Vell keeps the lighthouse. He is old.",
+      "trimmed": "Mr. Vell keeps the lighthouse. He is old"
+    },
+    {
+      "input": "The U.S.A. edition differs. Second sentence.",
+      "trimmed": "The U.S.A. edition differs. Second sentence"
+    },
+    {
+      "input": "Version 2.5 arrived. Then 3.0.",
+      "trimmed": "Version 2.5 arrived. Then 3.0"
+    },
+    {
+      "input": "She said “run.” Then she ran.",
+      "trimmed": "She said “run.” Then she ran"
+    },
+    {
+      "input": "Ellipses… and more. End",
+      "trimmed": "Ellipses… and more. End"
+    },
+    {
+      "input": "e.g. the river runs east. Done.",
+      "trimmed": "e.g. the river runs east. Done"
+    },
+    {
+      "input": "No terminal punctuation at all",
+      "trimmed": "No terminal punctuation at all"
+    },
+    {
+      "input": "First line\nSecond line. Third.",
+      "trimmed": "First line\nSecond line. Third"
+    },
+    {
+      "input": "  Leading spaces. Trailing  ",
+      "trimmed": "  Leading spaces. Trailing"
+    },
+    {
+      "input": "Wait!!! Really?! Yes.",
+      "trimmed": "Wait!!! Really?! Yes"
+    },
+    {
+      "input": "It's the 'old' bridge (mostly). Next.",
+      "trimmed": "It's the 'old' bridge (mostly). Next"
+    },
+    {
+      "input": "Ünïcödé café. Ünd so weiter.",
+      "trimmed": "Ünïcödé café. Ünd so weiter"
+    },
+    {
+      "input": "日本語の文。次の文。",
+      "trimmed": "日本語の文。次の文。"
+    }
+  ],
+  "default_style": [
+    {
+      "slot": "character",
+      "preferred": null,
+      "style": "Painterly"
+    },
+    {
+      "slot": "character",
+      "preferred": "Cinematic",
+      "style": "Cinematic"
+    },
+    {
+      "slot": "character",
+      "preferred": "Heraldic",
+      "style": "Painterly"
+    },
+    {
+      "slot": "character",
+      "preferred": "Parchment map",
+      "style": "Painterly"
+    },
+    {
+      "slot": "character",
+      "preferred": "Nonsense",
+      "style": "Painterly"
+    },
+    {
+      "slot": "world",
+      "preferred": null,
+      "style": "Painterly"
+    },
+    {
+      "slot": "world",
+      "preferred": "Cinematic",
+      "style": "Cinematic"
+    },
+    {
+      "slot": "world",
+      "preferred": "Heraldic",
+      "style": "Painterly"
+    },
+    {
+      "slot": "world",
+      "preferred": "Parchment map",
+      "style": "Painterly"
+    },
+    {
+      "slot": "world",
+      "preferred": "Nonsense",
+      "style": "Painterly"
+    },
+    {
+      "slot": "map",
+      "preferred": null,
+      "style": "Parchment map"
+    },
+    {
+      "slot": "map",
+      "preferred": "Cinematic",
+      "style": "Parchment map"
+    },
+    {
+      "slot": "map",
+      "preferred": "Heraldic",
+      "style": "Parchment map"
+    },
+    {
+      "slot": "map",
+      "preferred": "Parchment map",
+      "style": "Parchment map"
+    },
+    {
+      "slot": "map",
+      "preferred": "Nonsense",
+      "style": "Parchment map"
+    },
+    {
+      "slot": "location",
+      "preferred": null,
+      "style": "Painterly"
+    },
+    {
+      "slot": "location",
+      "preferred": "Cinematic",
+      "style": "Cinematic"
+    },
+    {
+      "slot": "location",
+      "preferred": "Heraldic",
+      "style": "Painterly"
+    },
+    {
+      "slot": "location",
+      "preferred": "Parchment map",
+      "style": "Painterly"
+    },
+    {
+      "slot": "location",
+      "preferred": "Nonsense",
+      "style": "Painterly"
+    },
+    {
+      "slot": "event",
+      "preferred": null,
+      "style": "Painterly"
+    },
+    {
+      "slot": "event",
+      "preferred": "Cinematic",
+      "style": "Cinematic"
+    },
+    {
+      "slot": "event",
+      "preferred": "Heraldic",
+      "style": "Painterly"
+    },
+    {
+      "slot": "event",
+      "preferred": "Parchment map",
+      "style": "Painterly"
+    },
+    {
+      "slot": "event",
+      "preferred": "Nonsense",
+      "style": "Painterly"
+    },
+    {
+      "slot": "plot_node",
+      "preferred": null,
+      "style": "Painterly"
+    },
+    {
+      "slot": "plot_node",
+      "preferred": "Cinematic",
+      "style": "Cinematic"
+    },
+    {
+      "slot": "plot_node",
+      "preferred": "Heraldic",
+      "style": "Painterly"
+    },
+    {
+      "slot": "plot_node",
+      "preferred": "Parchment map",
+      "style": "Painterly"
+    },
+    {
+      "slot": "plot_node",
+      "preferred": "Nonsense",
+      "style": "Painterly"
+    },
+    {
+      "slot": "faction",
+      "preferred": null,
+      "style": "Heraldic"
+    },
+    {
+      "slot": "faction",
+      "preferred": "Cinematic",
+      "style": "Heraldic"
+    },
+    {
+      "slot": "faction",
+      "preferred": "Heraldic",
+      "style": "Heraldic"
+    },
+    {
+      "slot": "faction",
+      "preferred": "Parchment map",
+      "style": "Heraldic"
+    },
+    {
+      "slot": "faction",
+      "preferred": "Nonsense",
+      "style": "Heraldic"
+    },
+    {
+      "slot": "artifact",
+      "preferred": null,
+      "style": "Painterly"
+    },
+    {
+      "slot": "artifact",
+      "preferred": "Cinematic",
+      "style": "Cinematic"
+    },
+    {
+      "slot": "artifact",
+      "preferred": "Heraldic",
+      "style": "Painterly"
+    },
+    {
+      "slot": "artifact",
+      "preferred": "Parchment map",
+      "style": "Painterly"
+    },
+    {
+      "slot": "artifact",
+      "preferred": "Nonsense",
+      "style": "Painterly"
+    }
+  ],
+  "aspect": [
+    {
+      "slot": "character",
+      "aspect": "square"
+    },
+    {
+      "slot": "world",
+      "aspect": "wide"
+    },
+    {
+      "slot": "map",
+      "aspect": "wide"
+    },
+    {
+      "slot": "location",
+      "aspect": "wide"
+    },
+    {
+      "slot": "event",
+      "aspect": "wide"
+    },
+    {
+      "slot": "plot_node",
+      "aspect": "wide"
+    },
+    {
+      "slot": "faction",
+      "aspect": "square"
+    },
+    {
+      "slot": "artifact",
+      "aspect": "square"
+    }
+  ],
+  "prompts": [
+    {
+      "input": {
+        "slot": "character",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Painterly"
+      },
+      "prompt": "Painterly. Character portrait of \"Mara Vell\". A ferrywoman who fears deep water. Rows through storms. Born on the Hollow Reach. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "character",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Engraving",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Engraving. Character portrait of \"The “Hollow” Reach\". A ferrywoman who fears deep water. Rows through storms. Born on the Hollow Reach. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "character",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. Character portrait of \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "world",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Ink & wash"
+      },
+      "prompt": "Ink & wash. Concept art of the world \"Mara Vell\". Salt marsh and drowned forests. Memory fades at the river. Loss, memory. Three generations. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "world",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Cinematic",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Cinematic. Concept art of the world \"The “Hollow” Reach\". Salt marsh and drowned forests. Memory fades at the river. Loss, memory. Three generations. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "world",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. Concept art of the world \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "map",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Engraving"
+      },
+      "prompt": "Engraving. Map of the world \"Mara Vell\". Salt marsh and drowned forests. Three generations. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "map",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Heraldic",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!",
+        "places": [
+          "Place 1",
+          "Place 2",
+          "Place 3",
+          "Place 4",
+          "Place 5",
+          "Place 6",
+          "Place 7",
+          "Place 8",
+          "Place 9",
+          "Place 10",
+          "Place 11",
+          "Place 12",
+          "Place 13",
+          "Place 14"
+        ]
+      },
+      "prompt": "Heraldic. Map of the world \"The “Hollow” Reach\". Salt marsh and drowned forests. Three generations. Places: Place 1, Place 2, Place 3, Place 4, Place 5, Place 6, Place 7, Place 8, Place 9, Place 10, Place 11, Place 12. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "map",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. Map of the world \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "location",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Cinematic"
+      },
+      "prompt": "Cinematic. Concept art of the place \"Mara Vell\". A ferrywoman who fears deep water. Damp and echoing. Where bargains are struck. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "location",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Parchment map",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Parchment map. Concept art of the place \"The “Hollow” Reach\". A ferrywoman who fears deep water. Damp and echoing. Where bargains are struck. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "location",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. Concept art of the place \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "event",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Heraldic"
+      },
+      "prompt": "Heraldic. An illustration of the event \"Mara Vell\". A ferrywoman who fears deep water. The bridge closes for a year. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "event",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Painterly",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Painterly. An illustration of the event \"The “Hollow” Reach\". A ferrywoman who fears deep water. The bridge closes for a year. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "event",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. An illustration of the event \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "plot_node",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Parchment map"
+      },
+      "prompt": "Parchment map. An illustration of the scene \"Mara Vell\". Mara crosses the bridge. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "plot_node",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Ink & wash",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Ink & wash. An illustration of the scene \"The “Hollow” Reach\". Mara crosses the bridge. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "plot_node",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. An illustration of the scene \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "faction",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Painterly"
+      },
+      "prompt": "Painterly. The emblem of \"Mara Vell\". A ferrywoman who fears deep water. Keep the crossing. Tolls and threats. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "faction",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Engraving",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Engraving. The emblem of \"The “Hollow” Reach\". A ferrywoman who fears deep water. Keep the crossing. Tolls and threats. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "faction",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. The emblem of \"this\". No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "artifact",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "Mara Vell",
+        "style": "Ink & wash"
+      },
+      "prompt": "Ink & wash. Concept art of the object \"Mara Vell\". A ferrywoman who fears deep water. Calms the water. Forged before the flood. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "artifact",
+        "record": {
+          "description": "A ferrywoman who fears deep water. She never learned to swim.",
+          "capabilities": "Rows through storms!",
+          "background": "Born on the Hollow Reach…",
+          "flaws": "",
+          "ecosystem_description": "Salt marsh and drowned forests. Fog most mornings.",
+          "governing_principles": "Memory fades at the river.",
+          "core_themes": "Loss, memory",
+          "narrative_scope": "Three generations.",
+          "atmosphere": "Damp and echoing.",
+          "narrative_role": "Where bargains are struck.",
+          "consequence": "The bridge closes for a year.",
+          "planned_summary": "Mara crosses the bridge.",
+          "actual_summary": "",
+          "goals": "Keep the crossing.",
+          "methods": "Tolls and threats.",
+          "powers": "Calms the water.",
+          "history": "Forged before the flood."
+        },
+        "name": "The “Hollow” Reach",
+        "style": "Cinematic",
+        "setting": "Late iron age...",
+        "mood": "Loss, memory",
+        "visualStyle": "Muted watercolour!"
+      },
+      "prompt": "Cinematic. Concept art of the object \"The “Hollow” Reach\". A ferrywoman who fears deep water. Calms the water. Forged before the flood. Setting: Late iron age. Mood: Loss, memory. Muted watercolour. No text, no lettering, no watermark."
+    },
+    {
+      "input": {
+        "slot": "artifact",
+        "record": {},
+        "name": "this",
+        "style": "Painterly",
+        "setting": ""
+      },
+      "prompt": "Painterly. Concept art of the object \"this\". No text, no lettering, no watermark."
+    }
+  ]
+}
