@@ -1,6 +1,6 @@
 //! Phase 03 bindings: scene chunking (UTF-16 offsets) and the Branch AI ports
 //! (normalize, hash, rejection fingerprints, verbatim quote rule).
-use branch_core_lib::{branch_ai, rag};
+use branch_core_lib::{branch_ai, dialogue, rag};
 use pyo3::prelude::*;
 
 use crate::err;
@@ -88,6 +88,26 @@ fn js_trim(text: &str) -> String {
     branch_ai::js_trim(text).to_string()
 }
 
+/// Phase 04: narration/dialogue segments `(kind, start, end, speaker)` with UTF-16
+/// offsets; `cast[i]` = names and aliases of cast member `i`.
+#[pyfunction]
+fn dialogue_script(
+    text: &str,
+    cast: Vec<Vec<String>>,
+) -> Vec<(&'static str, usize, usize, Option<usize>)> {
+    dialogue::script(text, &cast)
+        .into_iter()
+        .map(|s| {
+            let kind = if s.kind == dialogue::Kind::Dialogue {
+                "dialogue"
+            } else {
+                "narration"
+            };
+            (kind, s.start, s.end, s.speaker)
+        })
+        .collect()
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("CHUNK_TARGET", rag::TARGET)?;
     m.add("CHUNK_MIN", rag::MIN)?;
@@ -102,5 +122,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(idea_fingerprint, m)?)?;
     m.add_function(wrap_pyfunction!(contains_verbatim, m)?)?;
     m.add_function(wrap_pyfunction!(js_trim, m)?)?;
+    m.add_function(wrap_pyfunction!(dialogue_script, m)?)?;
     Ok(())
 }

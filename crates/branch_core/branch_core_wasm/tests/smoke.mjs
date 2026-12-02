@@ -85,4 +85,15 @@ for (const c of rag.cases) {
   }
   checks += 1;
 }
+// Phase 04: narration / dialogue script, offsets that JavaScript slices directly.
+const dlg = JSON.parse(readFileSync(join(vectors, "dialogue.json"), "utf8"));
+for (const c of dlg.cases) {
+  const segs = JSON.parse(w.dialogueScript(c.text, JSON.stringify(dlg.cast)));
+  assert.deepEqual(segs, c.segments, c.name);
+  for (const [, start, end] of segs) {
+    const piece = c.text.slice(start, end);
+    assert.equal(piece, piece.trim(), `${c.name}: trimmed`);
+  }
+  checks += 1;
+}
 console.log(`branch_core_wasm conformance OK (${checks} checks)`);

@@ -1,0 +1,323 @@
+{
+  "cases": [
+    {
+      "name": "tags",
+      "segments": [
+        [
+          "dialogue",
+          0,
+          13,
+          1
+        ],
+        [
+          "narration",
+          14,
+          25,
+          null
+        ],
+        [
+          "narration",
+          26,
+          36,
+          null
+        ],
+        [
+          "dialogue",
+          37,
+          46,
+          0
+        ],
+        [
+          "dialogue",
+          47,
+          52,
+          0
+        ],
+        [
+          "narration",
+          53,
+          68,
+          null
+        ]
+      ],
+      "text": "“Stay close,” Tobin said.\nMara said, “I will.”\n“Go,” said Mara Vell."
+    },
+    {
+      "name": "middle_tag",
+      "segments": [
+        [
+          "dialogue",
+          0,
+          7,
+          2
+        ],
+        [
+          "narration",
+          8,
+          23,
+          null
+        ],
+        [
+          "dialogue",
+          24,
+          44,
+          2
+        ]
+      ],
+      "text": "\"Wait,\" Wren whispered, \"the bridge is old.\""
+    },
+    {
+      "name": "beat",
+      "segments": [
+        [
+          "narration",
+          0,
+          14,
+          null
+        ],
+        [
+          "dialogue",
+          15,
+          25,
+          1
+        ],
+        [
+          "narration",
+          26,
+          40,
+          null
+        ],
+        [
+          "dialogue",
+          41,
+          55,
+          null
+        ]
+      ],
+      "text": "Tobin frowned. “Not yet.”\nThe wind rose. “Who's there?”"
+    },
+    {
+      "name": "alternation",
+      "segments": [
+        [
+          "dialogue",
+          0,
+          8,
+          0
+        ],
+        [
+          "narration",
+          9,
+          20,
+          null
+        ],
+        [
+          "dialogue",
+          21,
+          30,
+          1
+        ],
+        [
+          "narration",
+          31,
+          42,
+          null
+        ],
+        [
+          "dialogue",
+          43,
+          53,
+          0
+        ],
+        [
+          "dialogue",
+          54,
+          66,
+          1
+        ],
+        [
+          "narration",
+          68,
+          87,
+          null
+        ],
+        [
+          "dialogue",
+          88,
+          96,
+          null
+        ]
+      ],
+      "text": "“Ready?” Mara asked.\n“Always,” said Tobin.\n“Then go.”\n“After you.”\n\nThe bridge creaked.\n“Hello?”"
+    },
+    {
+      "name": "multi_paragraph",
+      "segments": [
+        [
+          "narration",
+          0,
+          10,
+          null
+        ],
+        [
+          "dialogue",
+          11,
+          41,
+          2
+        ],
+        [
+          "dialogue",
+          42,
+          62,
+          2
+        ]
+      ],
+      "text": "Wren said, “It was winter when they came.\n“And nobody stayed.”"
+    },
+    {
+      "name": "em_dash",
+      "segments": [
+        [
+          "dialogue",
+          0,
+          12,
+          1
+        ],
+        [
+          "narration",
+          13,
+          27,
+          null
+        ],
+        [
+          "dialogue",
+          28,
+          36,
+          1
+        ]
+      ],
+      "text": "— Where now? — asked Tobin. — North."
+    },
+    {
+      "name": "single_quotes",
+      "segments": [
+        [
+          "narration",
+          0,
+          35,
+          null
+        ],
+        [
+          "dialogue",
+          36,
+          46,
+          1
+        ],
+        [
+          "narration",
+          47,
+          58,
+          null
+        ],
+        [
+          "narration",
+          59,
+          97,
+          null
+        ]
+      ],
+      "text": "Mara’s hands shook. It wasn’t cold.\n‘Hold on,’ said Tobin.\nThe ‘old’ bridge — Wren’s word — held."
+    },
+    {
+      "name": "scare_quotes",
+      "segments": [
+        [
+          "narration",
+          0,
+          29,
+          null
+        ],
+        [
+          "dialogue",
+          30,
+          37,
+          null
+        ]
+      ],
+      "text": "The “safe” road was not safe.\n“Fine.”"
+    },
+    {
+      "name": "emoji_crlf",
+      "segments": [
+        [
+          "narration",
+          0,
+          9,
+          null
+        ],
+        [
+          "dialogue",
+          11,
+          21,
+          0
+        ],
+        [
+          "narration",
+          22,
+          32,
+          null
+        ]
+      ],
+      "text": "😀 Night.\r\n“Hush 😀,” Mara said."
+    },
+    {
+      "name": "fixture_scene",
+      "segments": [
+        [
+          "dialogue",
+          0,
+          13,
+          1
+        ],
+        [
+          "narration",
+          14,
+          25,
+          null
+        ],
+        [
+          "narration",
+          27,
+          42,
+          null
+        ],
+        [
+          "narration",
+          44,
+          65,
+          null
+        ]
+      ],
+      "text": "“Stay close,” Tobin said.\n\n# Not a heading\n\n1. Not a list either."
+    },
+    {
+      "name": "empty",
+      "segments": [],
+      "text": ""
+    }
+  ],
+  "cast": [
+    [
+      "Mara Vell",
+      "Mara"
+    ],
+    [
+      "Tobin"
+    ],
+    [
+      "Old Wren",
+      "Wren"
+    ]
+  ],
+  "description": "dialogue::script vectors: [kind, start, end, speaker] with UTF-16 offsets. Generated by branch_core_lib tests/phase04.rs."
+}

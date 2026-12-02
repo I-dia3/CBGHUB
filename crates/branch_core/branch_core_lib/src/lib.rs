@@ -15,6 +15,7 @@ pub mod branch;
 pub mod branch_ai;
 mod canonical;
 mod device;
+pub mod dialogue;
 mod error;
 pub mod jcs;
 mod lease;

@@ -286,3 +286,24 @@ pub fn idea_fingerprint(text: &str) -> String {
 pub fn contains_verbatim(prose: &str, quote: &str) -> bool {
     core::branch_ai::contains_verbatim(prose, quote)
 }
+
+// ------------------------------------------------------------- Phase 04 ---
+
+/// Narration / dialogue segments → JSON `[[kind, start, end, speaker|null], …]`
+/// (UTF-16 offsets). `cast_json` = `[["Mara Vell", "Mara"], ["Tobin"], …]`.
+#[wasm_bindgen(js_name = dialogueScript)]
+pub fn dialogue_script(text: &str, cast_json: &str) -> Result<String, JsError> {
+    let cast: Vec<Vec<String>> = serde_json::from_str(cast_json).map_err(js_err)?;
+    let segs: Vec<Value> = core::dialogue::script(text, &cast)
+        .iter()
+        .map(|s| {
+            let kind = if s.kind == core::dialogue::Kind::Dialogue {
+                "dialogue"
+            } else {
+                "narration"
+            };
+            json!([kind, s.start, s.end, s.speaker])
+        })
+        .collect();
+    Ok(Value::Array(segs).to_string())
+}
