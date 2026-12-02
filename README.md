@@ -1,16 +1,17 @@
 # CBG Hub (`cbg-hub`)
 
-CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator Stamps, and the staff admin control plane (later: cloud sync and server-side AI). The Branch app lives in its own repository and talks to this one only through versioned contracts.
+CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator Stamps, and the staff admin control plane cloud sync and provenance, and the server-side AI gateway with full-series semantic search. The Branch app lives in its own repository and talks to this one only through versioned contracts.
 
 - [PHASE-OVERVIEW.md](PHASE-OVERVIEW.md) — roadmap and cross-phase invariants
 - [phase-01-platform-core-licensing-and-admin.md](phase-01-platform-core-licensing-and-admin.md) — Phase 01 spec (complete)
 - [phase-02-hybrid-sync-and-provenance.md](phase-02-hybrid-sync-and-provenance.md) — Phase 02 spec (complete)
+- [phase-03-ai-gateway-and-series-rag.md](phase-03-ai-gateway-and-series-rag.md) — Phase 03 spec (complete)
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `crates/branch_core/` | Rust: `branch_core_lib` (leases, Creator Stamps and key certificates, strict `.branch` ZIP reader, RFC 8785 JCS, provenance sign/verify, work-for-hire strip, sync trees), `branch_core_py` (PyO3 → Python `branch_core`), `branch_core_wasm` (Branch web), shared `test-vectors/` incl. real Branch fixtures |
+| `crates/branch_core/` | Rust: `branch_core_lib` (leases, Creator Stamps and key certificates, strict `.branch` ZIP reader, RFC 8785 JCS, provenance sign/verify, work-for-hire strip, sync trees, UTF-16 scene chunker, ported Branch AI fingerprint/quote rules), `branch_core_py` (PyO3 → Python `branch_core`), `branch_core_wasm` (Branch web), shared `test-vectors/` incl. real Branch fixtures |
 | `server/` | FastAPI API, SQLAlchemy 2 async models, Alembic migrations, ops CLI, pytest suite. `server/openapi.json` is the committed API contract. |
 | `web/auth/` | CBG Auth Gateway SPA (served at `<domain>/auth/`): sign up/in, account status, desktop device-link |
 | `web/admin/` | Staff Admin Dashboard SPA (served at `admin.<domain>`) |
@@ -26,7 +27,7 @@ You do **not** need Rust, Python or Visual Studio Build Tools on the host: `carg
 ```sh
 cp .env.example .env     # optional for dev; required for prod
 just setup               # web deps, Playwright Chromium, toolbox image
-just up                  # postgres + api + nginx, all bound to 127.0.0.1
+just up                  # postgres + api + nginx + worker + embedder, all bound to 127.0.0.1
 ```
 
 | URL | What |
@@ -71,7 +72,7 @@ The VPS's existing host Nginx terminates TLS (Certbot) and keeps serving `branch
 
 ```sh
 python -m app.cli gen-secrets          # or via the api image; put the values in .env with CBG_ENV=prod
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api worker embedder
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml run --rm api alembic upgrade head
 ```
 
@@ -90,3 +91,14 @@ The API refuses to start in `prod` if any secret is missing, duplicated, malform
 - **Branch web:** `just wasm` builds `crates/branch_core/branch_core_wasm/pkg` (ES module) — the same Rust code, no JavaScript reimplementation.
 - **Ops:** `just cli gc-vault --dry-run` / `just cli gc-vault` (retention: 90 days, always the last 50 revisions; deleted projects purged after 30 days) and `just cli rewrap-keys` after setting a new `CBG_KEK`/`CBG_KEK_ID` with the old one in `CBG_KEK_RETIRED`.
 - **Storage:** encrypted objects live in the `blobs` Compose volume (`CBG_BLOB_DIR`); set `CBG_BLOB_STORE=s3` plus the `CBG_S3_*` variables (and `pip install boto3` in the image) for an S3-compatible store.
+
+## Phase 03: AI gateway and full-series RAG
+
+- **Services:** `worker` (same image, `python -m app.worker`) indexes synced projects incrementally from `index_jobs` (`FOR UPDATE SKIP LOCKED`, safe to scale); `embedder` serves Qwen3-Embedding-0.6B (TEI, CPU) on the internal network only, so manuscripts never leave our infrastructure for indexing.
+- **Chat upstream:** any OpenAI-compatible server via `CBG_LLM_PROVIDER` / `CBG_LLM_BASE_URL` / `CBG_LLM_API_KEY` / `CBG_LLM_MODELS` (Fireworks, Together, OpenRouter with ZDR-only routing, or a self-hosted vLLM). Moving providers is a config change; clients only ever see `cbg-standard`, `cbg-fast`, `cbg-review`.
+- **Branch-native tier:** `POST /api/v1/ai/assist` (Phase 10 features), `POST /api/v1/ai/consult` (Phase 11 model review), `POST /api/v1/ai/retrieve` (semantic search), `GET /api/v1/ai/index-status?project_id=`. Responses carry `sources` (verbatim excerpts with UTF-16 offsets, or record ids) and `dropped` counts.
+- **OpenAI-compatible tier:** `https://api.createbegreat.com/api/v1/ai/openai/v1` with the device sync token as the API key. Only Branch's contract schemas (`WIRE_SCHEMA`, `FINDINGS_SCHEMA`) are accepted as `response_format`; streaming is buffered until the guard has run; `x-cbg-dropped` reports what was removed.
+- **Privacy:** only vectors, offsets and hashes are stored (`rag_chunks` has row-level security keyed on `cbg.user_id`); excerpts are re-read from the encrypted vault per request and verified by SHA-256. Prompts, completions, queries and prose are never stored or logged. Writers can turn off "Include in AI" per project on the account page, which deletes that project's index immediately.
+- **Errors (v1 AI contract):** `429 fair_use_limited` (`retry_after` only), `503 ai_unavailable`, `400 unsupported_request`, `409 ai_excluded`, plus the Phase 01 denial codes.
+- **Branch contract:** `server/app/ai/branch_contract.json` and `crates/branch_core/test-vectors/branch-ai.json` are generated from Branch's own TypeScript by `crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts` (run in a throwaway Branch clone). The persona and schemas are hash-pinned in `server/app/ai/contract.py`; drift fails start-up and tests.
+- **Tests:** offline. Recorded upstream responses live in `server/tests/cassettes/`, embeddings come from a deterministic fake, and a socket guard fails any test that opens a connection other than to the test Postgres. The E2E stack runs index jobs via `POST /__test__/ai/run-index`.

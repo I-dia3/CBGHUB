@@ -1,11 +1,18 @@
-# Local dev stack: postgres, api, nginx (spec §1). Everything binds to
-# 127.0.0.1 only. Production uses the host Nginx + TLS instead of this nginx
+# Local dev stack: postgres, api, nginx, worker, embedder (Phase 03, D3-4).
+# Everything binds to 127.0.0.1 only. Production uses the host Nginx + TLS instead of this nginx
 # service (see infra/nginx/host and docker-compose.prod.yml; spec D12).
 #
 #   http://cbg.localhost:8080/auth/     CBG Auth Gateway
 #   http://api.cbg.localhost:8080/      API (also 127.0.0.1:8000 direct)
 #   http://admin.cbg.localhost:8080/    Staff Admin Dashboard
+#
+# AI: the embedder downloads Qwen3-Embedding-0.6B (~1.2 GB) on first start.
+# Chat generations need an OpenAI-compatible upstream (CBG_LLM_* in .env);
+# without one, AI endpoints answer 503 ai_unavailable and nothing else breaks.
 name: cbg-hub
+
+x-ai-env: &ai-env
+  CBG_EMBED_BASE_URL: http://embedder:80/v1
 
 x-db-env: &db-env
   DATABASE_URL: postgresql+asyncpg://cbg_app:${CBG_APP_PASSWORD:-cbg_app_dev}@postgres:5432/cbg
@@ -42,7 +49,7 @@ services:
       - path: ../.env
         required: false
     environment:
-      <<: *db-env
+      <<: [*db-env, *ai-env]
       CBG_ENV: ${CBG_ENV:-dev}
       CBG_BASE_DOMAIN: cbg.localhost
       CBG_COOKIE_DOMAIN: .cbg.localhost
@@ -65,6 +72,30 @@ services:
       timeout: 3s
       retries: 30
 
+  # Phase 03: incremental indexing (same image as api; several replicas are safe).
+  worker:
+    image: cbg-hub-api:dev
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      <<: [*db-env, *ai-env]
+      CBG_ENV: ${CBG_ENV:-dev}
+    volumes:
+      - blobs:/var/lib/cbg/blobs
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Phase 03 (D3-3): self-hosted embeddings, so manuscripts never leave our
+  # infrastructure for indexing. Internal network only, no published port.
+  embedder:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    command: ["--model-id", "Qwen/Qwen3-Embedding-0.6B", "--port", "80", "--max-client-batch-size", "64"]
+    volumes:
+      - embedder-models:/data
+
   nginx:
     build:
       context: ..
@@ -83,3 +114,4 @@ services:
 volumes:
   pgdata:
   blobs:
+  embedder-models:

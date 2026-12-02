@@ -67,8 +67,15 @@ services:
       CBG_ADMIN_HOST: admin.cbg.localhost
       CBG_AUTH_PUBLIC_URL: http://cbg.localhost:8088/auth
       FORWARDED_ALLOW_IPS: "*"
+      # Phase 03: fully offline AI (recorded upstream responses + deterministic fake embeddings);
+      # index jobs run inline via POST /__test__/ai/run-index (the frozen clock lives in the api).
+      CBG_LLM_PROVIDER: cassette
+      CBG_LLM_CASSETTE_DIR: /cassettes
+      CBG_EMBED_PROVIDER: fake
     tmpfs:
       - /var/lib/cbg/blobs:uid=10001
+    volumes:
+      - ../server/tests/cassettes:/cassettes:ro
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]
     depends_on:
       postgres:
