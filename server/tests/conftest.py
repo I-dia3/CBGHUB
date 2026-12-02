@@ -19,7 +19,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from sqlalchemy import text
+from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.ai.embedder import FakeEmbedder
@@ -98,13 +98,14 @@ def _alembic(*args: str) -> subprocess.CompletedProcess[str]:
 def socket_guard():
     """Fail any test that opens a network connection other than to the test
     Postgres (spec §9): every AI suite runs offline."""
-    allowed_port = int(_PORT)
+    # The test database(s) actually configured (CI uses DATABASE_URL on :5432, the toolbox :5432, local :55433).
+    allowed_ports = {make_url(u).port or 5432 for u in (APP_URL, OWNER_URL)}
     real_connect, real_connect_ex = socket.socket.connect, socket.socket.connect_ex
 
     def check(sock: socket.socket, address: object) -> None:
         if sock.family == getattr(socket, "AF_UNIX", None):
             return
-        if not (isinstance(address, tuple) and len(address) >= 2 and address[1] == allowed_port):
+        if not (isinstance(address, tuple) and len(address) >= 2 and address[1] in allowed_ports):
             raise RuntimeError(f"network access blocked in tests: {address!r}")
 
     def connect(sock: socket.socket, address: object) -> None:
