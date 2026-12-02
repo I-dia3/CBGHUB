@@ -47,4 +47,42 @@ for (const lease of leases.leases) {
     checks += 1;
   }
 }
+// Phase 03: Branch-generated AI vectors and chunker offsets that JS slices directly.
+const ai = JSON.parse(readFileSync(join(vectors, "branch-ai.json"), "utf8"));
+const rag = JSON.parse(readFileSync(join(vectors, "rag-chunks.json"), "utf8"));
+const isUndef = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && v.undefined === true;
+const asJson = (v) => (isUndef(v) ? undefined : JSON.stringify(v));
+for (const c of ai.normalize) {
+  assert.equal(w.branchNormalize(asJson(c.input)), c.normalized, JSON.stringify(c.input));
+  checks += 1;
+}
+for (const c of ai.hash) {
+  assert.equal(w.branchHash(c.input), c.hash);
+  checks += 1;
+}
+for (const c of ai.fingerprints) {
+  const got =
+    c.kind === "field" ? w.fieldFingerprint(c.type, c.id ?? undefined, c.field, asJson(c.value))
+    : c.kind === "create" ? w.createFingerprint(c.type, c.name)
+    : w.ideaFingerprint(c.text);
+  assert.equal(got, c.fingerprint, JSON.stringify(c));
+  checks += 1;
+}
+for (const c of ai.verbatim) {
+  assert.equal(w.containsVerbatim(c.prose, c.quote), c.verbatim, JSON.stringify(c.quote));
+  checks += 1;
+}
+const lowSurrogate = (u) => u >= 0xdc00 && u <= 0xdfff;
+const highSurrogate = (u) => u >= 0xd800 && u <= 0xdbff;
+for (const c of rag.cases) {
+  const chunks = JSON.parse(w.chunkScene(c.text));
+  assert.deepEqual(chunks, c.chunks, c.name);
+  for (const [, start, end] of chunks) {
+    const piece = c.text.slice(start, end);
+    assert.equal(piece, piece.trim(), `${c.name}: trimmed`);
+    assert.ok(end - start <= rag.max, `${c.name}: max`);
+    assert.ok(!lowSurrogate(piece.charCodeAt(0)) && !highSurrogate(piece.charCodeAt(piece.length - 1)), `${c.name}: surrogate-safe`);
+  }
+  checks += 1;
+}
 console.log(`branch_core_wasm conformance OK (${checks} checks)`);

@@ -12,6 +12,7 @@ use pyo3::types::{PyBool, PyBytes, PyDict, PyFloat, PyInt, PyList, PyString, PyT
 use serde_json::Value;
 
 mod phase02;
+mod phase03;
 
 create_exception!(
     branch_core,
@@ -425,5 +426,6 @@ fn branch_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(verify_branch_signature, m)?)?;
     m.add_function(wrap_pyfunction!(compute_branch_archive_hash, m)?)?;
     phase02::register(m)?;
+    phase03::register(m)?;
     Ok(())
 }

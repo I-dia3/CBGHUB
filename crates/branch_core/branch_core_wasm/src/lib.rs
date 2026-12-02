@@ -221,3 +221,68 @@ pub fn verify_device_license_lease(
     });
     Ok(json!({"status": v.status.as_str(), "claims": claims}).to_string())
 }
+
+// ------------------------------------------------------------- Phase 03 ---
+
+/// Scene chunks → JSON `[[index, start, end], …]`, offsets in UTF-16 code
+/// units, so `text.slice(start, end)` in JavaScript is the chunk.
+#[wasm_bindgen(js_name = chunkScene)]
+pub fn chunk_scene(text: &str) -> String {
+    let chunks: Vec<Value> = core::rag::chunk_scene(text)
+        .iter()
+        .map(|c| json!([c.index, c.start, c.end]))
+        .collect();
+    Value::Array(chunks).to_string()
+}
+
+fn opt_value(value_json: Option<String>) -> Result<Option<Value>, JsError> {
+    value_json.as_deref().map(parse).transpose()
+}
+
+/// Branch `normalize` of a JSON value (`undefined` → `""`).
+#[wasm_bindgen(js_name = branchNormalize)]
+pub fn branch_normalize(value_json: Option<String>) -> Result<String, JsError> {
+    Ok(core::branch_ai::normalize_value(
+        opt_value(value_json)?.as_ref(),
+    ))
+}
+
+/// Branch `hash` (16 hex chars).
+#[wasm_bindgen(js_name = branchHash)]
+pub fn branch_hash(text: &str) -> String {
+    core::branch_ai::branch_hash(text)
+}
+
+/// Rejection fingerprint of an `update` proposal (`value_json` undefined = `undefined`).
+#[wasm_bindgen(js_name = fieldFingerprint)]
+pub fn field_fingerprint(
+    entity_type: &str,
+    entity_id: Option<String>,
+    field: &str,
+    value_json: Option<String>,
+) -> Result<String, JsError> {
+    Ok(core::branch_ai::field_fingerprint(
+        entity_type,
+        entity_id.as_deref(),
+        field,
+        opt_value(value_json)?.as_ref(),
+    ))
+}
+
+/// Rejection fingerprint of a `create` proposal.
+#[wasm_bindgen(js_name = createFingerprint)]
+pub fn create_fingerprint(entity_type: &str, name: &str) -> String {
+    core::branch_ai::create_fingerprint(entity_type, name)
+}
+
+/// Rejection fingerprint of a Suggested Idea.
+#[wasm_bindgen(js_name = ideaFingerprint)]
+pub fn idea_fingerprint(text: &str) -> String {
+    core::branch_ai::idea_fingerprint(text)
+}
+
+/// Branch's model-Finding quote rule.
+#[wasm_bindgen(js_name = containsVerbatim)]
+pub fn contains_verbatim(prose: &str, quote: &str) -> bool {
+    core::branch_ai::contains_verbatim(prose, quote)
+}

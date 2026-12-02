@@ -1,0 +1,647 @@
+{
+  "description": "Generated from Branch's TypeScript (suggestions.ts, modelReview.ts). Do not edit.",
+  "normalize": [
+    {
+      "input": "",
+      "normalized": ""
+    },
+    {
+      "input": "Mara",
+      "normalized": "mara"
+    },
+    {
+      "input": "  Mara  ",
+      "normalized": "mara"
+    },
+    {
+      "input": "The Hollow Reach",
+      "normalized": "the hollow reach"
+    },
+    {
+      "input": "THE HOLLOW—REACH!!",
+      "normalized": "the hollow reach"
+    },
+    {
+      "input": "Ünïcödé Çafé naïve",
+      "normalized": "ünïcödé çafé naïve"
+    },
+    {
+      "input": "Σίσυφος ΟΔΥΣΣΕΥΣ",
+      "normalized": "σίσυφος οδυσσευς"
+    },
+    {
+      "input": "İstanbul",
+      "normalized": "i stanbul"
+    },
+    {
+      "input": "日本語のテキスト、句読点。",
+      "normalized": "日本語のテキスト 句読点"
+    },
+    {
+      "input": "emoji 😀 in 🚀 text",
+      "normalized": "emoji in text"
+    },
+    {
+      "input": "tabs\tand\nnewlines\r\nand   spaces",
+      "normalized": "tabs and newlines and spaces"
+    },
+    {
+      "input": "it's a dog's life — isn't it?",
+      "normalized": "it s a dog s life isn t it"
+    },
+    {
+      "input": "Ⅻ roman ½ fractions ２３ fullwidth",
+      "normalized": "ⅻ roman ½ fractions ２３ fullwidth"
+    },
+    {
+      "input": "á combining é",
+      "normalized": "a combining e"
+    },
+    {
+      "input": "﻿bom start",
+      "normalized": "bom start"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "normalized": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "input": [
+        "memory",
+        "Loss"
+      ],
+      "normalized": "memory loss"
+    },
+    {
+      "input": [
+        "a",
+        "b c"
+      ],
+      "normalized": "a b c"
+    },
+    {
+      "input": null,
+      "normalized": ""
+    },
+    {
+      "input": {
+        "undefined": true
+      },
+      "normalized": ""
+    },
+    {
+      "input": 42,
+      "normalized": "42"
+    },
+    {
+      "input": 3.5,
+      "normalized": "3 5"
+    }
+  ],
+  "hash": [
+    {
+      "input": "",
+      "hash": "811c9dc55ad1e806"
+    },
+    {
+      "input": "Mara",
+      "hash": "385a8b7e9714f221"
+    },
+    {
+      "input": "  Mara  ",
+      "hash": "37d95fe6483d3109"
+    },
+    {
+      "input": "The Hollow Reach",
+      "hash": "d831ce1841707751"
+    },
+    {
+      "input": "THE HOLLOW—REACH!!",
+      "hash": "51a9cf523381bef1"
+    },
+    {
+      "input": "Ünïcödé Çafé naïve",
+      "hash": "af3d38ec46739e75"
+    },
+    {
+      "input": "Σίσυφος ΟΔΥΣΣΕΥΣ",
+      "hash": "fe1e05f19ce1152a"
+    },
+    {
+      "input": "İstanbul",
+      "hash": "840464562c5b6a05"
+    },
+    {
+      "input": "日本語のテキスト、句読点。",
+      "hash": "752c438ea7f3d54f"
+    },
+    {
+      "input": "emoji 😀 in 🚀 text",
+      "hash": "3b1594f1b881e7a8"
+    },
+    {
+      "input": "tabs\tand\nnewlines\r\nand   spaces",
+      "hash": "079e6ca7b93d2604"
+    },
+    {
+      "input": "it's a dog's life — isn't it?",
+      "hash": "cb371d8afa1a6645"
+    },
+    {
+      "input": "Ⅻ roman ½ fractions ２３ fullwidth",
+      "hash": "f990b9c12ed7386a"
+    },
+    {
+      "input": "á combining é",
+      "hash": "f19458856ae1b9c2"
+    },
+    {
+      "input": "﻿bom start",
+      "hash": "4d5e19708a0935d5"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "hash": "970138f568b52286"
+    }
+  ],
+  "fingerprints": [
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": "A secret twin",
+      "fingerprint": "41127ce698f0229f"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": [
+        "memory",
+        "Loss"
+      ],
+      "fingerprint": "3d6cee4912082762"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": [
+        "a",
+        "b c"
+      ],
+      "fingerprint": "491772cb8c4a9c98"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": null,
+      "fingerprint": "45876a793f9c6db8"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": {
+        "undefined": true
+      },
+      "fingerprint": "45876a793f9c6db8"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": 42,
+      "fingerprint": "1dccfcdfb1e9f166"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": 3.5,
+      "fingerprint": "8d2a50dd68c5f9de"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": "",
+      "fingerprint": "45876a793f9c6db8"
+    },
+    {
+      "kind": "field",
+      "type": "character",
+      "id": "character_1798761600000_abc",
+      "field": "description",
+      "value": "Quote \"this\"",
+      "fingerprint": "c70bc58d256e220c"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": "A secret twin",
+      "fingerprint": "067b609f77c9b18c"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": [
+        "memory",
+        "Loss"
+      ],
+      "fingerprint": "ab64bf90319eeb61"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": [
+        "a",
+        "b c"
+      ],
+      "fingerprint": "250cdd5e0febcb3b"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": null,
+      "fingerprint": "9b4979aa70a4dabf"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": {
+        "undefined": true
+      },
+      "fingerprint": "9b4979aa70a4dabf"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": 42,
+      "fingerprint": "ea53df18e2dbb1f9"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": 3.5,
+      "fingerprint": "df51d37c29fcf8ad"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": "",
+      "fingerprint": "9b4979aa70a4dabf"
+    },
+    {
+      "kind": "field",
+      "type": "world",
+      "id": null,
+      "field": "description",
+      "value": "Quote \"this\"",
+      "fingerprint": "df87dd620433f7d3"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": "A secret twin",
+      "fingerprint": "61f379061443e817"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": [
+        "memory",
+        "Loss"
+      ],
+      "fingerprint": "527e8d6955151b7a"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": [
+        "a",
+        "b c"
+      ],
+      "fingerprint": "8f2dd4eb590d7130"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": null,
+      "fingerprint": "1c52fd99e6327f70"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": {
+        "undefined": true
+      },
+      "fingerprint": "1c52fd99e6327f70"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": 42,
+      "fingerprint": "e24893ff88fea49e"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": 3.5,
+      "fingerprint": "3bb99cfd074145d6"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": "",
+      "fingerprint": "1c52fd99e6327f70"
+    },
+    {
+      "kind": "field",
+      "type": "plot_node",
+      "id": "plot_node_1798761600000_abc",
+      "field": "description",
+      "value": "Quote \"this\"",
+      "fingerprint": "8446982db797ff54"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "",
+      "fingerprint": "f1bec233039a3c94"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "Mara",
+      "fingerprint": "bc2699b8dd773453"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "  Mara  ",
+      "fingerprint": "bc2699b8dd773453"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "The Hollow Reach",
+      "fingerprint": "f398e96aa21a3993"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "THE HOLLOW—REACH!!",
+      "fingerprint": "f398e96aa21a3993"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "Ünïcödé Çafé naïve",
+      "fingerprint": "45c209feab2d22f7"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "Σίσυφος ΟΔΥΣΣΕΥΣ",
+      "fingerprint": "4eb62e3476f0700d"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "İstanbul",
+      "fingerprint": "f5d6fa3d37d7786a"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "日本語のテキスト、句読点。",
+      "fingerprint": "a6023d934560e4aa"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "emoji 😀 in 🚀 text",
+      "fingerprint": "fbc6a671d5f5731e"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "tabs\tand\nnewlines\r\nand   spaces",
+      "fingerprint": "a476f019c363489e"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "it's a dog's life — isn't it?",
+      "fingerprint": "38295bda43484d13"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "Ⅻ roman ½ fractions ２３ fullwidth",
+      "fingerprint": "568e48677a7a2bc8"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "á combining é",
+      "fingerprint": "f94a571f4cdd5420"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "﻿bom start",
+      "fingerprint": "f0fe0b4364fc4310"
+    },
+    {
+      "kind": "create",
+      "type": "character",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "fingerprint": "259a9b83ab3cced4"
+    },
+    {
+      "kind": "idea",
+      "text": "",
+      "fingerprint": "4f3890a88cb6c073"
+    },
+    {
+      "kind": "idea",
+      "text": "Mara",
+      "fingerprint": "2c5e22db04e729d4"
+    },
+    {
+      "kind": "idea",
+      "text": "  Mara  ",
+      "fingerprint": "2c5e22db04e729d4"
+    },
+    {
+      "kind": "idea",
+      "text": "The Hollow Reach",
+      "fingerprint": "b2667735072577dc"
+    },
+    {
+      "kind": "idea",
+      "text": "THE HOLLOW—REACH!!",
+      "fingerprint": "b2667735072577dc"
+    },
+    {
+      "kind": "idea",
+      "text": "Ünïcödé Çafé naïve",
+      "fingerprint": "b6591755ab700930"
+    },
+    {
+      "kind": "idea",
+      "text": "Σίσυφος ΟΔΥΣΣΕΥΣ",
+      "fingerprint": "1f75e11ff9b6e1a2"
+    },
+    {
+      "kind": "idea",
+      "text": "İstanbul",
+      "fingerprint": "5b49258043b6f901"
+    },
+    {
+      "kind": "idea",
+      "text": "日本語のテキスト、句読点。",
+      "fingerprint": "3812f89424e34fed"
+    },
+    {
+      "kind": "idea",
+      "text": "emoji 😀 in 🚀 text",
+      "fingerprint": "f82f83b03b7073ad"
+    },
+    {
+      "kind": "idea",
+      "text": "tabs\tand\nnewlines\r\nand   spaces",
+      "fingerprint": "2a7896024ef7de61"
+    },
+    {
+      "kind": "idea",
+      "text": "it's a dog's life — isn't it?",
+      "fingerprint": "a5d811354efa173c"
+    },
+    {
+      "kind": "idea",
+      "text": "Ⅻ roman ½ fractions ２３ fullwidth",
+      "fingerprint": "deea0fb82475b45f"
+    },
+    {
+      "kind": "idea",
+      "text": "á combining é",
+      "fingerprint": "c08368ba1310875b"
+    },
+    {
+      "kind": "idea",
+      "text": "﻿bom start",
+      "fingerprint": "3d0b710ef65d9243"
+    },
+    {
+      "kind": "idea",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "fingerprint": "090008c89da96c43"
+    }
+  ],
+  "verbatim": [
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "The bridge held.",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "  The bridge held.  ",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "bridge",
+      "verbatim": false
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "The bridge broke.",
+      "verbatim": false
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "Mara’s hands shook",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "Mara's hands shook",
+      "verbatim": false
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "“Stay close,” Tobin said.",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "held. *Barely.* 😀",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "",
+      "verbatim": false
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "\n\tShe waited.\n",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "She waited.\n\nThe",
+      "verbatim": true
+    },
+    {
+      "prose": "Mara’s hands shook — not from cold.\nShe waited.\n\nThe bridge held. *Barely.* 😀 “Stay close,” Tobin said.",
+      "quote": "﻿The bridge held.",
+      "verbatim": true
+    }
+  ]
+}

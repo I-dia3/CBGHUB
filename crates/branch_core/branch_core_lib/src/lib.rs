@@ -12,6 +12,7 @@
 mod archive;
 mod b64;
 pub mod branch;
+pub mod branch_ai;
 mod canonical;
 mod device;
 mod error;
@@ -19,6 +20,7 @@ pub mod jcs;
 mod lease;
 mod manifest;
 pub mod provenance;
+pub mod rag;
 mod stamp;
 pub mod stamp_cert;
 pub mod tree;
