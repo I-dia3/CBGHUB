@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 
 import { type ActionOut, api, type Device, type UserDetail as Detail } from "../api";
 import { ConfirmDialog, type ConfirmSpec, StateDiff, StatusBadge, when } from "../components/ui";
+import { AiUsage } from "./AiUsage";
 import { VaultAndStamp } from "./VaultAndStamp";
 
 const ACTION_LABEL: Record<string, { label: string; danger?: boolean; help: string }> = {
@@ -22,8 +23,8 @@ const ACTION_LABEL: Record<string, { label: string; danger?: boolean; help: stri
   reactivate: { label: "Reactivate", help: "Return a locked-out account to active." },
 };
 
-const TABS = ["overview", "devices", "entitlements", "vault", "history"] as const;
-const TAB_LABEL: Record<string, string> = { vault: "Vault & stamp" };
+const TABS = ["overview", "devices", "entitlements", "vault", "ai", "history"] as const;
+const TAB_LABEL: Record<string, string> = { vault: "Vault & stamp", ai: "AI" };
 
 export function UserDetail() {
   const { id = "" } = useParams();
@@ -211,6 +212,8 @@ export function UserDetail() {
       {tab === "vault" ? (
         <VaultAndStamp d={d} open={(spec) => setDialog(spec)} setDetail={(detail) => qc.setQueryData(["user", id], detail)} />
       ) : null}
+
+      {tab === "ai" ? <AiUsage d={d} /> : null}
 
       {tab === "history" ? (
         <div className="panel">
