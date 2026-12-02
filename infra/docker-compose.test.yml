@@ -76,6 +76,12 @@ services:
       CBG_TTS_PROVIDER: fake
       CBG_IMAGES_ENABLED: "true"
       CBG_IMAGE_PROVIDER: fake
+      # Phase 05: offline billing (fake Stripe whose pages post signed webhooks)
+      CBG_BILLING_ENABLED: "true"
+      CBG_BILLING_PROVIDER: fake
+      CBG_STRIPE_WEBHOOK_SECRET: whsec_e2e_test_secret
+      CBG_HUB_PUBLIC_URL: http://cbg.localhost:8088/hub
+      CBG_API_PUBLIC_URL: http://api.cbg.localhost:8088
     tmpfs:
       - /var/lib/cbg/blobs:uid=10001
     volumes:
@@ -105,6 +111,7 @@ services:
       CBG_RATE_DEVICE: 6000r/m
       CBG_RATE_STAFF_LOGIN: 6000r/m
       CBG_RATE_API: 200r/s
+      CBG_RATE_WEBHOOK: 6000r/m
     ports:
       - "127.0.0.1:8088:80"
     depends_on:

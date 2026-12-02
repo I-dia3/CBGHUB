@@ -1,0 +1,11 @@
+# /etc/systemd/system/cbg-billing-reconcile.service — nightly Stripe reconcile (D5-4)
+[Unit]
+Description=CBG Hub billing reconcile against Stripe
+After=docker.service
+OnFailure=cbg-alert@%n.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/cbg-hub
+ExecStart=/usr/bin/docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T api python -m app.cli billing-reconcile

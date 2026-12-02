@@ -52,12 +52,14 @@ jobs:
           psql -h localhost -U postgres -d cbg -v owner_pw=cbg_owner_test -v app_pw=cbg_app_test -v db=cbg
           -f infra/postgres/bootstrap.sql
       - run: pip install -r server/requirements-dev.lock
+      - name: Restore-drill tools (restic, PostgreSQL 16 client)
+        run: sudo apt-get update -q && sudo apt-get install -y -q restic postgresql-client-16
       - name: Build branch_core wheel (maturin) and install it
         run: |
           rustup show
           maturin build --release --locked -m crates/branch_core/branch_core_py/Cargo.toml -o dist
           pip install dist/branch_core-*.whl
-      - name: pytest (real PostgreSQL, offline; includes OpenAPI drift guard)
+      - name: pytest (real PostgreSQL, offline; OpenAPI drift guard; backup → restore drill)
         working-directory: server
         run: python -m pytest -q
       - name: pip-audit (advisory)

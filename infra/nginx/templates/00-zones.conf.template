@@ -5,6 +5,7 @@ limit_req_zone $binary_remote_addr zone=cbg_auth:10m rate=${CBG_RATE_AUTH};
 limit_req_zone $binary_remote_addr zone=cbg_device:10m rate=${CBG_RATE_DEVICE};
 limit_req_zone $binary_remote_addr zone=cbg_staff_login:10m rate=${CBG_RATE_STAFF_LOGIN};
 limit_req_zone $binary_remote_addr zone=cbg_api:10m rate=${CBG_RATE_API};
+limit_req_zone $binary_remote_addr zone=cbg_webhook:1m rate=${CBG_RATE_WEBHOOK};
 limit_req_status 429;
 server_tokens off;
 

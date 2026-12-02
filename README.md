@@ -7,6 +7,8 @@ CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator
 - [phase-02-hybrid-sync-and-provenance.md](phase-02-hybrid-sync-and-provenance.md) — Phase 02 spec (complete)
 - [phase-03-ai-gateway-and-series-rag.md](phase-03-ai-gateway-and-series-rag.md) — Phase 03 spec (complete)
 - [phase-04-background-audits-voice-and-visuals.md](phase-04-background-audits-voice-and-visuals.md) — Phase 04 spec (complete)
+- [phase-05-cbg-hub-billing-and-launch.md](phase-05-cbg-hub-billing-and-launch.md) — Phase 05 spec (complete)
+- [infra/RUNBOOK.md](infra/RUNBOOK.md) — production deployment, backups and launch
 
 ## Layout
 
@@ -14,7 +16,8 @@ CreateBeGreat (CBG) platform: accounts, device-locked offline licensing, Creator
 | --- | --- |
 | `crates/branch_core/` | Rust: `branch_core_lib` (leases, Creator Stamps and key certificates, strict `.branch` ZIP reader, RFC 8785 JCS, provenance sign/verify, work-for-hire strip, sync trees, UTF-16 scene chunker, ported Branch AI fingerprint/quote rules), `branch_core_py` (PyO3 → Python `branch_core`), `branch_core_wasm` (Branch web), shared `test-vectors/` incl. real Branch fixtures |
 | `server/` | FastAPI API, SQLAlchemy 2 async models, Alembic migrations, ops CLI, pytest suite. `server/openapi.json` is the committed API contract. |
-| `web/auth/` | CBG Auth Gateway SPA (served at `<domain>/auth/`): sign up/in, account status, desktop device-link |
+| `web/auth/` | CBG Auth Gateway + Creators' Hub SPA (`<domain>/auth/*` sign-in flows, `<domain>/hub/*` dashboard) |
+| `web/site/` | Public landing page and legal pages (static HTML/CSS, no JavaScript) at `<domain>/` and `/legal/*` |
 | `web/admin/` | Staff Admin Dashboard SPA (served at `admin.<domain>`) |
 | `web/shared/api/schema.d.ts` | TypeScript types generated from `server/openapi.json` (committed; CI fails on drift) |
 | `infra/` | Compose stacks, Dockerfiles, Postgres bootstrap, nginx templates for Compose, and production host-Nginx vhosts (`infra/nginx/host/`) |
@@ -112,3 +115,11 @@ The API refuses to start in `prod` if any secret is missing, duplicated, malform
 - **One provider entry in Branch:** `/api/v1/ai/openai/v1` also serves `audio/speech` and `images/generations`, so text, images and speech share one `openai-compatible` provider with the device token.
 - **Sizing:** 6 Compose services. Recommended 8 vCPU / 16 GB (`tts` limited to 4 CPUs, `embedder` to 2); on 4 vCPU set `CBG_TTS_CONCURRENCY=1`. Benchmark read-aloud on the server before launch (spec §7.1).
 - **Tests:** fully offline: deterministic fake speech and images, recorded upstream cassettes, Branch-generated `promptCraft` vectors and shared `dialogue` vectors.
+
+## Phase 05: Creators' Hub, billing and launch
+
+- **Public site:** `createbegreat.com/` (landing page) and `/legal/{terms,privacy,ip-charter,processors}` are static HTML and CSS from `web/site` — no JavaScript, no third-party requests, strict CSP. Plans on the page come from `web/site/plans.json`, kept equal to the API's `CBG_BILLING_PLANS` limits by a test. The legal pages are drafts: legal review is a launch gate.
+- **Creators' Hub:** `createbegreat.com/hub` (the gateway app grows into it; `/auth/*` keeps the sign-in flows and `/auth/account` redirects). Sections: Apps (from `app_registry.availability`: `live`, `coming_soon`, `hidden`), Account, Cloud & AI, Devices (password-confirmed Unlink, 2 per 30 days per app) and Billing.
+- **Billing (Stripe):** `POST /api/v1/billing/checkout` and `/portal` return Stripe-hosted URLs; `POST /api/v1/billing/webhooks/stripe` accepts signed events once, in order, and writes only the Phase 01 facts (`subscription_status`, `past_due_since`, plan limits) — `evaluate()` still decides access everywhere. `comped` accounts, staff limit overrides and staff account statuses are never changed by billing; downgrades never delete or lock data. `python -m app.cli billing-reconcile` runs nightly. Setup: [infra/RUNBOOK.md §7](infra/RUNBOOK.md).
+- **Operations:** `python -m app.cli check-config` (settings and reachability of every dependency, no secrets printed), `python -m app.cli smoke` (deployment smoke test incl. the Phase 04 two-reader speech benchmark and the first live image call), `infra/ops/backup.sh` + `infra/ops/restore-drill.sh` (restic, run by pytest in CI), systemd timers in `infra/ops/systemd/`, the production [runbook](infra/RUNBOOK.md) and the [smoke checklist](infra/ops/smoke-checklist.md).
+- **Tests:** offline — signed test Stripe webhooks, a stubbed Stripe API (`httpx.MockTransport`) and a fake provider whose Checkout/Portal pages post signed webhooks through the real handler.

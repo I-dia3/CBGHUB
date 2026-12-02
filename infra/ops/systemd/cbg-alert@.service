@@ -1,0 +1,9 @@
+# /etc/systemd/system/cbg-alert@.service — email the ops address when a CBG unit fails (D5-14).
+# Needs a local MTA or msmtp configured for root; OPS_EMAIL in /etc/cbg-hub/alert.env.
+[Unit]
+Description=Alert: %i failed
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/cbg-hub/alert.env
+ExecStart=/bin/sh -c 'journalctl -u %i -n 50 --no-pager | mail -s "[cbg-hub] %i failed on $(hostname)" "$OPS_EMAIL"'

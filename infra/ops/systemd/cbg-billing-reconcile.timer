@@ -1,0 +1,10 @@
+# /etc/systemd/system/cbg-billing-reconcile.timer
+[Unit]
+Description=Run the CBG Hub billing reconcile nightly
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 # Phase 05 — CreateBeGreat.com Creators' Hub, Billing Webhooks & Public Launch
 
-**Status:** Approved 2026-12-02 · implementation in progress (all §10 recommendations approved; D5-2 Writer/Series, D5-9 Stripe Tax flag, D5-13 drafted legal copy)
+**Status:** Complete ✅ 2026-12-02 — code exit criteria met (§9.4); the launch itself runs at deployment (§6, §12 N14); implementation notes in §12
 **Date:** 2026-12-02
 **Builds on:** Phase 01 (identity, `evaluate()` entitlement, device leases and seats, staff RBAC, audit chain), Phase 02 (vault, quota, paused = read-only sync), Phase 03 (AI gateway, ZDR upstream), Phase 04 (`phase-04-complete`: background reviews, Kokoro read-aloud, Visual Studio).
 **Scope in one line:** The public front door and signed-in Creators' Hub at `createbegreat.com`, Stripe subscriptions that drive the existing entitlement fields automatically, and everything needed to deploy, back up, verify and launch the platform on the VPS.
@@ -309,12 +309,12 @@ All suites are offline and deterministic:
 `check-config` and `smoke` unit-tested against the test stack. `restore-drill.sh` runs in CI against the test Postgres (dump → restore → `alembic check` → audit chain).
 
 ### 9.4 Exit criteria — Phase 05 is DONE when
-- [ ] Landing page, legal pages and the Creators' Hub (apps, account, cloud & AI, devices, billing) are live in the test stack and pass Playwright.
-- [ ] Stripe Checkout, Portal and signed, idempotent, order-safe webhooks drive `subscription_status` and plan limits through the §3.4 state machine; comped and staff overrides are never overwritten; effects flow through `evaluate()`.
-- [ ] Device self-service unlink works with password, a 2-per-30-days limit and auditing.
-- [ ] Runbook, `check-config`, backup and restore drill, and the smoke checklist exist and are tested; the restore drill runs in CI.
-- [ ] Rust, pytest, Playwright and CI are green and offline; docs and `.env.example` are updated; decisions are resolved and recorded.
-- [ ] **Launch** (after the code exit): the smoke checklist (including the Phase 04 Kokoro benchmark and live image call) and the launch gates (§6.4) are completed on the VPS and recorded.
+- [x] Landing page, legal pages and the Creators' Hub (apps, account, cloud & AI, devices, billing) are live in the test stack and pass Playwright.
+- [x] Stripe Checkout, Portal and signed, idempotent, order-safe webhooks drive `subscription_status` and plan limits through the §3.4 state machine; comped and staff overrides are never overwritten; effects flow through `evaluate()`.
+- [x] Device self-service unlink works with password, a 2-per-30-days limit and auditing.
+- [x] Runbook, `check-config`, backup and restore drill, and the smoke checklist exist and are tested; the restore drill runs in CI.
+- [x] Rust, pytest, Playwright and CI are green and offline (CI-identical local runs, including CI's database-port configuration; GitHub CI runs when `main` is pushed after review); docs and `.env.example` are updated; decisions are resolved and recorded.
+- [ ] **Launch** (after the code exit; open until deployment, §12 N14): the smoke checklist (including the Phase 04 Kokoro benchmark and live image call) and the launch gates (§6.4) are completed on the VPS and recorded.
 
 ---
 
@@ -339,7 +339,7 @@ All suites are offline and deterministic:
 
 ---
 
-## 11. Milestones (after approval)
+## 11. Milestones
 
 1. **M1** Migration `0005`, `StripeClient` + signature verification, plans config, prod guard.
 2. **M2** Webhook processing (idempotency, ordering, state machine, comped/overrides, audit) and effects through `evaluate()`.
@@ -349,3 +349,27 @@ All suites are offline and deterministic:
 6. **M6** Admin Billing tab, unmatched events, app registry editing.
 7. **M7** Ops: `check-config`, `smoke`, `billing-reconcile`, backup + restore drill scripts, runbook, nginx (webhook zone, site/hub routes), `.env.example`, CI.
 8. **M8** Exit-criteria walkthrough, tag `phase-05-complete`; then the launch checklist on the VPS.
+
+---
+
+## 12. Implementation notes (recorded at close-out)
+
+Where the build resolved an ambiguity or refined the text above. None changes a Phase 01–04 contract
+(the gateway's `/auth/account` page moved to `/hub`, with a redirect, as D5-1 decided).
+
+| # | Topic | What was built, and why |
+|---|---|---|
+| N1 | Hub routing | The gateway app now routes without a basename: `/auth/*` (sign-in, sign-up, device link, email and password flows) and `/hub`, `/hub/:section` (one dashboard page; sections scroll into view, so `/hub/billing` works as the Stripe return URL). `/auth/account` redirects to `/hub`; the Phase 01 E2E URL assertions were updated accordingly. |
+| N2 | Plans on the landing page | Rendered at build time from `web/site/plans.json` instead of calling `/api/v1/billing/plans` during the build, so site builds stay offline and deterministic; a pytest keeps the file equal to the API's plan limits. Prices are not shown (they live in Stripe and appear at checkout). |
+| N3 | Webhooks | v1 signature over the raw body (current and previous secret, 5-minute tolerance, timestamps from the injected clock). Each event id is inserted first (`ON CONFLICT DO NOTHING`), so a replay is a no-op. The ordering guard is per subscription (`last_event_created`). The user's facts follow the **governing** subscription (the latest live one), so an old canceled subscription can never cancel a newer live one. `invoice.payment_failed` / `invoice.paid` update the stored subscription and re-apply; `past_due_since` keeps the first failure until paid. `customer.deleted` removes the customer link. |
+| N4 | Staff intent | Staff edits of `story_cloud_quota` / `device_seat_limit` (Phase 01 entitlement edit) now also set the override columns, which billing never changes. New admin actions: **clear overrides** (back to plan limits) and **make billing-managed** (ends `comped`; with no subscription the account becomes `canceled`). Both audited. |
+| N5 | Checkout refusals | `409 billing_not_needed` (comped), `403 email_not_verified`, `409 already_subscribed` (use the Portal), `409 no_billing_account` (Portal before any checkout), `503 billing_unavailable` (billing off or Stripe unreachable — no Stripe detail or key in the body or logs). |
+| N6 | Billing off by default | `CBG_BILLING_ENABLED=false` until Stripe is configured. When on in prod: a live key (`sk_live_`/`rk_live_`), a `whsec_` webhook secret, real price ids and an https Hub URL are required, and the fake provider is refused. Stripe Tax is a flag (`CBG_STRIPE_AUTOMATIC_TAX`, adds `customer_update[address]=auto`). |
+| N7 | Fake provider | `CBG_BILLING_PROVIDER=fake` (tests, E2E): Checkout and Portal are test-hook pages whose buttons post **signed** webhooks through the real verification and handler, so the E2E flow exercises the production path. |
+| N8 | Device unlink | Reuses the Phase 01 revoke semantics (terminal for that machine, seat freed, signed `device_revoked` at the next refresh); audited as `customer:<id>`. The limit is per user per app over a rolling 30 days; staff revokes don't count; `429 unlink_limit` carries `retry_after`. |
+| N9 | Ops commands | `check-config` reads the schema version through the owner connection (the app role correctly has no access to `alembic_version`). `smoke` runs edge, account, the Phase 04 two-reader speech benchmark (WAV durations measured, unique text so the cache never answers) and the live image check; tests run it against the in-process app. `vault-check` decrypts one restored blob for the drill. |
+| N10 | Restore drill | Restores as the superuser so owners and grants are exactly as in production; checks `alembic check`, the audit chain, row counts and a vault blob decrypt. The toolbox gains `postgresql-client-16` (Debian bookworm ships 15, which cannot dump a 16 server) and `restic`; CI installs both, so the drill runs in every CI build. `alembic.ini` gained `path_separator = os`. |
+| N11 | Privileges | `cbg_app` gains `UPDATE` on `app_registry` for the audited catalogue edit (the privilege test was updated). |
+| N12 | Admin scope | The Billing tab (all roles that can read users; actions for `billing`/`super_admin`) shipped with UI. The unmatched-events list and app-registry editing shipped as audited **API endpoints** (`GET /admin/v1/billing/unmatched`, `PATCH /admin/v1/apps/{id}`), without dashboard screens. |
+| N13 | Legal drafts | Terms, Privacy, IP Charter and Processors are drafted from what is built, with a visible "Draft pending legal review" notice; Terms §8 (liability, governing law) and the email and hosting providers' names are placeholders. Removing them is a launch gate. |
+| N14 | Launch not yet run | Everything the VPS needs is in the repo (runbook, `check-config`, `smoke`, backup and drill scripts, systemd units, checklist), but the launch itself — the smoke checklist on the VPS (including the Phase 04 Kokoro benchmark and the first live image call), legal review and Stripe live mode — happens at deployment. The last §9.4 criterion stays open until then. |

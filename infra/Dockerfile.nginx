@@ -1,11 +1,12 @@
 # syntax=docker/dockerfile:1.7
-# Build context: repository root. Builds web/auth + web/admin, then serves them
-# with the dev/test nginx templates (spec §1: Compose stays at 3 services).
+# Build context: repository root. Builds web/auth (+ Hub), web/admin and web/site, then serves
+# them with the dev/test nginx templates.
 FROM node:22-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 COPY web/auth/package.json ./auth/
 COPY web/admin/package.json ./admin/
+COPY web/site/package.json ./site/
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
@@ -16,6 +17,7 @@ COPY infra/nginx/templates/ /etc/nginx/templates/
 COPY infra/nginx/snippets/ /etc/nginx/snippets/
 COPY --from=web /web/auth/dist /srv/web/auth
 COPY --from=web /web/admin/dist /srv/web/admin
+COPY --from=web /web/site/dist /srv/web/site
 # Template variables (envsubst at start). Rate limits are production-like by
 # default; the E2E stack raises them (one client IP runs the whole suite).
 ENV CBG_BASE_DOMAIN=cbg.localhost \
@@ -24,4 +26,5 @@ ENV CBG_BASE_DOMAIN=cbg.localhost \
     CBG_RATE_AUTH=10r/m \
     CBG_RATE_DEVICE=30r/m \
     CBG_RATE_STAFF_LOGIN=5r/m \
-    CBG_RATE_API=10r/s
+    CBG_RATE_API=10r/s \
+    CBG_RATE_WEBHOOK=600r/m
