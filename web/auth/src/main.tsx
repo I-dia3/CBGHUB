@@ -5,8 +5,8 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider, useNavigate } from "react-router";
 
 import { getMeOrNull } from "./api";
-import { Account } from "./pages/Account";
 import { DeviceLink } from "./pages/DeviceLink";
+import { Hub } from "./pages/Hub";
 import { ForgotPassword, ResetPassword, VerifyEmail } from "./pages/EmailAndPassword";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
@@ -16,8 +16,8 @@ function Home() {
   const navigate = useNavigate();
   useEffect(() => {
     getMeOrNull().then(
-      (me) => navigate(me ? "/account" : "/sign-in", { replace: true }),
-      () => navigate("/sign-in", { replace: true }),
+      (me) => navigate(me ? "/hub" : "/auth/sign-in", { replace: true }),
+      () => navigate("/auth/sign-in", { replace: true }),
     );
   }, [navigate]);
   return <Shell title="CreateBeGreat">{<p className="muted">Loading…</p>}</Shell>;
@@ -25,17 +25,19 @@ function Home() {
 
 const router = createBrowserRouter(
   [
-    { path: "/", element: <Home /> },
-    { path: "/sign-in", element: <SignIn /> },
-    { path: "/sign-up", element: <SignUp /> },
-    { path: "/account", element: <Account /> },
-    { path: "/device-link", element: <DeviceLink /> },
-    { path: "/verify-email", element: <VerifyEmail /> },
-    { path: "/forgot-password", element: <ForgotPassword /> },
-    { path: "/reset-password", element: <ResetPassword /> },
-    { path: "*", element: <Navigate to="/" replace /> },
+    // Phase 05 (D5-1): one app serves the sign-in flows (/auth/*) and the Creators' Hub (/hub/*).
+    { path: "/auth", element: <Home /> },
+    { path: "/auth/sign-in", element: <SignIn /> },
+    { path: "/auth/sign-up", element: <SignUp /> },
+    { path: "/auth/account", element: <Navigate to="/hub" replace /> },
+    { path: "/auth/device-link", element: <DeviceLink /> },
+    { path: "/auth/verify-email", element: <VerifyEmail /> },
+    { path: "/auth/forgot-password", element: <ForgotPassword /> },
+    { path: "/auth/reset-password", element: <ResetPassword /> },
+    { path: "/hub", element: <Hub /> },
+    { path: "/hub/:section", element: <Hub /> },
+    { path: "*", element: <Navigate to="/auth" replace /> },
   ],
-  { basename: "/auth" },
 );
 
 createRoot(document.getElementById("root")!).render(

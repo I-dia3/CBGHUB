@@ -2,12 +2,12 @@
   "name": "cbg-hub-web",
   "private": true,
   "type": "module",
-  "workspaces": ["auth", "admin"],
+  "workspaces": ["auth", "admin", "site"],
   "scripts": {
     "gen:api": "openapi-typescript ../server/openapi.json -o shared/api/schema.d.ts",
     "check:api": "openapi-typescript ../server/openapi.json -o shared/api/schema.check.d.ts && node e2e-support/diff.mjs shared/api/schema.d.ts shared/api/schema.check.d.ts",
-    "typecheck": "npm run typecheck -w auth && npm run typecheck -w admin",
-    "build": "npm run build -w auth && npm run build -w admin",
+    "typecheck": "npm run typecheck -w auth && npm run typecheck -w admin && npm run typecheck -w site",
+    "build": "npm run build -w auth && npm run build -w admin && npm run build -w site",
     "e2e": "playwright test"
   },
   "devDependencies": {

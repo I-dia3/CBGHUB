@@ -23,7 +23,7 @@ export function VerifyEmail() {
       {state === "working" ? <p className="muted">Confirming…</p> : null}
       {state === "ok" ? (
         <Alert kind="ok" testId="email-verified">
-          Thanks — your email address is confirmed. <Link to="/account">Go to your account</Link>.
+          Thanks — your email address is confirmed. <Link to="/hub">Go to your account</Link>.
         </Alert>
       ) : null}
       {state === "error" ? <Alert>This link is invalid or has expired. Sign in to request a new one.</Alert> : null}
@@ -52,7 +52,7 @@ export function ForgotPassword() {
         </form>
       )}
       <p className="links">
-        <Link to="/sign-in">Back to sign in</Link>
+        <Link to="/auth/sign-in">Back to sign in</Link>
       </p>
     </Shell>
   );
@@ -74,7 +74,7 @@ export function ResetPassword() {
     <Shell title="Choose a new password">
       {done ? (
         <Alert kind="ok">
-          Password updated and all sessions signed out. <Link to="/sign-in">Sign in</Link>.
+          Password updated and all sessions signed out. <Link to="/auth/sign-in">Sign in</Link>.
         </Alert>
       ) : (
         <form onSubmit={onSubmit} className="form">

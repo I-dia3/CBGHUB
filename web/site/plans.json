@@ -1,0 +1,6 @@
+[
+  { "key": "writer_monthly", "label": "Writer · monthly", "story_cloud_quota": 3, "device_seat_limit": 2 },
+  { "key": "writer_annual", "label": "Writer · annual", "story_cloud_quota": 3, "device_seat_limit": 2 },
+  { "key": "series_monthly", "label": "Series · monthly", "story_cloud_quota": 10, "device_seat_limit": 3 },
+  { "key": "series_annual", "label": "Series · annual", "story_cloud_quota": 10, "device_seat_limit": 3 }
+]

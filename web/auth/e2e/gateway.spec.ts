@@ -23,7 +23,7 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
 /** Sign in and wait until the session is established (cookies set) before navigating on. */
 async function signInOk(page: Page, email: string) {
   await signIn(page, email);
-  await expect(page).toHaveURL(/\/auth\/account/);
+  await expect(page).toHaveURL(/\/hub/);
 }
 
 test("sign up lands signed in with a Creator Stamp", async ({ page }) => {
@@ -32,7 +32,7 @@ test("sign up lands signed in with a Creator Stamp", async ({ page }) => {
   await page.getByLabel("Email").fill(uniqueEmail("signup"));
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/auth\/account/);
+  await expect(page).toHaveURL(/\/hub/);
   await expect(page.getByRole("heading", { name: "Welcome, Ada Writer" })).toBeVisible();
   await expect(page.getByTestId("creator-stamp-id")).toHaveText(/^CBG(-[0-9A-HJKMNP-TV-Z]{4}){4}$/);
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-code", "ok");
@@ -41,7 +41,7 @@ test("sign up lands signed in with a Creator Stamp", async ({ page }) => {
 test("session cookies are HttpOnly; only the CSRF token is readable from JS", async ({ page }) => {
   const { email } = await createCustomer();
   await signIn(page, email);
-  await expect(page).toHaveURL(/\/auth\/account/);
+  await expect(page).toHaveURL(/\/hub/);
   const visible = await page.evaluate(() => document.cookie);
   expect(visible).toContain("cbg_csrf=");
   expect(visible).not.toContain("cbg_at=");
@@ -174,5 +174,5 @@ test("email verification and password reset links", async ({ page }) => {
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.getByText("Password updated")).toBeVisible();
   await signIn(page, email, "a whole new password");
-  await expect(page).toHaveURL(/\/auth\/account/);
+  await expect(page).toHaveURL(/\/hub/);
 });

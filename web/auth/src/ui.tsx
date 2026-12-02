@@ -1,17 +1,16 @@
 import { type FormEvent, type ReactNode, useState } from "react";
-import { Link } from "react-router";
 
 import { ApiError } from "./api";
 
-export function Shell({ title, children }: { title: string; children: ReactNode }) {
+export function Shell({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className="shell">
       <header className="brand">
-        <Link to="/" className="logo">
+        <a href="/" className="logo">
           CreateBeGreat
-        </Link>
+        </a>
       </header>
-      <main className="card">
+      <main className={wide ? "card wide" : "card"}>
         <h1>{title}</h1>
         {children}
       </main>

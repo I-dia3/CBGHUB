@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data processors — CreateBeGreat</title>
+    <meta name="description" content="Every company that processes data for CreateBeGreat, what it does and what it keeps." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <!-- @header -->
+    <main>
+      <article class="legal">
+        <h1>Data processors</h1>
+        <p class="notice small">Draft pending legal review. Last updated 2 December 2026.</p>
+        <p>
+          These companies process data on our behalf. Some features use only one of the providers listed for them;
+          we name each provider before you first use a feature that relies on it.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Provider</th><th>What for</th><th>What it receives</th><th>What it keeps</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Fireworks AI</td>
+              <td>Assistant responses; images (Visual Studio)</td>
+              <td>The parts of your canon and prose needed for one request; image prompts</td>
+              <td>Nothing: zero data retention for the open models we use</td>
+            </tr>
+            <tr>
+              <td>Together AI</td>
+              <td>Alternative provider for Assistant responses and images</td>
+              <td>As above</td>
+              <td>Nothing: zero data retention enabled for our organisation</td>
+            </tr>
+            <tr>
+              <td>OpenRouter</td>
+              <td>Alternative route for Assistant responses (only if enabled)</td>
+              <td>As above</td>
+              <td>Nothing: we route only to zero-data-retention endpoints that collect no data</td>
+            </tr>
+            <tr>
+              <td>Stripe</td>
+              <td>Payments, subscriptions, invoices, tax</td>
+              <td>Your email, billing details and payment method (entered on Stripe's pages)</td>
+              <td>As required for payments; we store only Stripe ids, never card data</td>
+            </tr>
+            <tr>
+              <td>Our email provider [to be confirmed before launch]</td>
+              <td>Account emails (verification, password reset)</td>
+              <td>Your email address and the message</td>
+              <td>Delivery records</td>
+            </tr>
+            <tr>
+              <td>Our hosting provider [to be confirmed before launch]</td>
+              <td>Servers and encrypted backups</td>
+              <td>Encrypted data only</td>
+              <td>Encrypted backups for up to 6 months</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2>Run on our own servers</h2>
+        <p>
+          Search embeddings (Qwen3-Embedding) and read-aloud voices (Kokoro) run on CreateBeGreat servers. Your text
+          does not leave our infrastructure for these features.
+        </p>
+      </article>
+    </main>
+    <!-- @footer -->
+  </body>
+</html>

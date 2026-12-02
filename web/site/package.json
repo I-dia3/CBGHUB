@@ -1,0 +1,9 @@
+{
+  "name": "@cbg-hub/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

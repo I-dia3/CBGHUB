@@ -17,7 +17,7 @@ export function SignUp() {
       method: "POST",
       body: { email, password, display_name: name },
     });
-    navigate(next ?? "/account?welcome=1");
+    navigate(next ?? "/hub?welcome=1");
   });
 
   return (
@@ -44,7 +44,7 @@ export function SignUp() {
         </button>
       </form>
       <p className="links">
-        <Link to={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`}>Already have an account? Sign in</Link>
+        <Link to={`/auth/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`}>Already have an account? Sign in</Link>
       </p>
     </Shell>
   );

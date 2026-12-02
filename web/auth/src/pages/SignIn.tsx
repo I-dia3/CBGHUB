@@ -13,7 +13,7 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const { busy, error, apiError, onSubmit } = useSubmit(async () => {
     await api<AuthOut>("/api/v1/auth/login", { method: "POST", body: { email, password } });
-    navigate(next ?? "/account");
+    navigate(next ?? "/hub");
   });
   const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
 
@@ -40,8 +40,8 @@ export function SignIn() {
         </button>
       </form>
       <p className="links">
-        <Link to={`/sign-up${nextQuery}`}>Create an account</Link>
-        <Link to="/forgot-password">Forgot password?</Link>
+        <Link to={`/auth/sign-up${nextQuery}`}>Create an account</Link>
+        <Link to="/auth/forgot-password">Forgot password?</Link>
       </p>
     </Shell>
   );

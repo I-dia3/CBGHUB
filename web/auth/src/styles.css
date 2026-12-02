@@ -80,3 +80,16 @@ a { color: var(--accent); }
   }
   input, select { background: #15141b; color: var(--ink); }
 }
+
+/* Phase 05: Creators' Hub */
+.card.wide { max-width: 52rem; }
+.hub-nav { display: flex; gap: 1rem; flex-wrap: wrap; margin: -0.25rem 0 0.5rem; }
+.hub-nav a { text-decoration: none; font-weight: 500; }
+section[id] { scroll-margin-top: 1rem; }
+.apps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; }
+.app { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem; }
+.app p { margin: 0.25rem 0 0.75rem; }
+.app.soon { opacity: 0.75; }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin: 0.75rem 0; }
+.plan { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem; display: grid; gap: 0.5rem; align-content: start; }
+.form.inline { margin-top: 0.5rem; }

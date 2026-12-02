@@ -56,10 +56,10 @@ export function DeviceLink() {
           <strong>{deviceName}</strong> ({platform}) wants to use your CreateBeGreat account.
         </p>
         <p className="links stacked">
-          <Link className="button" to={`/sign-in?next=${next}`}>
+          <Link className="button" to={`/auth/sign-in?next=${next}`}>
             Sign in
           </Link>
-          <Link to={`/sign-up?next=${next}`}>New here? Create an account</Link>
+          <Link to={`/auth/sign-up?next=${next}`}>New here? Create an account</Link>
         </p>
       </Shell>
     );
@@ -139,7 +139,7 @@ function DeviceLinkError({ error, supportEmail }: { error: ApiError; supportEmai
   if (error.code === "email_unverified") {
     return (
       <Alert testId="email-unverified">
-        Confirm your email address first — check your inbox, or resend it from <Link to="/account">your account</Link>.
+        Confirm your email address first — check your inbox, or resend it from <Link to="/hub">your account</Link>.
       </Alert>
     );
   }

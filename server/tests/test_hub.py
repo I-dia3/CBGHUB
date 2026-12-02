@@ -114,3 +114,16 @@ async def test_admin_billing_views_by_role(admin_client, client, ctx):
     assert r.status_code == 200 and r.json()["user"]["user"]["subscription_status"] == "canceled"
     await staff_login(admin_client, ctx, await make_staff(ctx, "super_admin"))
     assert (await admin_client.get("/admin/v1/billing/unmatched")).json() == {"items": []}
+
+
+def test_landing_page_plans_match_billing_config():
+    """web/site/plans.json (rendered at build time) must match the API's plan limits."""
+    import json
+
+    from app.config import Settings
+    from tests.conftest import REPO_DIR
+
+    site = json.loads((REPO_DIR / "web" / "site" / "plans.json").read_text(encoding="utf-8"))
+    api = Settings(_env_file=None).billing_plans
+    assert [(p["key"], p["label"], p["story_cloud_quota"], p["device_seat_limit"]) for p in site] == [
+        (p.key, p.label, p.story_cloud_quota, p.device_seat_limit) for p in api.values()]
