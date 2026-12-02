@@ -1,0 +1,35 @@
+[
+  {
+    "name": "fixture-gap",
+    "match": {
+      "specialist": "continuity_showrunner",
+      "lens": "gap",
+      "contains": [
+        "Barely."
+      ]
+    },
+    "response": {
+      "content": {
+        "findings": [
+          {
+            "certainty": "gap",
+            "title": "The bridge's near-collapse goes unremarked",
+            "explanation": "It barely holds in the Crossing; no later scene returns to it.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_tf19ig9xpj9"
+              }
+            ],
+            "quotes": [
+              {
+                "scene_id": "mscene_1796181406775_wym72plwm5n",
+                "text": "The bridge held."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

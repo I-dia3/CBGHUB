@@ -29,13 +29,13 @@ export function AiProjects({ entitled }: { entitled: boolean }) {
   };
   useEffect(load, []);
 
-  const toggle = async (p: Project) => {
+  const toggle = async (p: Project, field: "ai_index" | "ai_background") => {
     setBusy(p.id);
     setError(null);
     try {
       const updated = await api<Project>(`/api/v1/sync/projects/${p.id}`, {
         method: "PATCH",
-        body: { ai_index: !p.ai_index },
+        body: { [field]: !p[field] },
       });
       setProjects((xs) => (xs ?? []).map((x) => (x.id === updated.id ? updated : x)));
     } catch (err) {
@@ -51,7 +51,8 @@ export function AiProjects({ entitled }: { entitled: boolean }) {
       <h2>Assistant & search</h2>
       <p className="muted small">
         Cloud projects are indexed so the Assistant can find passages across every book. Only vectors and positions are
-        kept, never your text. Turning a project off deletes its index straight away.
+        kept, never your text. Turning a project off deletes its index straight away. Background reviews are off until
+        you turn them on: when you complete scenes, the Assistant reviews continuity while you're away.
       </p>
       {error ? <Alert kind="error">{error}</Alert> : null}
       <ul className="devices">
@@ -62,7 +63,7 @@ export function AiProjects({ entitled }: { entitled: boolean }) {
                 type="checkbox"
                 checked={p.ai_index}
                 disabled={!entitled || busy === p.id}
-                onChange={() => void toggle(p)}
+                onChange={() => void toggle(p, "ai_index")}
                 data-testid="ai-include"
               />{" "}
               <strong>{p.title}</strong> — Include in AI
@@ -71,6 +72,24 @@ export function AiProjects({ entitled }: { entitled: boolean }) {
             <small className="muted" data-testid="ai-state">
               {STATE_LABEL[p.ai_state ?? ""] ?? ""}
             </small>
+            {p.ai_index ? (
+              <>
+                <br />
+                <label className="toggle">
+                  <input
+                    type="checkbox"
+                    checked={p.ai_background ?? false}
+                    disabled={!entitled || busy === p.id}
+                    onChange={() => void toggle(p, "ai_background")}
+                    data-testid="ai-background"
+                  />{" "}
+                  Background reviews
+                </label>{" "}
+                <small className="muted" data-testid="ai-pending">
+                  {p.ai_results_pending ? `${p.ai_results_pending} waiting for your next session` : ""}
+                </small>
+              </>
+            ) : null}
           </li>
         ))}
       </ul>

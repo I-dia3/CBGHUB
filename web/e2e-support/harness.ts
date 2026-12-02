@@ -86,6 +86,8 @@ export const hooks = {
     })).json,
   /** Phase 03: run due index jobs inline (the E2E stack uses the fake embedder, no worker). */
   runIndex: () => hub<{ ran: number }>("POST", "/__test__/ai/run-index"),
+  /** Phase 04: run due background reviews inline. */
+  runAudits: () => hub<{ ran: number }>("POST", "/__test__/ai/run-audits"),
   deviceIdHash: async (machineId: string) =>
     (await hub<{ device_id_hash: string }>("POST", "/__test__/device-id-hash", { app_id: "branch", machine_id: machineId }))
       .json.device_id_hash,

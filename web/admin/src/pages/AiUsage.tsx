@@ -8,6 +8,11 @@ const STATE_LABEL: Record<string, string> = {
   empty: "Nothing synced yet",
 };
 
+function counts(m: Record<string, number> | undefined): string {
+  const entries = Object.entries(m ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  return entries.length ? entries.map(([k, v]) => `${k} ${v}`).join(" · ") : "none";
+}
+
 /** Phase 03: AI usage counts and search-index status only (D3-15). Never prompts, queries or content. */
 export function AiUsage({ d }: { d: UserDetail }) {
   const ai = d.ai;
@@ -25,6 +30,9 @@ export function AiUsage({ d }: { d: UserDetail }) {
               <th>Output tokens</th>
               <th>Dropped by guard</th>
               <th>Upstream errors</th>
+              <th>Speech characters</th>
+              <th>Speech cache hits</th>
+              <th>Images</th>
             </tr>
           </thead>
           <tbody>
@@ -36,6 +44,9 @@ export function AiUsage({ d }: { d: UserDetail }) {
                 <td>{u.output_tokens}</td>
                 <td>{u.dropped}</td>
                 <td>{u.errors}</td>
+                <td data-testid="ai-characters">{u.characters ?? 0}</td>
+                <td>{u.cache_hits ?? 0}</td>
+                <td data-testid="ai-images">{u.images ?? 0}</td>
               </tr>
             ))}
           </tbody>
@@ -75,7 +86,18 @@ export function AiUsage({ d }: { d: UserDetail }) {
       ) : (
         <p className="muted">No cloud projects.</p>
       )}
-      <p className="muted small">Staff see counts only: never prompts, questions, excerpts, titles or content.</p>
+      <h2>Background reviews</h2>
+      <dl className="facts" data-testid="ai-background">
+        <dt>Jobs</dt>
+        <dd data-testid="ai-background-jobs">{counts(ai.background_jobs)}</dd>
+        <dt>Results</dt>
+        <dd data-testid="ai-background-results">{counts(ai.background_results)}</dd>
+        <dt>Speech cache</dt>
+        <dd>{Math.round((ai.speech_cache_bytes ?? 0) / 1024)} KB</dd>
+      </dl>
+      <p className="muted small">
+        Staff see counts only: never prompts, questions, excerpts, titles, voices per character, images or content.
+      </p>
     </div>
   );
 }
