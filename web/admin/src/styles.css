@@ -60,9 +60,9 @@ input:disabled, select:disabled { background: #f0f1f4; color: var(--muted); }
 
 .badge { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15rem 0.5rem; border-radius: 999px; background: #e7eaf0; }
 .s-active { background: #dff3e7; color: var(--ok); }
-.s-paused { background: #fff1d6; color: var(--warn); }
+.s-paused, .s-retired { background: #fff1d6; color: var(--warn); }
 .s-frozen { background: #dbe8ff; color: #1d4597; }
-.s-locked_out, .s-revoked { background: #fbe0e0; color: var(--danger); }
+.s-locked_out, .s-revoked, .s-compromised { background: #fbe0e0; color: var(--danger); }
 
 .crumbs { margin: 0 0 0.5rem; font-size: 0.9rem; }
 .user-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }

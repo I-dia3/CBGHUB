@@ -211,6 +211,20 @@ export async function staffSetStatus(userId: string, action: string) {
   expect(r.status).toBe(200);
 }
 
+/** Phase 02: push one of the shared `.branch` fixtures into a user's cloud vault. */
+export async function syncFixture(email: string, file: string, title = "Fixture project") {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const path = fileURLToPath(new URL(`../../crates/branch_core/test-vectors/fixtures/${file}`, import.meta.url));
+  const r = await hub("POST", "/__test__/sync-fixture", {
+    email,
+    title,
+    file_b64: readFileSync(path).toString("base64"),
+  });
+  expect(r.status, JSON.stringify(r.json)).toBe(200);
+  return r.json as { project_id: string; revision: number };
+}
+
 // ------------------------------------------------------- desktop (PKCE) ----
 
 /** A fake Branch desktop install: PKCE + device id hash + activation/refresh. */

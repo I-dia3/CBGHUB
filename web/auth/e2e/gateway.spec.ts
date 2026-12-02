@@ -20,6 +20,12 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+/** Sign in and wait until the session is established (cookies set) before navigating on. */
+async function signInOk(page: Page, email: string) {
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/auth\/account/);
+}
+
 test("sign up lands signed in with a Creator Stamp", async ({ page }) => {
   await page.goto(`${AUTH_URL}/sign-up`);
   await page.getByLabel("Name").fill("Ada Writer");
@@ -120,7 +126,7 @@ test("device-link: seat limit reached page", async ({ page }) => {
     const d = await new DesktopHarness(undefined, name).init();
     expect((await d.linkVia(session)).status).toBe(200);
   }
-  await signIn(page, email);
+  await signInOk(page, email);
   const third = await new DesktopHarness(undefined, "Third machine").init();
   await page.goto(third.linkUrl());
   await page.getByTestId("link-device").click();
@@ -134,7 +140,7 @@ test("device-link: seat limit reached page", async ({ page }) => {
 test("device-link: a non-allow-listed redirect_uri is refused", async ({ page }) => {
   const lastDeepLink = await captureDeepLinks(page);
   const { email } = await createCustomer();
-  await signIn(page, email);
+  await signInOk(page, email);
   const desktop = await new DesktopHarness().init();
   await page.goto(desktop.linkUrl({ redirect_uri: "https://evil.example/callback" }));
   await page.getByTestId("link-device").click();
@@ -144,7 +150,7 @@ test("device-link: a non-allow-listed redirect_uri is refused", async ({ page })
 
 test("device-link: unverified email must be confirmed first", async ({ page }) => {
   const { email } = await createCustomer({ verified: false });
-  await signIn(page, email);
+  await signInOk(page, email);
   const desktop = await new DesktopHarness().init();
   await page.goto(desktop.linkUrl());
   await page.getByTestId("link-device").click();

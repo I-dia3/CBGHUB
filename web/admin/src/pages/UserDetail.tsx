@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 
 import { type ActionOut, api, type Device, type UserDetail as Detail } from "../api";
 import { ConfirmDialog, type ConfirmSpec, StateDiff, StatusBadge, when } from "../components/ui";
+import { VaultAndStamp } from "./VaultAndStamp";
 
 const ACTION_LABEL: Record<string, { label: string; danger?: boolean; help: string }> = {
   pause: { label: "Pause", help: "Non-punitive hold. The customer can sign in; apps and devices are denied (reason: staff_pause)." },
@@ -21,7 +22,8 @@ const ACTION_LABEL: Record<string, { label: string; danger?: boolean; help: stri
   reactivate: { label: "Reactivate", help: "Return a locked-out account to active." },
 };
 
-const TABS = ["overview", "devices", "entitlements", "history"] as const;
+const TABS = ["overview", "devices", "entitlements", "vault", "history"] as const;
+const TAB_LABEL: Record<string, string> = { vault: "Vault & stamp" };
 
 export function UserDetail() {
   const { id = "" } = useParams();
@@ -92,7 +94,7 @@ export function UserDetail() {
             className={tab === t ? "tab active" : "tab"}
             onClick={() => setParams({ tab: t })}
           >
-            {t[0]!.toUpperCase() + t.slice(1)}
+            {TAB_LABEL[t] ?? t[0]!.toUpperCase() + t.slice(1)}
           </button>
         ))}
       </nav>
@@ -205,6 +207,10 @@ export function UserDetail() {
       ) : null}
 
       {tab === "entitlements" ? <Entitlements d={d} onSubmit={(spec) => setDialog(spec)} mutate={mutate} /> : null}
+
+      {tab === "vault" ? (
+        <VaultAndStamp d={d} open={(spec) => setDialog(spec)} setDetail={(detail) => qc.setQueryData(["user", id], detail)} />
+      ) : null}
 
       {tab === "history" ? (
         <div className="panel">

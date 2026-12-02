@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/.well-known/cbg-stamp-authority-keys.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authority Keys */
+        get: operations["authority_keys__well_known_cbg_stamp_authority_keys_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -189,6 +206,40 @@ export interface paths {
         head?: never;
         /** Update Entitlements */
         patch: operations["update_entitlements_admin_v1_users__user_id__entitlements_patch"];
+        trace?: never;
+    };
+    "/admin/v1/users/{user_id}/stamp/compromise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compromise Stamp Key */
+        post: operations["compromise_stamp_key_admin_v1_users__user_id__stamp_compromise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/users/{user_id}/stamp/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Stamp */
+        post: operations["rotate_stamp_admin_v1_users__user_id__stamp_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/v1/users/{user_id}/status": {
@@ -419,6 +470,270 @@ export interface paths {
         patch: operations["patch_me_api_v1_me_patch"];
         trace?: never;
     };
+    "/api/v1/me/stamp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Stamp */
+        get: operations["my_stamp_api_v1_me_stamp_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/stamp/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate My Key
+         * @description Self-service rotation; requires re-entering the password (D-P10).
+         */
+        post: operations["rotate_my_key_api_v1_me_stamp_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provenance/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign
+         * @description Sign a content root the client computed with branch_core.
+         */
+        post: operations["sign_api_v1_provenance_sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provenance/{manifest_sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registry
+         * @description Public: did CBG issue the signature over this provenance manifest?
+         */
+        get: operations["registry_api_v1_provenance__manifest_sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stamps/{creator_stamp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Stamp
+         * @description Public: pen name and the full key history (with certificates).
+         */
+        get: operations["public_stamp_api_v1_stamps__creator_stamp_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/blobs/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Missing Blobs
+         * @description Which of these content hashes does THIS account not hold yet? (never cross-user)
+         */
+        post: operations["missing_blobs_api_v1_sync_blobs_missing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/blobs/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Blob */
+        get: operations["get_blob_api_v1_sync_blobs__sha256__get"];
+        /** Put Blob */
+        put: operations["put_blob_api_v1_sync_blobs__sha256__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Projects */
+        get: operations["list_projects_api_v1_sync_projects_get"];
+        put?: never;
+        /** Create Project */
+        post: operations["create_project_api_v1_sync_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project */
+        get: operations["get_project_api_v1_sync_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Project */
+        delete: operations["delete_project_api_v1_sync_projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/projects/{project_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes */
+        get: operations["changes_api_v1_sync_projects__project_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/projects/{project_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revisions */
+        get: operations["revisions_api_v1_sync_projects__project_id__revisions_get"];
+        put?: never;
+        /**
+         * Commit
+         * @description Fast-forward only. A stale base gets 409 `stale_base` (disjoint changes)
+         *     or 409 `conflict` (overlapping keys listed); nothing is written.
+         */
+        post: operations["commit_api_v1_sync_projects__project_id__revisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/projects/{project_id}/revisions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revision Tree */
+        get: operations["revision_tree_api_v1_sync_projects__project_id__revisions__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/projects/{project_id}/revisions/{number}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Revision
+         * @description Sign a synced revision with the server's own stored content root.
+         */
+        post: operations["sign_revision_api_v1_sync_projects__project_id__revisions__number__sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quota */
+        get: operations["quota_api_v1_sync_quota_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -455,6 +770,24 @@ export interface components {
             audit: components["schemas"]["AuditEntryOut"][];
             user: components["schemas"]["AdminUserDetail"];
         };
+        /** AdminStampKeyOut */
+        AdminStampKeyOut: {
+            /** Compromised At */
+            compromised_at: string | null;
+            /** Key Number */
+            key_number: number;
+            /** Public Key Fingerprint */
+            public_key_fingerprint: string;
+            /** Retired At */
+            retired_at: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+        };
         /** AdminStampOut */
         AdminStampOut: {
             /**
@@ -477,6 +810,16 @@ export interface components {
             allowed_status_actions: string[];
             /** Can Manage Devices */
             can_manage_devices: boolean;
+            /**
+             * Can Mark Compromised
+             * @default false
+             */
+            can_mark_compromised: boolean;
+            /**
+             * Can Rotate Stamp
+             * @default false
+             */
+            can_rotate_stamp: boolean;
             creator_stamp: components["schemas"]["AdminStampOut"] | null;
             /** Devices */
             devices: components["schemas"]["DeviceOut"][];
@@ -487,7 +830,13 @@ export interface components {
             last_login_at: string | null;
             /** Recent Audit */
             recent_audit: components["schemas"]["AuditEntryOut"][];
+            /**
+             * Stamp Keys
+             * @default []
+             */
+            stamp_keys: components["schemas"]["AdminStampKeyOut"][];
             user: components["schemas"]["UserOut"];
+            vault?: components["schemas"]["VaultSummaryOut"] | null;
             /** Version */
             version: number;
         };
@@ -578,6 +927,23 @@ export interface components {
             entitlement: components["schemas"]["EntitlementOut"];
             user: components["schemas"]["UserOut"];
         };
+        /** AuthorityKeyOut */
+        AuthorityKeyOut: {
+            /**
+             * Alg
+             * @constant
+             */
+            alg: "Ed25519";
+            /** Kid */
+            kid: string;
+            /** Public Key */
+            public_key: string;
+        };
+        /** AuthorityKeysOut */
+        AuthorityKeysOut: {
+            /** Keys */
+            keys: components["schemas"]["AuthorityKeyOut"][];
+        };
         /** AuthorizeIn */
         AuthorizeIn: {
             /** App Id */
@@ -608,6 +974,13 @@ export interface components {
             /** Redirect To */
             redirect_to: string;
         };
+        /** BlobPutOut */
+        BlobPutOut: {
+            /** Sha256 */
+            sha256: string;
+            /** Stored */
+            stored: boolean;
+        };
         /** ChainReportOut */
         ChainReportOut: {
             /** Checked */
@@ -620,6 +993,49 @@ export interface components {
             ok: boolean;
             /** Problem */
             problem: string | null;
+        };
+        /** ChangeOut */
+        ChangeOut: {
+            /** From */
+            from: string | null;
+            /** Key */
+            key: string;
+            /** To */
+            to: string | null;
+        };
+        /** ChangesOut */
+        ChangesOut: {
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /** Head Revision */
+            head_revision: number;
+            /** Since */
+            since: number;
+        };
+        /** CommitIn */
+        CommitIn: {
+            /** Base Revision */
+            base_revision: number;
+            /** Client Saved At */
+            client_saved_at?: string | null;
+            /** Entries */
+            entries: components["schemas"]["EntryIn"][];
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Root Hash */
+            root_hash: string;
+        };
+        /** CommitOut */
+        CommitOut: {
+            /** Replayed */
+            replayed: boolean;
+            /** Revision */
+            revision: number;
+            /** Root Hash */
+            root_hash: string;
         };
         /** DeviceActionIn */
         DeviceActionIn: {
@@ -685,6 +1101,15 @@ export interface components {
             /** Trial Ends At */
             trial_ends_at?: string | null;
         };
+        /** EntryIn */
+        EntryIn: {
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
+        };
         /** ForgotIn */
         ForgotIn: {
             /** Email */
@@ -697,6 +1122,13 @@ export interface components {
         };
         /** LeaseOut */
         LeaseOut: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Access Token Expires At
+             * Format: date-time
+             */
+            access_token_expires_at: string;
             /** Device Token */
             device_token: string;
             entitlement: components["schemas"]["EntitlementOut"];
@@ -755,6 +1187,150 @@ export interface components {
             /** Pen Name */
             pen_name?: string | null;
         };
+        /** MissingIn */
+        MissingIn: {
+            /** Hashes */
+            hashes: string[];
+        };
+        /** MissingOut */
+        MissingOut: {
+            /** Missing */
+            missing: string[];
+        };
+        /** ProjectCreateIn */
+        ProjectCreateIn: {
+            /**
+             * App Id
+             * @default branch
+             */
+            app_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "story" | "universe";
+            /** Project Key */
+            project_key: string;
+            /**
+             * Story Count
+             * @default 1
+             */
+            story_count: number;
+            /** Title */
+            title: string;
+        };
+        /** ProjectListOut */
+        ProjectListOut: {
+            /** Items */
+            items: components["schemas"]["ProjectOut"][];
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /** App Version */
+            app_version: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Format Version */
+            format_version: number | null;
+            /** Head Revision */
+            head_revision: number;
+            /** Head Root */
+            head_root: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Last Save Id */
+            last_save_id: string | null;
+            /** Project Key */
+            project_key: string;
+            /** Schema Version */
+            schema_version: number | null;
+            /** Story Count */
+            story_count: number;
+            /** Title */
+            title: string;
+            /** Total Bytes */
+            total_bytes: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProvenanceSignIn */
+        ProvenanceSignIn: {
+            /** App Version */
+            app_version: string;
+            /** Archive Hash */
+            archive_hash: string;
+            /** Entry Count */
+            entry_count: number;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "story" | "universe";
+            /** Project Id */
+            project_id: string;
+            /** Save Id */
+            save_id: string;
+            /** Schema Version */
+            schema_version: number;
+        };
+        /**
+         * ProvenanceSignOut
+         * @description Write these bytes (base64) as cbg-provenance/manifest.json and signature.json.
+         */
+        ProvenanceSignOut: {
+            /** Creator Stamp Id */
+            creator_stamp_id: string;
+            /** Key Certificate */
+            key_certificate: string;
+            /** Manifest */
+            manifest: string;
+            /** Signature */
+            signature: string;
+            /**
+             * Signed At
+             * Format: date-time
+             */
+            signed_at: string;
+            /** Stamp Key */
+            stamp_key: number;
+        };
+        /** PublicStampOut */
+        PublicStampOut: {
+            /** Creator Stamp Id */
+            creator_stamp_id: string;
+            /** Keys */
+            keys: components["schemas"]["StampKeyOut"][];
+            /** Pen Name */
+            pen_name: string;
+        };
+        /** QuotaOut */
+        QuotaOut: {
+            /** Bytes Used */
+            bytes_used: number;
+            /** Max Blob Bytes */
+            max_blob_bytes: number;
+            /** Max Project Bytes */
+            max_project_bytes: number;
+            /** Max User Bytes */
+            max_user_bytes: number;
+            /** Stories Used */
+            stories_used: number;
+            /** Story Cloud Quota */
+            story_cloud_quota: number;
+        };
         /** RefreshIn */
         RefreshIn: {
             /** App Id */
@@ -776,12 +1352,96 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** RegistryOut */
+        RegistryOut: {
+            /** Creator Stamp Id */
+            creator_stamp_id?: string | null;
+            /** Issued */
+            issued: boolean;
+            /** Key Status */
+            key_status?: string | null;
+            /** Signed After Compromise */
+            signed_after_compromise?: boolean | null;
+            /** Signed At */
+            signed_at?: string | null;
+            /** Stamp Key */
+            stamp_key?: number | null;
+        };
         /** ResetIn */
         ResetIn: {
             /** Password */
             password: string;
             /** Token */
             token: string;
+        };
+        /** RevisionListOut */
+        RevisionListOut: {
+            /** Items */
+            items: components["schemas"]["RevisionOut"][];
+        };
+        /** RevisionOut */
+        RevisionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entry Count */
+            entry_count: number;
+            /** Parent Revision */
+            parent_revision: number;
+            /** Revision */
+            revision: number;
+            /** Root Hash */
+            root_hash: string;
+            /** Save Id */
+            save_id: string | null;
+            /** Story Count */
+            story_count: number;
+            /** Total Bytes */
+            total_bytes: number;
+            /** Via */
+            via: string;
+        };
+        /** RevisionTreeOut */
+        RevisionTreeOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entries */
+            entries: components["schemas"]["TreeEntryOut"][];
+            /** Entry Count */
+            entry_count: number;
+            /** Parent Revision */
+            parent_revision: number;
+            /** Records */
+            records: components["schemas"]["TreeRecordOut"][];
+            /** Revision */
+            revision: number;
+            /** Root Hash */
+            root_hash: string;
+            /** Save Id */
+            save_id: string | null;
+            /** Story Count */
+            story_count: number;
+            /** Total Bytes */
+            total_bytes: number;
+            /** Via */
+            via: string;
+        };
+        /** RotateIn */
+        RotateIn: {
+            /** Password */
+            password: string;
+        };
+        /** RotateOut */
+        RotateOut: {
+            /** Active Key */
+            active_key: number;
+            /** Retired Key */
+            retired_key: number;
         };
         /** StaffLoginIn */
         StaffLoginIn: {
@@ -808,6 +1468,37 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** StampCompromiseIn */
+        StampCompromiseIn: {
+            /** Compromised At */
+            compromised_at?: string | null;
+            /** Expected Version */
+            expected_version: number;
+            /** Key Number */
+            key_number: number;
+            /** Reason */
+            reason: string;
+        };
+        /** StampKeyOut */
+        StampKeyOut: {
+            /** Certificate */
+            certificate: string | null;
+            /** Compromised At */
+            compromised_at: string | null;
+            /** Key Number */
+            key_number: number;
+            /** Public Key */
+            public_key: string;
+            /** Retired At */
+            retired_at: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+        };
         /** StampOut */
         StampOut: {
             /** Creator Stamp Id */
@@ -816,6 +1507,13 @@ export interface components {
             pen_name: string;
             /** Public Key */
             public_key: string;
+        };
+        /** StampRotateIn */
+        StampRotateIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Reason */
+            reason: string;
         };
         /** StatusActionIn */
         StatusActionIn: {
@@ -833,6 +1531,24 @@ export interface components {
         TokenIn: {
             /** Token */
             token: string;
+        };
+        /** TreeEntryOut */
+        TreeEntryOut: {
+            /** Kind */
+            kind: string;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
+        };
+        /** TreeRecordOut */
+        TreeRecordOut: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Key */
+            key: string;
         };
         /** UserOut */
         UserOut: {
@@ -878,6 +1594,24 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VaultSummaryOut
+         * @description Counts and sizes only: never titles, paths or content (D-P15).
+         */
+        VaultSummaryOut: {
+            /** Bytes Used */
+            bytes_used: number;
+            /** Last Sync At */
+            last_sync_at: string | null;
+            /** Projects */
+            projects: number;
+            /** Revisions */
+            revisions: number;
+            /** Stories Used */
+            stories_used: number;
+            /** Story Cloud Quota */
+            story_cloud_quota: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -903,6 +1637,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LicenseKeysOut"];
+                };
+            };
+        };
+    };
+    authority_keys__well_known_cbg_stamp_authority_keys_json_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorityKeysOut"];
                 };
             };
         };
@@ -1187,6 +1941,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EntitlementsPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compromise_stamp_key_admin_v1_users__user_id__stamp_compromise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StampCompromiseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_stamp_admin_v1_users__user_id__stamp_rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StampRotateIn"];
             };
         };
         responses: {
@@ -1612,6 +2436,549 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_stamp_api_v1_me_stamp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStampOut"];
+                };
+            };
+        };
+    };
+    rotate_my_key_api_v1_me_stamp_rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RotateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_api_v1_provenance_sign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvenanceSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvenanceSignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registry_api_v1_provenance__manifest_sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                manifest_sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_stamp_api_v1_stamps__creator_stamp_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                creator_stamp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStampOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    missing_blobs_api_v1_sync_blobs_missing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_blob_api_v1_sync_blobs__sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_blob_api_v1_sync_blobs__sha256__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlobPutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_projects_api_v1_sync_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectListOut"];
+                };
+            };
+        };
+    };
+    create_project_api_v1_sync_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_api_v1_sync_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_project_api_v1_sync_projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The head revision you last synced */
+                "If-Match": number;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changes_api_v1_sync_projects__project_id__changes_get: {
+        parameters: {
+            query: {
+                since: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revisions_api_v1_sync_projects__project_id__revisions_get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_api_v1_sync_projects__project_id__revisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revision_tree_api_v1_sync_projects__project_id__revisions__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionTreeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_revision_api_v1_sync_projects__project_id__revisions__number__sign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvenanceSignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quota_api_v1_sync_quota_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotaOut"];
                 };
             };
         };

@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { api, ApiError, getMeOrNull, type Me } from "../api";
 import { Alert, formatDate, Shell } from "../ui";
+import { SigningAndCloud } from "./SigningAndCloud";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "Active",
@@ -104,6 +105,8 @@ export function Account() {
         </dd>
       </dl>
       {notice ? <Alert kind="info">{notice}</Alert> : null}
+
+      <SigningAndCloud entitled={ent.entitled} />
 
       <section>
         <h2>Devices</h2>
