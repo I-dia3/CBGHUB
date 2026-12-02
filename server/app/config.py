@@ -63,6 +63,15 @@ class LlmModel:
     json_schema: bool
 
 
+@dataclass(frozen=True, slots=True)
+class Plan:
+    key: str
+    price_id: str
+    story_cloud_quota: int
+    device_seat_limit: int
+    label: str
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -230,6 +239,28 @@ class Settings(BaseSettings):
     cbg_image_refill_seconds: float = 60.0
     cbg_image_daily_soft_ceiling: int = 60
 
+    # --- Phase 05: Creators' Hub & billing -------------------------------------
+    cbg_hub_public_url: str = "http://cbg.localhost:8080/hub"
+    cbg_api_public_url: str = "http://api.cbg.localhost:8080"
+    cbg_unlinks_per_30_days: int = 2
+    # Billing is off until Stripe is configured (prod guard below).
+    cbg_billing_enabled: bool = False
+    cbg_billing_provider: Literal["stripe", "fake"] = "stripe"
+    cbg_stripe_api_base: str = "https://api.stripe.com/v1"
+    cbg_stripe_api_version: str = ""  # pin the version your account/webhook endpoint uses
+    cbg_stripe_secret_key: str = ""  # restricted live key in prod (rk_live_… or sk_live_…)
+    cbg_stripe_webhook_secret: str = ""
+    cbg_stripe_webhook_secret_previous: str = ""  # accepted during webhook secret rotation
+    cbg_stripe_webhook_tolerance_seconds: int = 300
+    cbg_stripe_automatic_tax: bool = False  # D5-9: Stripe Tax on Checkout
+    # key|stripe price id|story_cloud_quota|device_seat_limit|label, comma-separated (D5-2)
+    cbg_billing_plans: str = (
+        "writer_monthly|price_writer_monthly|3|2|Writer · monthly,"
+        "writer_annual|price_writer_annual|3|2|Writer · annual,"
+        "series_monthly|price_series_monthly|10|3|Series · monthly,"
+        "series_annual|price_series_annual|10|3|Series · annual"
+    )
+
     # Worker
     cbg_worker_poll_seconds: float = 2.0
     cbg_index_max_attempts: int = 5
@@ -270,6 +301,22 @@ class Settings(BaseSettings):
                 raise ValueError("cbg_llm_models: context and max_output must be integers") from None
         if not {"cbg-standard", "cbg-fast", "cbg-review"} <= out.keys():
             raise ValueError("cbg_llm_models must map cbg-standard, cbg-fast and cbg-review")
+        return out
+
+    @cached_property
+    def billing_plans(self) -> dict[str, Plan]:
+        out: dict[str, Plan] = {}
+        for item in filter(None, (x.strip() for x in self.cbg_billing_plans.split(","))):
+            parts = item.split("|")
+            if len(parts) != 5:
+                raise ValueError("cbg_billing_plans entries must be key|price|quota|seats|label")
+            key, price, quota, seats, label = (p.strip() for p in parts)
+            try:
+                out[key] = Plan(key, price, int(quota), int(seats), label)
+            except ValueError:
+                raise ValueError("cbg_billing_plans: quota and seats must be integers") from None
+        if not out:
+            raise ValueError("cbg_billing_plans must define at least one plan")
         return out
 
     @cached_property
@@ -412,6 +459,22 @@ class Settings(BaseSettings):
                     self.image_models  # noqa: B018 - parse check
                 except ValueError as exc:
                     problems.append(str(exc))
+        if self.cbg_billing_enabled:
+            key = self.cbg_stripe_secret_key
+            if self.cbg_billing_provider != "stripe":
+                problems.append("cbg_billing_provider=fake is for tests only")
+            if not key.startswith(("sk_live_", "rk_live_")):
+                problems.append("cbg_stripe_secret_key must be a live key (sk_live_/rk_live_) in prod")
+            if not self.cbg_stripe_webhook_secret.startswith("whsec_"):
+                problems.append("cbg_stripe_webhook_secret must be set (whsec_…)")
+            if not self.cbg_hub_public_url.startswith("https://"):
+                problems.append("cbg_hub_public_url must be https")
+            try:
+                plans = self.billing_plans
+                if any(not p.price_id.startswith("price_") or p.price_id == f"price_{p.key}" for p in plans.values()):
+                    problems.append("cbg_billing_plans must use your real Stripe price ids")
+            except ValueError as exc:
+                problems.append(str(exc))
         if problems:
             raise ValueError("refusing to start in prod: " + "; ".join(problems))
         return self

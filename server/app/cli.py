@@ -8,6 +8,10 @@
     python -m app.cli verify-audit-chain
     python -m app.cli gc-vault [--dry-run]        # revision retention + unreferenced blob sweep (D-P8)
     python -m app.cli rewrap-keys                 # re-wrap envelopes under CBG_KEK/CBG_KEK_ID
+    python -m app.cli check-config                # settings + reachability of every dependency (no secrets printed)
+    python -m app.cli smoke --site https://createbegreat.com --api https://api.createbegreat.com
+        [--email smoke@… --password-stdin [--tts-benchmark] [--image]]
+    python -m app.cli billing-reconcile           # nightly: compare billing customers with Stripe
 
 Every mutation is audited with ``actor_email = 'cli:<os user>'``.
 """
@@ -153,6 +157,57 @@ def cmd_rewrap(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_config(_: argparse.Namespace) -> int:
+    from app.ops import checks
+
+    async def go(ctx, session):  # noqa: ANN001, ANN202
+        return await checks.run(ctx)
+
+    results = asyncio.run(_with_ctx(go))
+    print(checks.render(results))
+    return 1 if any(c.result == checks.FAIL for c in results) else 0
+
+
+def cmd_smoke(args: argparse.Namespace) -> int:
+    from app.ops import smoke
+
+    password = sys.stdin.readline().rstrip("\n") if args.password_stdin else None
+    report = asyncio.run(smoke.run(args.site, args.api, email=args.email, password=password,
+                                   tts=args.tts_benchmark, image=args.image))
+    print(report.render())
+    return 0 if report.ok else 1
+
+
+def cmd_vault_check(_: argparse.Namespace) -> int:
+    """Decrypt one stored vault blob with the configured keys and verify its hash (restore drill)."""
+    import hashlib
+
+    from sqlalchemy import func, select
+
+    from app.db.models import Blob
+    from app.services import vault
+
+    async def go(ctx, session):  # noqa: ANN001, ANN202
+        row = await session.scalar(select(Blob).order_by(func.random()).limit(1))
+        if row is None:
+            return "no blobs to check"
+        data = await vault.get_blob(ctx, session, row.user_id, row.content_hash)
+        if hashlib.sha256(data).digest() != row.content_hash:
+            raise SystemExit("vault-check: content hash mismatch")
+        return f"vault-check: OK ({len(data)} bytes decrypted and verified)"
+
+    print(asyncio.run(_with_ctx(go)))
+    return 0
+
+
+def cmd_billing_reconcile(_: argparse.Namespace) -> int:
+    from app.services import billing
+
+    counts = asyncio.run(_with_ctx(lambda ctx, s: billing.reconcile(ctx)))
+    print(f"billing reconcile: {counts['customers']} customers, {counts['updated']} updated, {counts['errors']} errors")
+    return 1 if counts["errors"] else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -191,6 +246,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(fn=cmd_gc)
 
     sub.add_parser("rewrap-keys", help="re-wrap key envelopes under the current KEK").set_defaults(fn=cmd_rewrap)
+
+    sub.add_parser("check-config", help="validate settings and reach every dependency").set_defaults(fn=cmd_check_config)
+    sp = sub.add_parser("smoke", help="deployment smoke test against the live hosts")
+    sp.add_argument("--site", required=True, help="e.g. https://createbegreat.com")
+    sp.add_argument("--api", required=True, help="e.g. https://api.createbegreat.com")
+    sp.add_argument("--email", help="dedicated smoke-test account")
+    sp.add_argument("--password-stdin", action="store_true")
+    sp.add_argument("--tts-benchmark", action="store_true", help="Phase 04: 2 concurrent readers (first audio, real time)")
+    sp.add_argument("--image", action="store_true", help="Phase 04: one live image from the ZDR provider")
+    sp.set_defaults(fn=cmd_smoke)
+    sub.add_parser("billing-reconcile", help="compare billing customers with Stripe").set_defaults(fn=cmd_billing_reconcile)
+    sub.add_parser("vault-check", help="decrypt one vault blob and verify it (restore drill)").set_defaults(
+        fn=cmd_vault_check)
     return p
 
 

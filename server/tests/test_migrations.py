@@ -13,7 +13,7 @@ def test_downgrade_then_upgrade_and_no_drift(alembic):
     assert up.returncode == 0, up.stderr
     check = alembic("check")
     assert check.returncode == 0, check.stdout + check.stderr
-    assert alembic("current").stdout.strip().startswith("0004")
+    assert alembic("current").stdout.strip().startswith("0005")
 
 
 async def test_extensions_and_seed(owner_engine: AsyncEngine):
@@ -36,7 +36,7 @@ async def test_owner_role_is_not_superuser(owner_engine: AsyncEngine):
     [
         ("admin_audit_logs", {"INSERT", "SELECT"}),
         ("creator_stamps", {"INSERT", "SELECT"}),
-        ("app_registry", {"SELECT"}),
+        ("app_registry", {"SELECT", "UPDATE"}),  # Phase 05: audited Hub catalogue edits
         ("staff_users", {"INSERT", "SELECT", "UPDATE"}),
         ("users", {"DELETE", "INSERT", "SELECT", "UPDATE"}),
     ],

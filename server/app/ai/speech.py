@@ -81,7 +81,14 @@ class FakeTts:
             raise UpstreamUnavailable("fake tts down")
         self.calls.append({"voice": voice, "chars": len(text), "fmt": fmt, "speed": speed})
         digest = hashlib.sha256(f"{voice}|{speed}|{fmt}|{text}".encode()).digest()
-        head = {"mp3": b"ID3\x04\x00", "wav": b"RIFF", "opus": b"OggS", "flac": b"fLaC"}[fmt]
+        if fmt == "wav":  # a valid 24 kHz mono 16-bit WAV, ~60 ms of "audio" per character
+            pcm = (digest * (len(text) * 90 // 32 + 1))[: len(text) * 2880]
+            fmt_chunk = b"fmt " + (16).to_bytes(4, "little") + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") \
+                + (24000).to_bytes(4, "little") + (48000).to_bytes(4, "little") + (2).to_bytes(2, "little") \
+                + (16).to_bytes(2, "little")
+            body = b"WAVE" + fmt_chunk + b"data" + len(pcm).to_bytes(4, "little") + pcm
+            return b"RIFF" + len(body).to_bytes(4, "little") + body
+        head = {"mp3": b"ID3\x04\x00", "opus": b"OggS", "flac": b"fLaC"}[fmt]
         return head + digest * max(1, len(text) // 8)
 
 

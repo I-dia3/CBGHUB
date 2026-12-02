@@ -52,6 +52,7 @@ async def test_test_hooks_absent_outside_test(ctx, env):
             "cbg_allowed_origins": "https://cbg.localhost",
             "cbg_admin_origin": "https://admin.cbg.localhost",
             "cbg_ai_enabled": False,  # cassette/fake AI is refused in prod
+            "cbg_billing_enabled": False,  # fake Stripe is refused in prod
         }
     app = create_app(make_settings(**overrides), ctx=ctx)
     async with make_client(app, API, None) as c:

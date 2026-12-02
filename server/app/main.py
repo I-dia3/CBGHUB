@@ -21,6 +21,7 @@ from app.ai.speech import make_tts
 from app.ai.upstream import make_llm
 from app.api.admin.routes import router as admin_router
 from app.api.v1.ai_routes import router as ai_router
+from app.api.v1.hub_routes import router as hub_router
 from app.api.v1.routes import router as customer_router
 from app.api.v1.studio_routes import router as studio_router
 from app.api.v1.sync_routes import router as sync_router
@@ -33,6 +34,7 @@ from app.logging import configure_logging, request_id_var
 from app.security.keywrap import LocalKeyWrapper
 from app.security.passwords import PasswordService
 from app.services.mailer import Mailer, make_mailer
+from app.services.stripe_client import make_stripe
 from app.services.vault import make_blob_store
 
 log = logging.getLogger("cbg.api")
@@ -66,7 +68,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 return JSONResponse({"code": "not_found", "message": "Not found."}, status_code=404)
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
-        if path.startswith(("/admin/", "/api/v1/auth", "/api/v1/me", "/api/v1/device", "/api/v1/sync", "/api/v1/provenance/sign", "/api/v1/ai", "/api/v1/audio", "/api/v1/images")):
+        if path.startswith(("/admin/", "/api/v1/auth", "/api/v1/me", "/api/v1/device", "/api/v1/sync", "/api/v1/provenance/sign", "/api/v1/ai", "/api/v1/audio", "/api/v1/images", "/api/v1/billing")):
             response.headers["Cache-Control"] = "no-store"
         if path.startswith("/admin/"):
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -75,7 +77,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
 def build_context(
     settings: Settings, clock: Clock | None = None, mailer: Mailer | None = None, blob_store: Any = None,
-    llm: Any = None, embedder: Any = None, tts: Any = None, images: Any = None,
+    llm: Any = None, embedder: Any = None, tts: Any = None, images: Any = None, billing: Any = None,
 ) -> AppContext:
     if clock is None:
         clock = (
@@ -102,6 +104,7 @@ def build_context(
         embedder=embedder or make_embedder(settings),
         tts=tts or make_tts(settings),
         images=images or make_images(settings),
+        billing=billing or make_stripe(settings),
     )
 
 
@@ -130,6 +133,7 @@ def create_app(settings: Settings | None = None, *, ctx: AppContext | None = Non
     app.include_router(sync_router)
     app.include_router(ai_router)
     app.include_router(studio_router)
+    app.include_router(hub_router)
     app.include_router(admin_router)
     if settings.test_hooks_enabled:
         from app.api.test_hooks import router as test_router

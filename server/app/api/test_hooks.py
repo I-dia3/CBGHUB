@@ -16,6 +16,8 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from fastapi.responses import HTMLResponse, RedirectResponse
+
 from app.api.deps import get_ctx
 from app.clock import FrozenClock
 from app.context import AppContext
@@ -40,6 +42,7 @@ SEED_STAFF = [
 SEED_STAFF_PASSWORD = "staff-password-123"
 
 TABLES = (
+    "billing_events, subscriptions, billing_customers, device_unlinks, "
     "audio_cache, ai_results, ai_jobs, rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
     "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
     "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
@@ -104,6 +107,8 @@ async def reset(ctx: AppContext = Depends(get_ctx)) -> dict[str, str]:
             await conn.execute(text("ALTER TABLE admin_audit_logs ENABLE TRIGGER USER"))
             await conn.execute(text("ALTER TABLE provenance_signatures ENABLE TRIGGER USER"))
             await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14, ai_enabled = true"))
+            await conn.execute(text("DELETE FROM app_registry WHERE app_id LIKE 'test-%'"))
+            await conn.execute(text("UPDATE app_registry SET availability = 'live', sort_order = 1 WHERE app_id = 'branch'"))
     finally:
         await engine.dispose()
     if isinstance(ctx.mailer, OutboxMailer):
@@ -200,3 +205,79 @@ async def run_index(ctx: AppContext = Depends(get_ctx)) -> dict[str, int]:
 async def run_audits(ctx: AppContext = Depends(get_ctx)) -> dict[str, int]:
     """E2E: run due background reviews inline."""
     return {"ran": await audits.run_pending(ctx, "e2e")}
+
+
+# ------------------------------------------------------------------ Phase 05 --
+# Fake Stripe (CBG_BILLING_PROVIDER=fake): Checkout and Portal pages that post
+# SIGNED webhooks through the real handler, so the E2E stack exercises the same path.
+
+
+def _fake(ctx: AppContext):  # noqa: ANN202
+    from app.services.stripe_client import FakeStripe
+
+    if not isinstance(ctx.billing, FakeStripe):
+        raise ApiError(404, "not_found", "Not found.")
+    return ctx.billing
+
+
+async def _deliver(ctx: AppContext, etype: str, obj: dict) -> str:
+    import json as _json
+
+    from app.services import billing as _billing
+    from app.services.stripe_client import sign, verify
+
+    ts = int(ctx.clock.now().timestamp())
+    raw = _json.dumps({"id": f"evt_fake_{uuid.uuid4().hex}", "type": etype, "created": ts,
+                       "data": {"object": obj}}).encode()
+    secret = ctx.settings.cbg_stripe_webhook_secret
+    event = verify(raw, sign(raw, secret, ts), [secret], ts, 300)
+    async with ctx.sessionmaker() as session:
+        return await _billing.handle_event(ctx, session, event)
+
+
+def _page(title: str, action: str, button: str) -> HTMLResponse:
+    return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8"><title>{title}</title></head>
+<body><h1>{title}</h1><p>Test mode: no card is charged.</p>
+<form method="post" action="{action}"><button type="submit">{button}</button></form></body></html>""")
+
+
+@router.get("/billing/checkout/{sid}", response_class=HTMLResponse)
+async def fake_checkout_page(sid: str, ctx: AppContext = Depends(get_ctx)) -> HTMLResponse:
+    fake = _fake(ctx)
+    if sid not in fake.sessions:
+        raise ApiError(404, "not_found", "Unknown session.")
+    return _page("Fake Stripe Checkout", f"/__test__/billing/checkout/{sid}/complete", "Pay (test)")
+
+
+@router.post("/billing/checkout/{sid}/complete")
+async def fake_checkout_complete(sid: str, ctx: AppContext = Depends(get_ctx)) -> RedirectResponse:
+    fake = _fake(ctx)
+    sess = fake.sessions.pop(sid)
+    sub_id = f"sub_fake_{uuid.uuid4().hex[:12]}"
+    period_end = int((ctx.clock.now() + timedelta(days=30)).timestamp())
+    sub = {"id": sub_id, "object": "subscription", "customer": sess["customer"], "status": "active",
+           "cancel_at_period_end": False, "current_period_end": period_end,
+           "metadata": {"cbg_user_id": sess["user_id"]}, "items": {"data": [{"price": {"id": sess["price"]}}]}}
+    fake.subscriptions[sub_id] = sub
+    await _deliver(ctx, "checkout.session.completed", {"id": sid, "object": "checkout.session",
+                                                       "customer": sess["customer"], "subscription": sub_id,
+                                                       "client_reference_id": sess["user_id"],
+                                                       "metadata": {"cbg_user_id": sess["user_id"]}})
+    await _deliver(ctx, "customer.subscription.created", sub)
+    return RedirectResponse(sess["success_url"], status_code=303)
+
+
+@router.get("/billing/portal/{customer}", response_class=HTMLResponse)
+async def fake_portal_page(customer: str, ctx: AppContext = Depends(get_ctx)) -> HTMLResponse:
+    _fake(ctx)
+    return _page("Fake Stripe Customer Portal", f"/__test__/billing/portal/{customer}/cancel", "Cancel plan (test)")
+
+
+@router.post("/billing/portal/{customer}/cancel")
+async def fake_portal_cancel(customer: str, ctx: AppContext = Depends(get_ctx)) -> RedirectResponse:
+    fake = _fake(ctx)
+    for sub in fake.subscriptions.values():
+        if sub["customer"] == customer and sub["status"] == "active":
+            sub["cancel_at_period_end"] = True
+            await _deliver(ctx, "customer.subscription.updated", sub)
+    return RedirectResponse(f"{ctx.settings.cbg_hub_public_url.rstrip('/')}/billing", status_code=303)

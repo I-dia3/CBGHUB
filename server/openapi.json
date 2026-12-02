@@ -141,6 +141,122 @@
         "title": "AdminAiOut",
         "type": "object"
       },
+      "AdminBillingEventOut": {
+        "description": "Ids, types and statuses only (no Stripe payloads).",
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "stripe_event_id": {
+            "title": "Stripe Event Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stripe_event_id",
+          "type",
+          "status",
+          "created",
+          "processed_at"
+        ],
+        "title": "AdminBillingEventOut",
+        "type": "object"
+      },
+      "AdminBillingOut": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "device_seat_limit_override": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Seat Limit Override"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBillingEventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "managed_by": {
+            "title": "Managed By",
+            "type": "string"
+          },
+          "story_cloud_quota_override": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Cloud Quota Override"
+          },
+          "stripe_customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Customer Id"
+          },
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminSubscriptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "managed_by",
+          "stripe_customer_id",
+          "subscription",
+          "story_cloud_quota_override",
+          "device_seat_limit_override",
+          "events",
+          "can_manage"
+        ],
+        "title": "AdminBillingOut",
+        "type": "object"
+      },
       "AdminStampKeyOut": {
         "properties": {
           "compromised_at": {
@@ -220,6 +336,54 @@
         "title": "AdminStampOut",
         "type": "object"
       },
+      "AdminSubscriptionOut": {
+        "properties": {
+          "cancel_at_period_end": {
+            "title": "Cancel At Period End",
+            "type": "boolean"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "plan_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Key"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "plan_key",
+          "status",
+          "current_period_end",
+          "cancel_at_period_end"
+        ],
+        "title": "AdminSubscriptionOut",
+        "type": "object"
+      },
       "AdminUserDetail": {
         "properties": {
           "active_seats": {
@@ -245,6 +409,16 @@
             },
             "title": "Allowed Status Actions",
             "type": "array"
+          },
+          "billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminBillingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "can_manage_devices": {
             "title": "Can Manage Devices",
@@ -604,6 +778,203 @@
           }
         },
         "title": "AnchorIn",
+        "type": "object"
+      },
+      "AppOut": {
+        "properties": {
+          "app_id": {
+            "title": "App Id",
+            "type": "string"
+          },
+          "availability": {
+            "enum": [
+              "live",
+              "coming_soon"
+            ],
+            "title": "Availability",
+            "type": "string"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "launch_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "name",
+          "tagline",
+          "icon",
+          "availability",
+          "launch_url",
+          "available"
+        ],
+        "title": "AppOut",
+        "type": "object"
+      },
+      "AppRegistryOut": {
+        "properties": {
+          "app_id": {
+            "title": "App Id",
+            "type": "string"
+          },
+          "availability": {
+            "title": "Availability",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "launch_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Url"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "display_name",
+          "status",
+          "tagline",
+          "availability",
+          "sort_order",
+          "launch_url"
+        ],
+        "title": "AppRegistryOut",
+        "type": "object"
+      },
+      "AppRegistryPatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "availability": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live",
+                  "coming_soon",
+                  "hidden"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability"
+          },
+          "launch_url": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Url"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AppRegistryPatchIn",
+        "type": "object"
+      },
+      "AppsOut": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "apps"
+        ],
+        "title": "AppsOut",
         "type": "object"
       },
       "AssistIn": {
@@ -1305,6 +1676,28 @@
         "title": "AuthorizeOut",
         "type": "object"
       },
+      "BillingActionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expected_version"
+        ],
+        "title": "BillingActionIn",
+        "type": "object"
+      },
       "BlobPutOut": {
         "properties": {
           "sha256": {
@@ -1509,6 +1902,22 @@
           "changes"
         ],
         "title": "ChangesOut",
+        "type": "object"
+      },
+      "CheckoutIn": {
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "title": "CheckoutIn",
         "type": "object"
       },
       "CommitIn": {
@@ -2594,6 +3003,50 @@
           "id"
         ],
         "title": "ModelOut",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "device_seat_limit": {
+            "title": "Device Seat Limit",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "story_cloud_quota": {
+            "title": "Story Cloud Quota",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "story_cloud_quota",
+          "device_seat_limit"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PlansOut": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plans"
+        ],
+        "title": "PlansOut",
         "type": "object"
       },
       "ProjectCreateIn": {
@@ -4005,6 +4458,105 @@
         "title": "StatusActionIn",
         "type": "object"
       },
+      "SubscriptionOut": {
+        "properties": {
+          "cancel_at_period_end": {
+            "title": "Cancel At Period End",
+            "type": "boolean"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "has_billing_account": {
+            "title": "Has Billing Account",
+            "type": "boolean"
+          },
+          "managed_by": {
+            "enum": [
+              "billing",
+              "staff"
+            ],
+            "title": "Managed By",
+            "type": "string"
+          },
+          "plan_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Key"
+          },
+          "plan_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Label"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "stripe_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Status"
+          },
+          "subscription_status": {
+            "title": "Subscription Status",
+            "type": "string"
+          },
+          "unlinks_left": {
+            "title": "Unlinks Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "managed_by",
+          "subscription_status",
+          "plan_key",
+          "plan_label",
+          "stripe_status",
+          "current_period_end",
+          "cancel_at_period_end",
+          "has_billing_account",
+          "plans",
+          "unlinks_left"
+        ],
+        "title": "SubscriptionOut",
+        "type": "object"
+      },
       "TokenIn": {
         "additionalProperties": false,
         "properties": {
@@ -4066,6 +4618,75 @@
           "fingerprint"
         ],
         "title": "TreeRecordOut",
+        "type": "object"
+      },
+      "UnlinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "UnlinkIn",
+        "type": "object"
+      },
+      "UnlinkOut": {
+        "properties": {
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unlinks_left": {
+            "title": "Unlinks Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "device_id",
+          "status",
+          "unlinks_left"
+        ],
+        "title": "UnlinkOut",
+        "type": "object"
+      },
+      "UnmatchedEventsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBillingEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "UnmatchedEventsOut",
+        "type": "object"
+      },
+      "UrlOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "UrlOut",
         "type": "object"
       },
       "UserOut": {
@@ -4279,6 +4900,24 @@
         ],
         "title": "VoicesOut",
         "type": "object"
+      },
+      "WebhookOut": {
+        "properties": {
+          "received": {
+            "title": "Received",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "received",
+          "status"
+        ],
+        "title": "WebhookOut",
+        "type": "object"
       }
     }
   },
@@ -4329,6 +4968,59 @@
         "tags": [
           "sync",
           "meta"
+        ]
+      }
+    },
+    "/admin/v1/apps/{app_id}": {
+      "patch": {
+        "description": "Edit the Hub catalogue entry (tagline, availability, order, launch URL), audited.",
+        "operationId": "patch_app_admin_v1_apps__app_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRegistryPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppRegistryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch App",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -4610,6 +5302,28 @@
         ]
       }
     },
+    "/admin/v1/billing/unmatched": {
+      "get": {
+        "description": "Stripe events that matched no account (reconciliation).",
+        "operationId": "billing_unmatched_admin_v1_billing_unmatched_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnmatchedEventsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Billing Unmatched",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/v1/users": {
       "get": {
         "operationId": "list_users_admin_v1_users_get",
@@ -4761,6 +5475,114 @@
           }
         },
         "summary": "Get User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/v1/users/{user_id}/billing/clear-overrides": {
+      "post": {
+        "description": "Drop staff quota/seat overrides so the plan's limits apply again (audited).",
+        "operationId": "billing_clear_overrides_admin_v1_users__user_id__billing_clear_overrides_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Billing Clear Overrides",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/v1/users/{user_id}/billing/resync": {
+      "post": {
+        "description": "Make a comped account billing-managed again and apply its Stripe subscription (audited).",
+        "operationId": "billing_resync_admin_v1_users__user_id__billing_resync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Billing Resync",
         "tags": [
           "admin"
         ]
@@ -5622,6 +6444,28 @@
         ]
       }
     },
+    "/api/v1/apps": {
+      "get": {
+        "description": "Public app catalogue for the Creators' Hub (live and coming-soon apps only).",
+        "operationId": "list_apps_api_v1_apps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Apps",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
     "/api/v1/audio/script": {
       "post": {
         "description": "A scene as narration and dialogue segments (UTF-16 offsets) with a voice each. Offsets and voice ids only.",
@@ -6007,6 +6851,135 @@
         ]
       }
     },
+    "/api/v1/billing/checkout": {
+      "post": {
+        "description": "A Stripe Checkout session for a plan; the browser goes to the returned URL.",
+        "operationId": "checkout_api_v1_billing_checkout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Checkout",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/v1/billing/plans": {
+      "get": {
+        "description": "Plans and their limits (prices live in Stripe).",
+        "operationId": "list_plans_api_v1_billing_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Plans",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/v1/billing/portal": {
+      "post": {
+        "description": "A Stripe Customer Portal session (change plan, payment method, cancel, invoices).",
+        "operationId": "portal_api_v1_billing_portal_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Portal",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "operationId": "subscription_api_v1_billing_subscription_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Subscription",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/v1/billing/webhooks/stripe": {
+      "post": {
+        "description": "Signed Stripe events (v1 signature over the raw body), processed once and order-safe.",
+        "operationId": "stripe_webhook_api_v1_billing_webhooks_stripe_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stripe Webhook",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/v1/device/activate": {
       "post": {
         "description": "Desktop step (no cookies): PKCE code exchange -> lease + device token.",
@@ -6274,6 +7247,60 @@
           }
         },
         "summary": "Patch Me",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/me/devices/{device_id}/unlink": {
+      "post": {
+        "description": "Remove a lost or old device (password, at most 2 per 30 days, audited).",
+        "operationId": "unlink_api_v1_me_devices__device_id__unlink_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink",
         "tags": [
           "account"
         ]

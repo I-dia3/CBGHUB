@@ -299,6 +299,61 @@ class AdminAiOut(BaseModel):
     speech_cache_bytes: int = 0
 
 
+class AdminBillingEventOut(BaseModel):
+    """Ids, types and statuses only (no Stripe payloads)."""
+
+    stripe_event_id: str
+    type: str
+    status: str
+    created: datetime
+    processed_at: datetime | None
+
+
+class AdminSubscriptionOut(BaseModel):
+    id: str
+    plan_key: str | None
+    status: str
+    current_period_end: datetime | None
+    cancel_at_period_end: bool
+
+
+class AdminBillingOut(BaseModel):
+    managed_by: str
+    stripe_customer_id: str | None
+    subscription: AdminSubscriptionOut | None
+    story_cloud_quota_override: int | None
+    device_seat_limit_override: int | None
+    events: list[AdminBillingEventOut]
+    can_manage: bool
+
+
+class BillingActionIn(Req):
+    reason: Reason
+    expected_version: Annotated[int, Field(ge=1)]
+
+
+class UnmatchedEventsOut(BaseModel):
+    items: list[AdminBillingEventOut]
+
+
+class AppRegistryPatchIn(Req):
+    reason: Reason
+    tagline: Annotated[str, StringConstraints(max_length=200)] | None = None
+    availability: Literal["live", "coming_soon", "hidden"] | None = None
+    sort_order: Annotated[int, Field(ge=0, le=10_000)] | None = None
+    launch_url: Annotated[str, StringConstraints(max_length=300, pattern=r"^https?://")] | None = None
+
+
+class AppRegistryOut(BaseModel):
+    app_id: str
+    display_name: str
+    status: str
+    tagline: str
+    availability: str
+    sort_order: int
+    launch_url: str | None
+
+
 class AdminUserDetail(BaseModel):
     user: UserOut
     version: int
@@ -318,6 +373,8 @@ class AdminUserDetail(BaseModel):
     can_mark_compromised: bool = False
     # Phase 03 (additive)
     ai: AdminAiOut | None = None
+    # Phase 05 (additive)
+    billing: AdminBillingOut | None = None
 
 
 class AdminActionOut(BaseModel):

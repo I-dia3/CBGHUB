@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/apps/{app_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch App
+         * @description Edit the Hub catalogue entry (tagline, availability, order, launch URL), audited.
+         */
+        patch: operations["patch_app_admin_v1_apps__app_id__patch"];
+        trace?: never;
+    };
     "/admin/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -123,6 +143,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/billing/unmatched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Billing Unmatched
+         * @description Stripe events that matched no account (reconciliation).
+         */
+        get: operations["billing_unmatched_admin_v1_billing_unmatched_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/v1/users": {
         parameters: {
             query?: never;
@@ -151,6 +191,46 @@ export interface paths {
         get: operations["get_user_admin_v1_users__user_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/users/{user_id}/billing/clear-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Billing Clear Overrides
+         * @description Drop staff quota/seat overrides so the plan's limits apply again (audited).
+         */
+        post: operations["billing_clear_overrides_admin_v1_users__user_id__billing_clear_overrides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/users/{user_id}/billing/resync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Billing Resync
+         * @description Make a comped account billing-managed again and apply its Stripe subscription (audited).
+         */
+        post: operations["billing_resync_admin_v1_users__user_id__billing_resync_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -485,6 +565,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Apps
+         * @description Public app catalogue for the Creators' Hub (live and coming-soon apps only).
+         */
+        get: operations["list_apps_api_v1_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audio/script": {
         parameters: {
             query?: never;
@@ -701,6 +801,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description A Stripe Checkout session for a plan; the browser goes to the returned URL.
+         */
+        post: operations["checkout_api_v1_billing_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description Plans and their limits (prices live in Stripe).
+         */
+        get: operations["list_plans_api_v1_billing_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Portal
+         * @description A Stripe Customer Portal session (change plan, payment method, cancel, invoices).
+         */
+        post: operations["portal_api_v1_billing_portal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscription */
+        get: operations["subscription_api_v1_billing_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stripe Webhook
+         * @description Signed Stripe events (v1 signature over the raw body), processed once and order-safe.
+         */
+        post: operations["stripe_webhook_api_v1_billing_webhooks_stripe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/device/activate": {
         parameters: {
             query?: never;
@@ -814,6 +1011,26 @@ export interface paths {
         head?: never;
         /** Patch Me */
         patch: operations["patch_me_api_v1_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/me/devices/{device_id}/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlink
+         * @description Remove a lost or old device (password, at most 2 per 30 days, audited).
+         */
+        post: operations["unlink_api_v1_me_devices__device_id__unlink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/stamp": {
@@ -1165,6 +1382,41 @@ export interface components {
             /** Usage */
             usage: components["schemas"]["AiUsageDayOut"][];
         };
+        /**
+         * AdminBillingEventOut
+         * @description Ids, types and statuses only (no Stripe payloads).
+         */
+        AdminBillingEventOut: {
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Processed At */
+            processed_at: string | null;
+            /** Status */
+            status: string;
+            /** Stripe Event Id */
+            stripe_event_id: string;
+            /** Type */
+            type: string;
+        };
+        /** AdminBillingOut */
+        AdminBillingOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Device Seat Limit Override */
+            device_seat_limit_override: number | null;
+            /** Events */
+            events: components["schemas"]["AdminBillingEventOut"][];
+            /** Managed By */
+            managed_by: string;
+            /** Story Cloud Quota Override */
+            story_cloud_quota_override: number | null;
+            /** Stripe Customer Id */
+            stripe_customer_id: string | null;
+            subscription: components["schemas"]["AdminSubscriptionOut"] | null;
+        };
         /** AdminStampKeyOut */
         AdminStampKeyOut: {
             /** Compromised At */
@@ -1195,6 +1447,19 @@ export interface components {
             /** Pen Name */
             pen_name: string;
         };
+        /** AdminSubscriptionOut */
+        AdminSubscriptionOut: {
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Current Period End */
+            current_period_end: string | null;
+            /** Id */
+            id: string;
+            /** Plan Key */
+            plan_key: string | null;
+            /** Status */
+            status: string;
+        };
         /** AdminUserDetail */
         AdminUserDetail: {
             /** Active Seats */
@@ -1204,6 +1469,7 @@ export interface components {
             ai?: components["schemas"]["AdminAiOut"] | null;
             /** Allowed Status Actions */
             allowed_status_actions: string[];
+            billing?: components["schemas"]["AdminBillingOut"] | null;
             /** Can Manage Devices */
             can_manage_devices: boolean;
             /**
@@ -1334,6 +1600,61 @@ export interface components {
             scene_ids: string[];
             /** Stage */
             stage?: string | null;
+        };
+        /** AppOut */
+        AppOut: {
+            /** App Id */
+            app_id: string;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "live" | "coming_soon";
+            /** Available */
+            available: boolean;
+            /** Icon */
+            icon: string | null;
+            /** Launch Url */
+            launch_url: string | null;
+            /** Name */
+            name: string;
+            /** Tagline */
+            tagline: string;
+        };
+        /** AppRegistryOut */
+        AppRegistryOut: {
+            /** App Id */
+            app_id: string;
+            /** Availability */
+            availability: string;
+            /** Display Name */
+            display_name: string;
+            /** Launch Url */
+            launch_url: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+            /** Tagline */
+            tagline: string;
+        };
+        /** AppRegistryPatchIn */
+        AppRegistryPatchIn: {
+            /** Availability */
+            availability?: ("live" | "coming_soon" | "hidden") | null;
+            /** Launch Url */
+            launch_url?: string | null;
+            /** Reason */
+            reason: string;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Tagline */
+            tagline?: string | null;
+        };
+        /** AppsOut */
+        AppsOut: {
+            /** Apps */
+            apps: components["schemas"]["AppOut"][];
         };
         /** AssistIn */
         AssistIn: {
@@ -1559,6 +1880,13 @@ export interface components {
             /** Redirect To */
             redirect_to: string;
         };
+        /** BillingActionIn */
+        BillingActionIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Reason */
+            reason: string;
+        };
         /** BlobPutOut */
         BlobPutOut: {
             /** Sha256 */
@@ -1617,6 +1945,11 @@ export interface components {
             head_revision: number;
             /** Since */
             since: number;
+        };
+        /** CheckoutIn */
+        CheckoutIn: {
+            /** Plan */
+            plan: string;
         };
         /** CommitIn */
         CommitIn: {
@@ -1998,6 +2331,22 @@ export interface components {
              * @default cbg
              */
             owned_by: string;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Device Seat Limit */
+            device_seat_limit: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Story Cloud Quota */
+            story_cloud_quota: number;
+        };
+        /** PlansOut */
+        PlansOut: {
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
         };
         /** ProjectCreateIn */
         ProjectCreateIn: {
@@ -2496,6 +2845,34 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Current Period End */
+            current_period_end: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Has Billing Account */
+            has_billing_account: boolean;
+            /**
+             * Managed By
+             * @enum {string}
+             */
+            managed_by: "billing" | "staff";
+            /** Plan Key */
+            plan_key: string | null;
+            /** Plan Label */
+            plan_label: string | null;
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
+            /** Stripe Status */
+            stripe_status: string | null;
+            /** Subscription Status */
+            subscription_status: string;
+            /** Unlinks Left */
+            unlinks_left: number;
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -2518,6 +2895,33 @@ export interface components {
             fingerprint: string;
             /** Key */
             key: string;
+        };
+        /** UnlinkIn */
+        UnlinkIn: {
+            /** Password */
+            password: string;
+        };
+        /** UnlinkOut */
+        UnlinkOut: {
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Status */
+            status: string;
+            /** Unlinks Left */
+            unlinks_left: number;
+        };
+        /** UnmatchedEventsOut */
+        UnmatchedEventsOut: {
+            /** Items */
+            items: components["schemas"]["AdminBillingEventOut"][];
+        };
+        /** UrlOut */
+        UrlOut: {
+            /** Url */
+            url: string;
         };
         /** UserOut */
         UserOut: {
@@ -2597,6 +3001,13 @@ export interface components {
             /** Voices */
             voices: components["schemas"]["VoiceOut"][];
         };
+        /** WebhookOut */
+        WebhookOut: {
+            /** Received */
+            received: boolean;
+            /** Status */
+            status: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2642,6 +3053,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthorityKeysOut"];
+                };
+            };
+        };
+    };
+    patch_app_admin_v1_apps__app_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppRegistryPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppRegistryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2776,6 +3222,26 @@ export interface operations {
             };
         };
     };
+    billing_unmatched_admin_v1_billing_unmatched_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnmatchedEventsOut"];
+                };
+            };
+        };
+    };
     list_users_admin_v1_users_get: {
         parameters: {
             query?: {
@@ -2829,6 +3295,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUserDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    billing_clear_overrides_admin_v1_users__user_id__billing_clear_overrides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    billing_resync_admin_v1_users__user_id__billing_resync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActionOut"];
                 };
             };
             /** @description Validation Error */
@@ -3435,6 +3971,26 @@ export interface operations {
             };
         };
     };
+    list_apps_api_v1_apps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppsOut"];
+                };
+            };
+        };
+    };
     audio_script_api_v1_audio_script_post: {
         parameters: {
             query?: never;
@@ -3771,6 +4327,119 @@ export interface operations {
             };
         };
     };
+    checkout_api_v1_billing_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UrlOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_billing_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansOut"];
+                };
+            };
+        };
+    };
+    portal_api_v1_billing_portal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UrlOut"];
+                };
+            };
+        };
+    };
+    subscription_api_v1_billing_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+        };
+    };
+    stripe_webhook_api_v1_billing_webhooks_stripe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"];
+                };
+            };
+        };
+    };
     device_activate_api_v1_device_activate_post: {
         parameters: {
             query?: never;
@@ -3978,6 +4647,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_api_v1_me_devices__device_id__unlink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlinkOut"];
                 };
             };
             /** @description Validation Error */

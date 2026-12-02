@@ -92,6 +92,7 @@ class AppRegistry(Base):
     __table_args__ = (
         CheckConstraint("status IN ('active', 'disabled')", name="ck_app_registry_status"),
         CheckConstraint("lease_ttl_days BETWEEN 14 AND 30", name="ck_app_registry_lease_ttl_days"),
+        CheckConstraint("availability IN ('live', 'coming_soon', 'hidden')", name="ck_app_registry_availability"),
     )
 
     app_id: Mapped[str] = mapped_column(Text, primary_key=True)
@@ -101,6 +102,12 @@ class AppRegistry(Base):
     lease_ttl_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default="14")
     # Phase 03: per-app AI kill switch
     ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    # Phase 05: Creators' Hub app launcher
+    tagline: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    launch_url: Mapped[str | None] = mapped_column(Text)
+    icon: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="100")
+    availability: Mapped[str] = mapped_column(Text, nullable=False, server_default="hidden")
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -124,6 +131,9 @@ class User(Base):
     past_due_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     story_cloud_quota: Mapped[int] = mapped_column(Integer, nullable=False, server_default="3")
     device_seat_limit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="2")
+    # Phase 05 (D5-5): staff overrides that billing never changes (NULL = follow the plan)
+    story_cloud_quota_override: Mapped[int | None] = mapped_column(Integer)
+    device_seat_limit_override: Mapped[int | None] = mapped_column(Integer)
     session_epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
@@ -718,3 +728,66 @@ class AudioCache(Base):
     project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+# ------------------------------------------------------------------ Phase 05 --
+# Stripe ids, statuses and timestamps only: no payloads, cards, names or emails.
+
+BILLING_EVENT_STATUSES = ("applied", "ignored", "stale", "skipped_comped", "unmatched", "failed")
+
+
+class BillingCustomer(Base):
+    __tablename__ = "billing_customers"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    stripe_customer_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Subscription(Base):
+    """Last known state of a Stripe subscription, with the ordering guard (D5-4)."""
+
+    __tablename__ = "subscriptions"
+    __table_args__ = (Index("ix_subscriptions_user", "user_id"),)
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    plan_key: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    current_period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    last_event_created: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class BillingEvent(Base):
+    """One row per Stripe event id: idempotency and reconciliation (no payloads)."""
+
+    __tablename__ = "billing_events"
+    __table_args__ = (
+        CheckConstraint(_in("status", BILLING_EVENT_STATUSES), name="ck_billing_events_status"),
+        Index("ix_billing_events_user", "user_id", "received_at"),
+        Index("ix_billing_events_status", "status"),
+    )
+
+    stripe_event_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    type: Mapped[str] = mapped_column(Text, nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[str | None] = mapped_column(Text)
+
+
+class DeviceUnlink(Base):
+    """Owner-initiated device unlinks: the 2-per-30-days window (D5-6)."""
+
+    __tablename__ = "device_unlinks"
+    __table_args__ = (Index("ix_device_unlinks_window", "user_id", "app_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    device_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    app_id: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

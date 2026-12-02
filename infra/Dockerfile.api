@@ -37,6 +37,15 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && cargo install --locked wasm-bindgen-cli --version ${WASM_BINDGEN_VERSION} \
  && rm -rf /usr/local/cargo/registry
+# Phase 05 restore drill: restic + a PostgreSQL 16 client (bookworm ships 15, which can't dump a 16 server).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gnupg restic \
+ && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgdg.gpg \
+ && echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+    > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-client-16 \
+ && rm -rf /var/lib/apt/lists/*
 COPY server/requirements-dev.lock /tmp/requirements-dev.lock
 RUN pip install --no-cache-dir -r /tmp/requirements-dev.lock
 ENV CARGO_TARGET_DIR=/cache/target \

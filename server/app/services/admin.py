@@ -239,6 +239,8 @@ async def update_entitlements(
         before[field] = old
         after[field] = value
         setattr(user, field, value)
+        if field in ("story_cloud_quota", "device_seat_limit"):
+            setattr(user, f"{field}_override", value)  # Phase 05: staff intent survives plan changes
     if not groups:
         raise ApiError(400, "no_changes", "Those values are already set.")
     user.version += 1

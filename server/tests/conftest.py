@@ -50,8 +50,10 @@ ADMIN = "https://admin.cbg.localhost"
 WEB_ORIGIN = "https://cbg.localhost"
 BRANCH_ORIGIN = "https://branch.cbg.localhost"
 ADMIN_ORIGIN = ADMIN
+WEBHOOK_SECRET = "whsec_test_0123456789abcdef"
 
 TABLES = (
+    "billing_events, subscriptions, billing_customers, device_unlinks, "
     "audio_cache, ai_results, ai_jobs, rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
     "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
     "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
@@ -88,6 +90,12 @@ def make_settings(**overrides: object) -> Settings:
         "cbg_tts_provider": "fake",
         "cbg_images_enabled": True,
         "cbg_image_provider": "fake",
+        # Phase 05: offline billing (signed test webhooks, stubbed Stripe API)
+        "cbg_billing_enabled": True,
+        "cbg_billing_provider": "fake",
+        "cbg_stripe_webhook_secret": WEBHOOK_SECRET,
+        "cbg_hub_public_url": f"{WEB_ORIGIN}/hub",
+        "cbg_api_public_url": API,
     }
     base.update(overrides)
     return Settings(_env_file=None, **base)  # type: ignore[arg-type]
@@ -156,6 +164,8 @@ async def wipe(owner: AsyncEngine) -> None:
         await conn.execute(text("ALTER TABLE admin_audit_logs ENABLE TRIGGER USER"))
         await conn.execute(text("ALTER TABLE provenance_signatures ENABLE TRIGGER USER"))
         await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14, ai_enabled = true"))
+        await conn.execute(text("DELETE FROM app_registry WHERE app_id LIKE 'test-%'"))
+        await conn.execute(text("UPDATE app_registry SET availability = 'live', sort_order = 1 WHERE app_id = 'branch'"))
 
 
 @pytest.fixture

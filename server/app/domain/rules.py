@@ -36,6 +36,10 @@ CAPABILITIES: dict[str, frozenset[str]] = {
     # Phase 02 (D-P10): staff can rotate or flag keys; they can never sign or read them.
     "stamp.rotate": frozenset({SUPER, SUPPORT}),
     "stamp.compromise": frozenset({SUPER}),
+    # Phase 05
+    "billing.manage": frozenset({SUPER, BILLING}),
+    "billing.unmatched": frozenset({SUPER}),
+    "apps.manage": frozenset({SUPER}),
 }
 
 # Entitlement field -> (roles, audit action). One audit row per action.

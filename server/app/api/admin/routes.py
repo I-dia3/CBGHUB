@@ -37,18 +37,26 @@ from app.api.schemas import (
     AdminAiOut,
     AiIndexOut,
     AiUsageDayOut,
+    AdminBillingEventOut,
+    AdminBillingOut,
+    AdminSubscriptionOut,
+    AppRegistryOut,
+    AppRegistryPatchIn,
+    BillingActionIn,
+    UnmatchedEventsOut,
 )
 from app.api.v1.routes import device_out, ent_out, user_out
 from app.context import AppContext
 from app.ai import indexer
 from app.ai.rls import as_user
-from app.db.models import AiJob, AiResult, AiUsage, AudioCache, AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
+from app.db.models import AppRegistry, BillingCustomer, BillingEvent, AiJob, AiResult, AiUsage, AudioCache, AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
 from app.domain.entitlement import evaluate
 from app.domain.rules import CAPABILITIES, ENTITLEMENT_FIELDS, allowed_status_actions, can
 from app.errors import ApiError
 from app.api.sync_schemas import StampCompromiseIn, StampRotateIn
-from app.services import admin, audit, staff_auth, stamp_keys, sync, vault
+from app.services import admin, audit, billing, staff_auth, stamp_keys, sync, vault
 from app.services.admin import AuditFilter
+from app.services.audit import RequestMeta
 from app.services.staff_auth import StaffPrincipal
 
 router = APIRouter(prefix="/admin/v1", tags=["admin"], dependencies=[Depends(staff_csrf)])
@@ -194,6 +202,7 @@ async def _detail(ctx: AppContext, session: AsyncSession, viewer: StaffPrincipal
         recent_audit=[audit_out(r) for r in recent],
         vault=await _vault_summary(session, user),
         ai=await _ai_summary(ctx, session, user),
+        billing=await _billing_summary(session, user, role),
         stamp_keys=await _stamp_keys(session, user.id),
         can_rotate_stamp=can(role, "stamp.rotate"),
         can_mark_compromised=can(role, "stamp.compromise"),
@@ -354,6 +363,119 @@ async def _ai_summary(ctx: AppContext, session: AsyncSession, user: User) -> Adm
         background_results={k: int(v) for k, v in results.items()},
         speech_cache_bytes=cache,
     )
+
+
+async def _billing_summary(session: AsyncSession, user: User, role: str) -> AdminBillingOut:
+    """Plan facts and Stripe ids only (no payloads, no card data)."""
+    link = await session.get(BillingCustomer, user.id)
+    sub = await billing.governing(session, user.id)
+    events = (await session.scalars(select(BillingEvent).where(BillingEvent.user_id == user.id)
+                                    .order_by(BillingEvent.received_at.desc()).limit(20))).all()
+    return AdminBillingOut(
+        managed_by="staff" if user.subscription_status == "comped" else "billing",
+        stripe_customer_id=link.stripe_customer_id if link else None,
+        subscription=AdminSubscriptionOut(id=sub.id, plan_key=sub.plan_key, status=sub.status,
+                                          current_period_end=sub.current_period_end,
+                                          cancel_at_period_end=sub.cancel_at_period_end) if sub else None,
+        story_cloud_quota_override=user.story_cloud_quota_override,
+        device_seat_limit_override=user.device_seat_limit_override,
+        events=[AdminBillingEventOut(stripe_event_id=e.stripe_event_id, type=e.type, status=e.status,
+                                     created=e.created, processed_at=e.processed_at) for e in events],
+        can_manage=can(role, "billing.manage"),
+    )
+
+
+async def _billing_user(session: AsyncSession, user_id: uuid.UUID, expected_version: int) -> User:
+    user = await session.scalar(select(User).where(User.id == user_id).with_for_update())
+    if user is None:
+        raise ApiError(404, "not_found", "User not found.")
+    if user.version != expected_version:
+        raise ApiError(409, "stale_version", "This account changed since you loaded it. Reload and try again.",
+                       version=user.version)
+    return user
+
+
+@router.post("/users/{user_id}/billing/resync", response_model=AdminActionOut)
+async def billing_resync(
+    user_id: uuid.UUID,
+    body: BillingActionIn,
+    principal: StaffPrincipal = Depends(require("billing.manage")),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> AdminActionOut:
+    """Make a comped account billing-managed again and apply its Stripe subscription (audited)."""
+    user = await _billing_user(session, user_id, body.expected_version)
+    await billing.resync(ctx, session, principal.actor, user, body.reason)
+    await session.commit()
+    rows, _c = await admin.list_audit(session, principal.actor, AuditFilter(target_user=user_id), cursor=None, limit=3)
+    return AdminActionOut(user=await _detail(ctx, session, principal, user_id), audit=[audit_out(r) for r in rows])
+
+
+@router.post("/users/{user_id}/billing/clear-overrides", response_model=AdminActionOut)
+async def billing_clear_overrides(
+    user_id: uuid.UUID,
+    body: BillingActionIn,
+    principal: StaffPrincipal = Depends(require("billing.manage")),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> AdminActionOut:
+    """Drop staff quota/seat overrides so the plan's limits apply again (audited)."""
+    user = await _billing_user(session, user_id, body.expected_version)
+    now = ctx.clock.now()
+    before = {"story_cloud_quota_override": user.story_cloud_quota_override,
+              "device_seat_limit_override": user.device_seat_limit_override}
+    user.story_cloud_quota_override = user.device_seat_limit_override = None
+    sub = await billing.governing(session, user.id)
+    plan = ctx.settings.billing_plans.get(sub.plan_key or "") if sub else None
+    user.story_cloud_quota, user.device_seat_limit = billing.effective_limits(
+        ctx.settings, user, plan, user.subscription_status)
+    user.version += 1
+    user.updated_at = now
+    await audit.append(session, now=now, actor=principal.actor, category="entitlement", action="billing.overrides_clear",
+                       reason=body.reason, meta=RequestMeta(), target_type="user", target_user_id=user.id, before=before,
+                       after={"story_cloud_quota": user.story_cloud_quota, "device_seat_limit": user.device_seat_limit,
+                              "version": user.version})
+    await session.commit()
+    rows, _c = await admin.list_audit(session, principal.actor, AuditFilter(target_user=user_id), cursor=None, limit=1)
+    return AdminActionOut(user=await _detail(ctx, session, principal, user_id), audit=[audit_out(r) for r in rows])
+
+
+@router.get("/billing/unmatched", response_model=UnmatchedEventsOut)
+async def billing_unmatched(
+    _: StaffPrincipal = Depends(require("billing.unmatched")), session: AsyncSession = Depends(get_session),
+) -> UnmatchedEventsOut:
+    """Stripe events that matched no account (reconciliation)."""
+    rows = (await session.scalars(select(BillingEvent).where(BillingEvent.status.in_(("unmatched", "failed")))
+                                  .order_by(BillingEvent.received_at.desc()).limit(100))).all()
+    return UnmatchedEventsOut(items=[AdminBillingEventOut(stripe_event_id=e.stripe_event_id, type=e.type, status=e.status,
+                                                          created=e.created, processed_at=e.processed_at) for e in rows])
+
+
+@router.patch("/apps/{app_id}", response_model=AppRegistryOut)
+async def patch_app(
+    app_id: str,
+    body: AppRegistryPatchIn,
+    principal: StaffPrincipal = Depends(require("apps.manage")),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> AppRegistryOut:
+    """Edit the Hub catalogue entry (tagline, availability, order, launch URL), audited."""
+    app = await session.get(AppRegistry, app_id, with_for_update=True)
+    if app is None:
+        raise ApiError(404, "not_found", "App not found.")
+    before, after = {}, {}
+    for f in ("tagline", "availability", "sort_order", "launch_url"):
+        v = getattr(body, f)
+        if v is not None and getattr(app, f) != v:
+            before[f], after[f] = getattr(app, f), v
+            setattr(app, f, v)
+    if not after:
+        raise ApiError(400, "no_changes", "Nothing to change.")
+    await audit.append(session, now=ctx.clock.now(), actor=principal.actor, category="system", action="app.update",
+                       reason=body.reason, meta=RequestMeta(), target_type="app", before=before, after=after)
+    await session.commit()
+    return AppRegistryOut(app_id=app.app_id, display_name=app.display_name, status=app.status, tagline=app.tagline,
+                          availability=app.availability, sort_order=app.sort_order, launch_url=app.launch_url)
 
 
 async def _stamp_keys(session: AsyncSession, user_id: uuid.UUID) -> list[AdminStampKeyOut]:
