@@ -46,6 +46,13 @@ class ProjectOut(BaseModel):
     total_bytes: int
     created_at: datetime
     updated_at: datetime
+    # Phase 03 (additive): "Include in AI" and the search index state (never contents)
+    ai_index: bool = True
+    ai_state: Literal["off", "empty", "updating", "up_to_date", "failed"] | None = None
+
+
+class ProjectPatchIn(Req):
+    ai_index: bool
 
 
 class ProjectListOut(BaseModel):

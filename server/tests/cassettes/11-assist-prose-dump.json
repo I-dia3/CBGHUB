@@ -1,0 +1,18 @@
+[
+  {
+    "name": "prose-dump",
+    "match": {
+      "contains": [
+        "CASSETTE prose-dump"
+      ]
+    },
+    "response": {
+      "content": {
+        "message": "Mara stepped onto the bridge as the wind rose. “Stay close,” Tobin said, and she did not answer. The planks groaned beneath them and the river ran black and fast below.\n\nShe walked on. The far bank came no nearer. “We should turn back,” he whispered, but she shook her head and kept her eyes on the lantern swinging at the far post.\n\nWhen they reached the middle the boards gave a little, and she felt her heart climb into her throat. “Don't stop,” she said. “Whatever you hear, don't stop.” He nodded and they went on together into the dark, the rain beginning now, cold and thin, and the whole long bridge swaying under the weight of the storm.",
+        "questions": [],
+        "ideas": [],
+        "proposals": []
+      }
+    }
+  }
+]

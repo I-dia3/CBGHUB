@@ -1,0 +1,259 @@
+"""A project's head revision, read from the encrypted vault into memory only.
+
+Used by the indexer (scene prose, record cards), the retriever (scope, book
+and chapter order, verified excerpts) and the guard (scope, quotes, memory).
+Nothing read here is ever stored or logged.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from dataclasses import dataclass, field
+from typing import Any
+
+import branch_core
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai import contract
+from app.context import AppContext
+from app.db.models import Project, ProjectEntry, ProjectRecord
+from app.services import vault
+
+SCENE_PREFIX = "manuscript/"
+
+# Tables indexed as record cards (spec §3.1) and the fields each card shows, in order.
+CARD_TABLES = (
+    "characters", "worlds", "locations", "events", "plot_nodes", "canon_notes", "relationships",
+    "manuscript_scenes", "universes", "shared_characters", "shared_worlds", "shared_locations",
+    "shared_relationships", "factions", "artifacts",
+)
+_EXTRA_FIELDS: dict[str, list[tuple[str, str]]] = {
+    "character": [("role", "Role")],
+    "event": [("time_label", "When")],
+    "plot_node": [("node_type", "Kind")],
+    "canon_note": [("text", "Note")],
+    "manuscript_scene": [("summary", "Summary"), ("actual_summary", "Summary")],
+}
+_NOT_ON_CARDS = {"id", "story_id", "universe_id", "origin_story_id", "created_at", "created_by", "last_updated_at",
+                 "last_updated_by", "sequence_order", "location_id", "pov_character_id", "character_ids",
+                 "event_ids", "pays_off", "effects", "time_shift", "status"}
+
+
+@dataclass(frozen=True, slots=True)
+class Rec:
+    entity_type: str
+    table: str
+    source_path: str
+    key: str
+    story_id: str | None
+    data: dict[str, Any]
+
+    @property
+    def ref(self) -> str:
+        return f"{self.source_path}#{self.table}/{self.key}"
+
+    @property
+    def name(self) -> str:
+        for k in ("name", "title"):
+            v = self.data.get(k)
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+        return contract.entity_noun(self.entity_type)
+
+
+@dataclass(frozen=True, slots=True)
+class Scene:
+    id: str
+    chapter_id: str | None
+    story_id: str | None
+    title: str
+    blob_hash: bytes
+    order: tuple[int, int, int]
+
+
+@dataclass
+class Canon:
+    project_id: uuid.UUID
+    user_id: uuid.UUID
+    kind: str
+    revision: int
+    records: dict[tuple[str, str], Rec] = field(default_factory=dict)
+    scenes: dict[str, Scene] = field(default_factory=dict)
+    stories: list[str] = field(default_factory=list)
+    story_titles: dict[str, str] = field(default_factory=dict)
+    chapters: dict[str, dict[str, Any]] = field(default_factory=dict)
+    rejected: set[str] = field(default_factory=set)
+    intentional: list[dict[str, Any]] = field(default_factory=list)
+    dismissed: list[dict[str, Any]] = field(default_factory=list)
+    profile: dict[str, Any] | None = None
+    fingerprints: dict[str, bytes] = field(default_factory=dict)  # record ref → Phase 02 fingerprint
+    _prose: dict[str, str] = field(default_factory=dict)
+    _ctx: AppContext | None = None
+
+    # --- scope -----------------------------------------------------------------
+    def in_scope(self, entity_type: str, entity_id: str) -> bool:
+        if entity_type == "manuscript_scene":
+            return entity_id in self.scenes or (entity_type, entity_id) in self.records
+        return (entity_type, entity_id) in self.records
+
+    def any_scope(self, entity_id: str) -> bool:
+        return entity_id in self.scenes or any(k[1] == entity_id for k in self.records)
+
+    def record(self, entity_type: str, entity_id: str) -> Rec | None:
+        return self.records.get((entity_type, entity_id))
+
+    def book_number(self, story_id: str | None) -> int:
+        return self.stories.index(story_id) + 1 if story_id in self.stories else 0
+
+    # --- prose (decrypted on demand, kept in memory for this request only) -----
+    async def prose(self, session: AsyncSession, scene_id: str) -> str | None:
+        if scene_id in self._prose:
+            return self._prose[scene_id]
+        scene = self.scenes.get(scene_id)
+        if scene is None or self._ctx is None:
+            return None
+        data = await vault.get_blob(self._ctx, session, self.user_id, scene.blob_hash)
+        text = data.decode("utf-8", errors="replace")
+        self._prose[scene_id] = text
+        return text
+
+
+def _tables(doc: Any) -> dict[str, dict[str, Any]]:
+    t = doc.get("tables") if isinstance(doc, dict) else None
+    return {k: v for k, v in (t or {}).items() if isinstance(v, dict)}
+
+
+def _int(v: Any, default: int = 1_000_000) -> int:
+    return v if isinstance(v, int) else default
+
+
+async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Canon:
+    canon = Canon(project_id=p.id, user_id=p.user_id, kind=p.kind, revision=p.head_revision, _ctx=ctx)
+    entries = {e.path: e for e in (await session.scalars(select(ProjectEntry).where(ProjectEntry.project_id == p.id))).all()}
+    canon.fingerprints = {
+        f"{r.source_path}#{r.table_name}/{r.record_key}": r.fingerprint
+        for r in (await session.scalars(select(ProjectRecord).where(ProjectRecord.project_id == p.id))).all()
+    }
+
+    async def read_json(path: str) -> Any:
+        e = entries.get(path)
+        if e is None:
+            return None
+        try:
+            return json.loads(await vault.get_blob(ctx, session, p.user_id, e.blob_hash))
+        except ValueError:
+            return None
+
+    manifest = await read_json("manifest.json") or {}
+    summary = manifest.get("summary") if isinstance(manifest, dict) else None
+    listed = [s.get("id") for s in (summary or {}).get("stories", []) if isinstance(s, dict)]
+
+    etypes = contract.table_entity_types()
+    scene_rows: dict[str, dict[str, Any]] = {}
+    for path in sorted(x for x in entries if branch_core.is_table_file(x)):
+        doc = await read_json(path)
+        path_story = path[len("stories/"):-len(".json")] if path.startswith("stories/") else None
+        for table, rows in _tables(doc).items():
+            if table == "assistant_memory":
+                for m in rows.values():
+                    if isinstance(m, dict):
+                        canon.rejected.update(x for x in m.get("rejected", []) if isinstance(x, str))
+                        canon.intentional.extend(x for x in m.get("intentional") or [] if isinstance(x, dict))
+                        canon.dismissed.extend(x for x in m.get("dismissed_findings") or [] if isinstance(x, dict))
+                continue
+            if table == "universe_memory":
+                for m in rows.values():
+                    if isinstance(m, dict):
+                        canon.intentional.extend(x for x in m.get("intentional") or [] if isinstance(x, dict))
+                        canon.dismissed.extend(x for x in m.get("dismissed_findings") or [] if isinstance(x, dict))
+                continue
+            if table == "manuscript_chapters":
+                canon.chapters.update({k: v for k, v in rows.items() if isinstance(v, dict)})
+            etype = etypes.get(table)
+            if etype is None:
+                continue
+            for key, row in rows.items():
+                if not isinstance(row, dict):
+                    continue
+                story_id = row.get("story_id") or row.get("origin_story_id") or path_story
+                rec = Rec(etype, table, path, key, story_id if isinstance(story_id, str) else None, row)
+                canon.records[(etype, key)] = rec
+                if table == "manuscript_scenes":
+                    scene_rows[key] = row
+                if table == "stories":
+                    canon.story_titles[key] = rec.name
+
+    stories = [s for s in listed if isinstance(s, str)]
+    for sid in sorted(canon.story_titles, key=lambda s: str(canon.records[("story", s)].data.get("created_at", ""))):
+        if sid not in stories:
+            stories.append(sid)
+    canon.stories = stories
+
+    for path, e in entries.items():
+        if not (path.startswith(SCENE_PREFIX) and path.endswith(".txt")):
+            continue
+        sid = path[len(SCENE_PREFIX):-len(".txt")]
+        row = scene_rows.get(sid, {})
+        chapter_id = row.get("chapter_id") if isinstance(row.get("chapter_id"), str) else None
+        story_id = row.get("story_id") if isinstance(row.get("story_id"), str) else None
+        chapter = canon.chapters.get(chapter_id or "", {})
+        order = (
+            canon.book_number(story_id) or 1_000_000,
+            _int(chapter.get("sequence_order")),
+            _int(row.get("sequence_order")),
+        )
+        title = row.get("title") if isinstance(row.get("title"), str) else ""
+        canon.scenes[sid] = Scene(sid, chapter_id, story_id, title or "Untitled scene", e.blob_hash, order)
+
+    profile = await read_json("data/writer-profile.json")
+    canon.profile = profile if isinstance(profile, dict) else None
+    return canon
+
+
+def _value(v: Any) -> str:
+    if isinstance(v, str):
+        return v.strip()
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, list) and all(isinstance(x, str) for x in v):
+        return ", ".join(x.strip() for x in v if x.strip())
+    if isinstance(v, dict) and isinstance(v.get("text"), str):
+        return v["text"].strip()
+    return ""
+
+
+def render_card(canon: Canon, rec: Rec) -> str:
+    """``"{Entity noun}: {name}\\n{label}: {value}…"`` from human-meaningful fields only."""
+    lines = [f"{contract.entity_noun(rec.entity_type)}: {rec.name}"]
+    seen = {"name", "title"}
+    if rec.entity_type == "relationship":
+        a = canon.record("character", str(rec.data.get("subject_id")))
+        b = canon.record("character", str(rec.data.get("object_id")))
+        if a or b:
+            lines.append(f"Between: {a.name if a else '?'} and {b.name if b else '?'}")
+    if rec.table == "manuscript_scenes":
+        # Titles and summaries only: never prose.
+        for f, label in _EXTRA_FIELDS["manuscript_scene"]:
+            val = _value(rec.data.get(f))
+            if val:
+                lines.append(f"{label}: {val}")
+                break
+        return "\n".join(lines)
+    allow = contract.contract()["field_allowlist"].get(rec.entity_type, {})
+    for f, label in _EXTRA_FIELDS.get(rec.entity_type, []):
+        val = _value(rec.data.get(f))
+        if val and f not in seen:
+            lines.append(f"{label}: {val}")
+            seen.add(f)
+    for f, spec in allow.items():
+        if f in seen or f in _NOT_ON_CARDS or spec.get("kind") not in ("text", "enum", "tags"):
+            continue
+        head, _, tail = f.partition(".")
+        raw = rec.data.get(head)
+        val = _value(raw.get(tail) if tail and isinstance(raw, dict) else raw)
+        if val:
+            lines.append(f"{spec.get('label', f)}: {val}")
+            seen.add(f)
+    return "\n".join(lines)

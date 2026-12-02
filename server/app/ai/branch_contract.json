@@ -1,0 +1,731 @@
+{
+  "description": "Branch Phase 10/11 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
+  "branch_commit": "c0c8aaf",
+  "persona_version": 1,
+  "persona": "You are the Assistant in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.",
+  "directness_note": {
+    "gentle": "The writer prefers gentle, encouraging feedback.",
+    "balanced": "The writer prefers balanced feedback.",
+    "direct": "The writer prefers direct, candid feedback without cushioning."
+  },
+  "wire_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "message",
+      "questions",
+      "ideas",
+      "proposals"
+    ],
+    "properties": {
+      "message": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ideas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "idea_type",
+            "cites"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "idea_type": {
+              "type": "string"
+            },
+            "cites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ],
+                "properties": {
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "entity_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "proposals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "entity_type",
+            "entity_id",
+            "fields",
+            "records",
+            "idea_text",
+            "idea_type",
+            "rationale",
+            "cites"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "update",
+                "create",
+                "idea"
+              ]
+            },
+            "entity_type": {
+              "type": "string"
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "value",
+                  "values"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "values": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "records": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ref",
+                  "entity_type",
+                  "fields"
+                ],
+                "properties": {
+                  "ref": {
+                    "type": "string"
+                  },
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "field",
+                        "value",
+                        "values"
+                      ],
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "values": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "idea_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "idea_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rationale": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ],
+                "properties": {
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "entity_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "findings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "findings"
+    ],
+    "properties": {
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "certainty",
+            "title",
+            "explanation",
+            "subjects",
+            "quotes"
+          ],
+          "properties": {
+            "rule": {
+              "type": "string"
+            },
+            "certainty": {
+              "type": "string",
+              "enum": [
+                "check",
+                "gap"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "subjects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ],
+                "properties": {
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "entity_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scene_id",
+                  "text"
+                ],
+                "properties": {
+                  "scene_id": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "limits": {
+    "proposals": 60,
+    "ideas": 12,
+    "questions": 10,
+    "text": 4000,
+    "name": 120,
+    "rationale": 600,
+    "message": 4000,
+    "ideaText": 600,
+    "records": 60,
+    "pendingPerEntity": 50,
+    "pendingPerStory": 1000
+  },
+  "model_findings_cap": 200,
+  "field_allowlist": {
+    "story": {
+      "description": {
+        "kind": "text",
+        "label": "Logline"
+      },
+      "genre": {
+        "kind": "text",
+        "label": "Genre"
+      },
+      "tone": {
+        "kind": "text",
+        "label": "Tone"
+      },
+      "themes": {
+        "kind": "tags",
+        "label": "Themes"
+      }
+    },
+    "editorial": {
+      "theme_statement": {
+        "kind": "text",
+        "label": "Theme statement"
+      },
+      "ending.text": {
+        "kind": "text",
+        "label": "Ending"
+      },
+      "pov.notes": {
+        "kind": "text",
+        "label": "Point of view notes"
+      },
+      "pov.type": {
+        "kind": "enum",
+        "label": "Point of view",
+        "values": [
+          "First person",
+          "Second person",
+          "Third person limited",
+          "Third person omniscient",
+          "Multiple / rotating",
+          "Other"
+        ]
+      },
+      "structure_template": {
+        "kind": "enum",
+        "label": "Structure",
+        "values": [
+          "Three-Act",
+          "Four-Act",
+          "Hero's Journey",
+          "Freeform"
+        ]
+      }
+    },
+    "character": {
+      "description": {
+        "kind": "text",
+        "label": "Description"
+      },
+      "motivation": {
+        "kind": "text",
+        "label": "Motivation"
+      },
+      "arc": {
+        "kind": "text",
+        "label": "Arc"
+      },
+      "background": {
+        "kind": "text",
+        "label": "Background"
+      },
+      "capabilities": {
+        "kind": "text",
+        "label": "Capabilities"
+      },
+      "flaws": {
+        "kind": "text",
+        "label": "Flaws"
+      }
+    },
+    "world": {
+      "ecosystem_description": {
+        "kind": "text",
+        "label": "Ecosystem Description"
+      },
+      "governing_principles": {
+        "kind": "text",
+        "label": "Governing Principles"
+      },
+      "core_themes": {
+        "kind": "text",
+        "label": "Core Themes"
+      },
+      "core_conflicts": {
+        "kind": "text",
+        "label": "Core Conflicts"
+      },
+      "narrative_scope": {
+        "kind": "text",
+        "label": "Narrative Scope"
+      },
+      "character_archetypes": {
+        "kind": "text",
+        "label": "Character Archetypes"
+      },
+      "time_period": {
+        "kind": "text",
+        "label": "Time Period"
+      }
+    },
+    "location": {
+      "description": {
+        "kind": "text",
+        "label": "Description"
+      },
+      "narrative_role": {
+        "kind": "text",
+        "label": "Narrative Role"
+      },
+      "atmosphere": {
+        "kind": "text",
+        "label": "Atmosphere"
+      }
+    },
+    "relationship": {
+      "description": {
+        "kind": "text",
+        "label": "Description"
+      },
+      "status": {
+        "kind": "enum",
+        "label": "Status",
+        "values": [
+          "Established",
+          "Developing",
+          "Ended",
+          "Uncertain"
+        ]
+      },
+      "type": {
+        "kind": "enum",
+        "label": "Type",
+        "values": [
+          "Family",
+          "Ally",
+          "Enemy",
+          "Romantic",
+          "Mentor",
+          "Other"
+        ]
+      }
+    },
+    "event": {
+      "description": {
+        "kind": "text",
+        "label": "Description"
+      },
+      "consequence": {
+        "kind": "text",
+        "label": "Consequence"
+      },
+      "time_label": {
+        "kind": "text",
+        "label": "When"
+      },
+      "sequence_order": {
+        "kind": "position",
+        "label": "Timeline position"
+      },
+      "effects": {
+        "kind": "effects",
+        "label": "What it changes"
+      },
+      "location_id": {
+        "kind": "id",
+        "label": "Location",
+        "ref": "location"
+      },
+      "character_ids": {
+        "kind": "ids",
+        "label": "Characters",
+        "ref": "character"
+      }
+    },
+    "plot_node": {
+      "planned_summary": {
+        "kind": "text",
+        "label": "Planned summary"
+      },
+      "actual_summary": {
+        "kind": "text",
+        "label": "Actual summary"
+      },
+      "location_id": {
+        "kind": "id",
+        "label": "Location",
+        "ref": "location"
+      },
+      "pov_character_id": {
+        "kind": "id",
+        "label": "Point of view",
+        "ref": "character"
+      },
+      "character_ids": {
+        "kind": "ids",
+        "label": "Characters",
+        "ref": "character"
+      },
+      "event_ids": {
+        "kind": "ids",
+        "label": "Events",
+        "ref": "event"
+      },
+      "time_shift": {
+        "kind": "enum",
+        "label": "Told out of order",
+        "values": [
+          "flashback",
+          "flashforward"
+        ]
+      }
+    },
+    "canon_note": {
+      "text": {
+        "kind": "text",
+        "label": "Note"
+      },
+      "thread": {
+        "kind": "enum",
+        "label": "Thread",
+        "values": [
+          "setup",
+          "payoff"
+        ]
+      },
+      "pays_off": {
+        "kind": "id",
+        "label": "Pays off",
+        "ref": "canon_note"
+      }
+    },
+    "manuscript_scene": {
+      "time_shift": {
+        "kind": "enum",
+        "label": "Told out of order",
+        "values": [
+          "flashback",
+          "flashforward"
+        ]
+      }
+    },
+    "faction": {
+      "description": {
+        "kind": "text",
+        "label": "Description"
+      },
+      "goals": {
+        "kind": "text",
+        "label": "Goals"
+      },
+      "methods": {
+        "kind": "text",
+        "label": "Methods"
+      }
+    },
+    "artifact": {
+      "description": {
+        "kind": "text",
+        "label": "Description"
+      },
+      "powers": {
+        "kind": "text",
+        "label": "Powers"
+      },
+      "history": {
+        "kind": "text",
+        "label": "History"
+      },
+      "significance": {
+        "kind": "text",
+        "label": "Significance"
+      }
+    },
+    "universe": {
+      "description": {
+        "kind": "text",
+        "label": "Premise"
+      },
+      "cosmic_laws": {
+        "kind": "text",
+        "label": "Cosmic Laws"
+      },
+      "core_themes": {
+        "kind": "text",
+        "label": "Core Themes"
+      }
+    },
+    "appearance": {
+      "story_arc": {
+        "kind": "text",
+        "label": "Story arc"
+      },
+      "notes": {
+        "kind": "text",
+        "label": "Notes"
+      }
+    }
+  },
+  "create_fields": {
+    "character": [
+      "name",
+      "role"
+    ],
+    "location": [
+      "name",
+      "world_id"
+    ],
+    "world": [
+      "name"
+    ],
+    "relationship": [
+      "subject_id",
+      "object_id",
+      "type"
+    ],
+    "event": [
+      "title",
+      "is_major_event"
+    ],
+    "plot_node": [
+      "title",
+      "node_type",
+      "parent_id",
+      "is_key_scene"
+    ],
+    "canon_note": [
+      "entity_type",
+      "entity_id"
+    ],
+    "faction": [
+      "name"
+    ],
+    "artifact": [
+      "name"
+    ]
+  },
+  "creatable": [
+    "character",
+    "world",
+    "location",
+    "relationship",
+    "event",
+    "plot_node",
+    "canon_note",
+    "faction",
+    "artifact"
+  ],
+  "story_table_of": {
+    "story": "stories",
+    "character": "characters",
+    "world": "worlds",
+    "location": "locations",
+    "relationship": "relationships",
+    "event": "events",
+    "plot_node": "plot_nodes",
+    "canon_note": "canon_notes",
+    "editorial": "editorials",
+    "appearance": "appearances",
+    "manuscript_scene": "manuscript_scenes"
+  },
+  "shared_table_of": {
+    "character": "shared_characters",
+    "world": "shared_worlds",
+    "location": "shared_locations",
+    "relationship": "shared_relationships",
+    "faction": "factions",
+    "artifact": "artifacts",
+    "universe": "universes"
+  },
+  "entity_noun": {
+    "story": "Story",
+    "editorial": "Editorial",
+    "character": "Character",
+    "world": "World",
+    "location": "Location",
+    "relationship": "Relationship",
+    "event": "Event",
+    "plot_node": "Plot node",
+    "canon_note": "Canon Note",
+    "faction": "Faction",
+    "artifact": "Artifact",
+    "universe": "Universe",
+    "appearance": "Appearance",
+    "idea": "Idea",
+    "manuscript_scene": "Scene"
+  }
+}

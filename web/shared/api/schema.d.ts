@@ -259,6 +259,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assist
+         * @description Phase 10 features with server RAG: guard-validated Proposals, Ideas and questions, plus their sources.
+         */
+        post: operations["assist_api_v1_ai_assist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/consult": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consult
+         * @description Phase 11 model review across every book: Finding drafts (check/gap) with verbatim quotes only.
+         */
+        post: operations["consult_api_v1_ai_consult_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/index-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Index Status
+         * @description Index state and counts. Never contents.
+         */
+        get: operations["index_status_api_v1_ai_index_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/openai/v1/chat/completions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat Completions
+         * @description OpenAI-compatible drop-in for Branch's structured-output calls (D3-6): the
+         *     ``response_format`` must be one of Branch's contract schemas. Streaming is
+         *     buffered until the guard has run.
+         */
+        post: operations["chat_completions_api_v1_ai_openai_v1_chat_completions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/openai/v1/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Models
+         * @description Model aliases only; upstream names are never exposed.
+         */
+        get: operations["models_api_v1_ai_openai_v1_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retrieve
+         * @description Semantic search over the caller's project: verbatim passages and record ids (no LLM).
+         */
+        post: operations["retrieve_api_v1_ai_retrieve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/email/resend": {
         parameters: {
             query?: never;
@@ -638,7 +760,11 @@ export interface paths {
         delete: operations["delete_project_api_v1_sync_projects__project_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Patch Project
+         * @description "Include in AI" (D3-14). Turning it off deletes the project's search index immediately.
+         */
+        patch: operations["patch_project_api_v1_sync_projects__project_id__patch"];
         trace?: never;
     };
     "/api/v1/sync/projects/{project_id}/changes": {
@@ -770,6 +896,16 @@ export interface components {
             audit: components["schemas"]["AuditEntryOut"][];
             user: components["schemas"]["AdminUserDetail"];
         };
+        /**
+         * AdminAiOut
+         * @description Counts, tokens, drops and index status only (D3-15). Never prompts, queries or content.
+         */
+        AdminAiOut: {
+            /** Index */
+            index: components["schemas"]["AiIndexOut"][];
+            /** Usage */
+            usage: components["schemas"]["AiUsageDayOut"][];
+        };
         /** AdminStampKeyOut */
         AdminStampKeyOut: {
             /** Compromised At */
@@ -806,6 +942,7 @@ export interface components {
             active_seats: {
                 [key: string]: number;
             };
+            ai?: components["schemas"]["AdminAiOut"] | null;
             /** Allowed Status Actions */
             allowed_status_actions: string[];
             /** Can Manage Devices */
@@ -869,6 +1006,122 @@ export interface components {
             id: string;
             /** Subscription Status */
             subscription_status: string;
+        };
+        /**
+         * AiIndexOut
+         * @description One cloud project's search index: state and counts only (no title, ids or content).
+         */
+        AiIndexOut: {
+            /** Ai Index */
+            ai_index: boolean;
+            /** Chunks */
+            chunks: number;
+            /** Kind */
+            kind: string;
+            /** Lag */
+            lag: number;
+            /** Sources */
+            sources: number;
+            /** State */
+            state: string;
+        };
+        /** AiUsageDayOut */
+        AiUsageDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Dropped */
+            dropped: number;
+            /** Errors */
+            errors: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Requests */
+            requests: number;
+        };
+        /** AnchorIn */
+        AnchorIn: {
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Field */
+            field?: string | null;
+            /** Plot Node Id */
+            plot_node_id?: string | null;
+            /**
+             * Scene Ids
+             * @default []
+             */
+            scene_ids: string[];
+            /** Stage */
+            stage?: string | null;
+        };
+        /** AssistIn */
+        AssistIn: {
+            /**
+             * @default {
+             *       "scene_ids": []
+             *     }
+             */
+            anchor: components["schemas"]["AnchorIn"];
+            /** Client Revision */
+            client_revision?: number | null;
+            /** Count */
+            count?: number | null;
+            /** Feature */
+            feature: string;
+            /** Intent */
+            intent: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Recent Rejections
+             * @default []
+             */
+            recent_rejections: string[];
+            /** Send Brief */
+            send_brief?: boolean | null;
+            /** Story Id */
+            story_id?: string | null;
+            /** Thread Id */
+            thread_id?: string | null;
+            /** Universe Id */
+            universe_id?: string | null;
+            /** Writer Brief */
+            writer_brief?: {
+                [key: string]: unknown;
+            } | null;
+            /** Writer Input */
+            writer_input?: string | null;
+        };
+        /** AssistOut */
+        AssistOut: {
+            dropped: components["schemas"]["DroppedOut"];
+            /** Index Lag */
+            index_lag: number;
+            /** Model */
+            model: string;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Result
+             * @description Branch AssistantResult wire object (WIRE_SCHEMA)
+             */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Revision */
+            revision: number;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
         };
         /** AuditEntryOut */
         AuditEntryOut: {
@@ -981,6 +1234,13 @@ export interface components {
             /** Stored */
             stored: boolean;
         };
+        /** CanonRefIn */
+        CanonRefIn: {
+            /** Entity Id */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+        };
         /** ChainReportOut */
         ChainReportOut: {
             /** Checked */
@@ -1037,6 +1297,64 @@ export interface components {
             /** Root Hash */
             root_hash: string;
         };
+        /** ConsultIn */
+        ConsultIn: {
+            /** Client Revision */
+            client_revision?: number | null;
+            /**
+             * Lens
+             * @default all
+             */
+            lens: ("contradiction" | "gap" | "logic" | "world" | "relationship") | "all";
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Recent Rejections
+             * @default []
+             */
+            recent_rejections: string[];
+            /** Send Brief */
+            send_brief?: boolean | null;
+            /** Story Id */
+            story_id?: string | null;
+            /**
+             * Subjects
+             * @default []
+             */
+            subjects: components["schemas"]["CanonRefIn"][];
+            /** Universe Id */
+            universe_id?: string | null;
+            /** Writer Brief */
+            writer_brief?: {
+                [key: string]: unknown;
+            } | null;
+            /** Writer Input */
+            writer_input?: string | null;
+        };
+        /** ConsultOut */
+        ConsultOut: {
+            dropped: components["schemas"]["DroppedOut"];
+            /**
+             * Findings
+             * @description Finding drafts: certainty check|gap, verbatim quotes only
+             */
+            findings: {
+                [key: string]: unknown;
+            }[];
+            /** Index Lag */
+            index_lag: number;
+            /** Model */
+            model: string;
+            /** Request Id */
+            request_id: string;
+            /** Revision */
+            revision: number;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
         /** DeviceActionIn */
         DeviceActionIn: {
             /** Expected Version */
@@ -1070,6 +1388,34 @@ export interface components {
             revoked_at: string | null;
             /** Status */
             status: string;
+        };
+        /** DroppedOut */
+        DroppedOut: {
+            /**
+             * Out Of Scope
+             * @default 0
+             */
+            out_of_scope: number;
+            /**
+             * Prose
+             * @default 0
+             */
+            prose: number;
+            /**
+             * Quotes
+             * @default 0
+             */
+            quotes: number;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+            /**
+             * Schema
+             * @default 0
+             */
+            schema: number;
         };
         /** EntitlementOut */
         EntitlementOut: {
@@ -1119,6 +1465,22 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IndexStatusOut */
+        IndexStatusOut: {
+            /** Chunks */
+            chunks: number;
+            /** Head Revision */
+            head_revision: number;
+            /** Indexed Revision */
+            indexed_revision: number;
+            /** Sources */
+            sources: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "empty" | "updating" | "up_to_date" | "failed";
         };
         /** LeaseOut */
         LeaseOut: {
@@ -1197,6 +1559,33 @@ export interface components {
             /** Missing */
             missing: string[];
         };
+        /** ModelListOut */
+        ModelListOut: {
+            /** Data */
+            data: components["schemas"]["ModelOut"][];
+            /**
+             * Object
+             * @default list
+             * @constant
+             */
+            object: "list";
+        };
+        /** ModelOut */
+        ModelOut: {
+            /** Id */
+            id: string;
+            /**
+             * Object
+             * @default model
+             * @constant
+             */
+            object: "model";
+            /**
+             * Owned By
+             * @default cbg
+             */
+            owned_by: string;
+        };
         /** ProjectCreateIn */
         ProjectCreateIn: {
             /**
@@ -1226,6 +1615,13 @@ export interface components {
         };
         /** ProjectOut */
         ProjectOut: {
+            /**
+             * Ai Index
+             * @default true
+             */
+            ai_index: boolean;
+            /** Ai State */
+            ai_state?: ("off" | "empty" | "updating" | "up_to_date" | "failed") | null;
             /** App Version */
             app_version: string | null;
             /**
@@ -1263,6 +1659,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ProjectPatchIn */
+        ProjectPatchIn: {
+            /** Ai Index */
+            ai_index: boolean;
         };
         /** ProvenanceSignIn */
         ProvenanceSignIn: {
@@ -1374,6 +1775,38 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** RetrieveIn */
+        RetrieveIn: {
+            /**
+             * K
+             * @default 8
+             */
+            k: number;
+            /**
+             * Kinds
+             * @default [
+             *       "passage",
+             *       "record"
+             *     ]
+             */
+            kinds: ("passage" | "record")[];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Query */
+            query: string;
+        };
+        /** RetrieveOut */
+        RetrieveOut: {
+            /** Index Lag */
+            index_lag: number;
+            /** Revision */
+            revision: number;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
         /** RevisionListOut */
         RevisionListOut: {
             /** Items */
@@ -1442,6 +1875,39 @@ export interface components {
             active_key: number;
             /** Retired Key */
             retired_key: number;
+        };
+        /**
+         * SourceOut
+         * @description A passage (verbatim excerpt, UTF-16 offsets into the head scene text) or a record id.
+         */
+        SourceOut: {
+            /** Book */
+            book?: number | null;
+            /** Chapter Id */
+            chapter_id?: string | null;
+            /** Char End */
+            char_end?: number | null;
+            /** Char Start */
+            char_start?: number | null;
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Excerpt */
+            excerpt?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "passage" | "record";
+            /** Ref */
+            ref?: string | null;
+            /** Scene Id */
+            scene_id?: string | null;
+            /** Score */
+            score?: number | null;
+            /** Story Id */
+            story_id?: string | null;
         };
         /** StaffLoginIn */
         StaffLoginIn: {
@@ -2056,6 +2522,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assist_api_v1_ai_assist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consult_api_v1_ai_consult_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    index_status_api_v1_ai_index_status_get: {
+        parameters: {
+            query: {
+                project_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_completions_api_v1_ai_openai_v1_chat_completions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    models_api_v1_ai_openai_v1_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelListOut"];
+                };
+            };
+        };
+    };
+    retrieve_api_v1_ai_retrieve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetrieveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrieveOut"];
                 };
             };
             /** @description Validation Error */
@@ -2785,6 +3434,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_project_api_v1_sync_projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
             };
             /** @description Validation Error */
             422: {

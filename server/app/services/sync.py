@@ -25,6 +25,7 @@ from app.context import AppContext
 from app.db.models import Blob, LicensedDevice, Project, ProjectEntry, ProjectRecord, ProjectRevision, User
 from app.errors import ApiError
 from app.services import vault
+from app.ai import indexer
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,7 +150,22 @@ async def delete_project(ctx: AppContext, session: AsyncSession, pusher: Pusher,
     if p.head_revision != expected_head:
         raise ApiError(409, "stale_base", "The project changed since you last synced.", head_revision=p.head_revision)
     p.status, p.deleted_at, p.updated_at = "deleted", ctx.clock.now(), ctx.clock.now()
+    await indexer.purge(ctx, session, p)  # vectors go in the same transaction (spec §3.5.4)
     await session.commit()
+
+
+async def set_ai_index(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID,
+                       enabled: bool) -> Project:
+    """"Include in AI" (D3-14): off purges the project's vectors now; on re-indexes it."""
+    p = await get_project(session, user_id, project_id, lock=True)
+    if p.ai_index != enabled:
+        p.ai_index, p.updated_at = enabled, ctx.clock.now()
+        if enabled:
+            await indexer.enqueue(ctx, session, p)
+        else:
+            await indexer.purge(ctx, session, p)
+    await session.commit()
+    return p
 
 
 # ------------------------------------------------------------------- trees --
@@ -346,6 +362,7 @@ async def commit(
     p.head_revision, p.head_root, p.total_bytes, p.story_count = new_rev, root_hash, total, story_count
     p.format_version, p.schema_version = manifest["format_version"], manifest["schema_version"]
     p.app_version, p.last_save_id, p.updated_at = manifest["app_version"], manifest["save_id"], now
+    await indexer.enqueue(ctx, session, p)  # same transaction as the new head (spec §3.5.1)
     await session.commit()
     return CommitResult(new_rev, root_hash, False)
 

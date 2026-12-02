@@ -23,6 +23,7 @@ from app.api.sync_schemas import (
     ProjectCreateIn,
     ProjectListOut,
     ProjectOut,
+    ProjectPatchIn,
     ProvenanceSignIn,
     ProvenanceSignOut,
     PublicStampOut,
@@ -41,6 +42,7 @@ from app.api.v1.sync_deps import SyncPrincipal, sync_read, sync_write
 from app.context import AppContext
 from app.db.models import Project, ProjectRevision, User
 from app.errors import ApiError
+from app.ai import indexer
 from app.services import provenance, stamp_keys, sync, vault
 from app.services.audit import Actor
 
@@ -68,6 +70,8 @@ async def project_out(ctx: AppContext, session: AsyncSession, p: Project) -> Pro
         total_bytes=p.total_bytes,
         created_at=p.created_at,
         updated_at=p.updated_at,
+        ai_index=p.ai_index,
+        ai_state=(await indexer.status(session, p, ctx.embedder.model_id)).state,
     )
 
 
@@ -136,6 +140,19 @@ async def get_project(
     session: AsyncSession = Depends(get_session),
 ) -> ProjectOut:
     return await project_out(ctx, session, await sync.get_project(session, p.pusher.user.id, project_id))
+
+
+@router.patch(f"{P}/projects/{{project_id}}", response_model=ProjectOut)
+async def patch_project(
+    project_id: uuid.UUID,
+    body: ProjectPatchIn,
+    p: SyncPrincipal = Depends(sync_write),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> ProjectOut:
+    """"Include in AI" (D3-14). Turning it off deletes the project's search index immediately."""
+    project = await sync.set_ai_index(ctx, session, p.pusher.user.id, project_id, body.ai_index)
+    return await project_out(ctx, session, project)
 
 
 @router.delete(f"{P}/projects/{{project_id}}", status_code=204)

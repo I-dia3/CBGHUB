@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -264,6 +264,33 @@ class AdminStampKeyOut(BaseModel):
     public_key_fingerprint: str
 
 
+class AiUsageDayOut(BaseModel):
+    day: date
+    requests: int
+    input_tokens: int
+    output_tokens: int
+    dropped: int
+    errors: int
+
+
+class AiIndexOut(BaseModel):
+    """One cloud project's search index: state and counts only (no title, ids or content)."""
+
+    kind: str
+    ai_index: bool
+    state: str
+    sources: int
+    chunks: int
+    lag: int
+
+
+class AdminAiOut(BaseModel):
+    """Counts, tokens, drops and index status only (D3-15). Never prompts, queries or content."""
+
+    usage: list[AiUsageDayOut]
+    index: list[AiIndexOut]
+
+
 class AdminUserDetail(BaseModel):
     user: UserOut
     version: int
@@ -281,6 +308,8 @@ class AdminUserDetail(BaseModel):
     stamp_keys: list[AdminStampKeyOut] = []
     can_rotate_stamp: bool = False
     can_mark_compromised: bool = False
+    # Phase 03 (additive)
+    ai: AdminAiOut | None = None
 
 
 class AdminActionOut(BaseModel):

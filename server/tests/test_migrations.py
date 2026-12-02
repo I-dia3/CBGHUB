@@ -13,7 +13,7 @@ def test_downgrade_then_upgrade_and_no_drift(alembic):
     assert up.returncode == 0, up.stderr
     check = alembic("check")
     assert check.returncode == 0, check.stdout + check.stderr
-    assert alembic("current").stdout.strip().startswith("0002")
+    assert alembic("current").stdout.strip().startswith("0003")
 
 
 async def test_extensions_and_seed(owner_engine: AsyncEngine):

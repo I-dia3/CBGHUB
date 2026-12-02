@@ -136,3 +136,20 @@ def test_prod_requires_phase02_secrets_distinct_and_valid():
         make(cbg_stamp_authority_key_id="dev-1")
     with pytest.raises(ValidationError, match="s3"):
         make(cbg_blob_store="s3")
+
+
+# Phase 03: AI settings in prod
+def test_prod_ai_guard():
+    prod = make
+    assert prod().cbg_ai_enabled  # vLLM by URL, no key needed
+    with pytest.raises(ValidationError, match="tests only"):
+        prod(cbg_llm_provider="cassette")
+    with pytest.raises(ValidationError, match="tests only"):
+        prod(cbg_embed_provider="fake")
+    with pytest.raises(ValidationError, match="cbg_llm_api_key"):
+        prod(cbg_llm_provider="fireworks", cbg_llm_base_url="https://api.fireworks.ai/inference/v1")
+    with pytest.raises(ValidationError, match="https"):
+        prod(cbg_llm_provider="together", cbg_llm_base_url="http://api.together.xyz/v1", cbg_llm_api_key="k")
+    assert prod(cbg_ai_enabled=False, cbg_llm_provider="cassette").cbg_ai_enabled is False
+    with pytest.raises(ValidationError, match="cbg_llm_models"):
+        prod(cbg_llm_models="cbg-standard=x|1|1|1")

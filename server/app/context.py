@@ -29,6 +29,9 @@ class AppContext:
     license_public_key: bytes = b""
     # Phase 02: object store for encrypted vault blobs (app.services.vault.BlobStore)
     blob_store: Any = None
+    # Phase 03: chat upstream (app.ai.upstream) and embedder (app.ai.embedder)
+    llm: Any = None
+    embedder: Any = None
 
     def __post_init__(self) -> None:
         self.license_public_key = bytes(branch_core.public_key_from_seed(self.license_seed))

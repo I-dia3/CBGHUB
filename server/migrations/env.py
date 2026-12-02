@@ -7,7 +7,7 @@ from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import Settings
-from app.db.models import Base
+from app.db.models import Base, HalfVec
 
 config = context.config
 target_metadata = Base.metadata
@@ -17,8 +17,15 @@ def _url() -> str:
     return config.attributes.get("url") or os.environ.get("MIGRATION_DATABASE_URL") or Settings().migration_database_url
 
 
+def _compare_type(ctx, inspected_column, metadata_column, inspected_type, metadata_type):  # noqa: ANN001
+    """pgvector columns reflect without their dimension; compare by kind only."""
+    if isinstance(metadata_type, HalfVec):
+        return not isinstance(inspected_type, HalfVec)
+    return None  # default comparison
+
+
 def _do_run(connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+    context.configure(connection=connection, target_metadata=target_metadata, compare_type=_compare_type)
     with context.begin_transaction():
         context.run_migrations()
 

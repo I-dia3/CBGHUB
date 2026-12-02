@@ -50,6 +50,31 @@
         "title": "AdminActionOut",
         "type": "object"
       },
+      "AdminAiOut": {
+        "description": "Counts, tokens, drops and index status only (D3-15). Never prompts, queries or content.",
+        "properties": {
+          "index": {
+            "items": {
+              "$ref": "#/components/schemas/AiIndexOut"
+            },
+            "title": "Index",
+            "type": "array"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/AiUsageDayOut"
+            },
+            "title": "Usage",
+            "type": "array"
+          }
+        },
+        "required": [
+          "usage",
+          "index"
+        ],
+        "title": "AdminAiOut",
+        "type": "object"
+      },
       "AdminStampKeyOut": {
         "properties": {
           "compromised_at": {
@@ -137,6 +162,16 @@
             },
             "title": "Active Seats",
             "type": "object"
+          },
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminAiOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "allowed_status_actions": {
             "items": {
@@ -325,6 +360,360 @@
           "created_at"
         ],
         "title": "AdminUserSummary",
+        "type": "object"
+      },
+      "AiIndexOut": {
+        "description": "One cloud project's search index: state and counts only (no title, ids or content).",
+        "properties": {
+          "ai_index": {
+            "title": "Ai Index",
+            "type": "boolean"
+          },
+          "chunks": {
+            "title": "Chunks",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lag": {
+            "title": "Lag",
+            "type": "integer"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ai_index",
+          "state",
+          "sources",
+          "chunks",
+          "lag"
+        ],
+        "title": "AiIndexOut",
+        "type": "object"
+      },
+      "AiUsageDayOut": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "requests",
+          "input_tokens",
+          "output_tokens",
+          "dropped",
+          "errors"
+        ],
+        "title": "AiUsageDayOut",
+        "type": "object"
+      },
+      "AnchorIn": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "plot_node_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plot Node Id"
+          },
+          "scene_ids": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.:-]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Scene Ids",
+            "type": "array"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          }
+        },
+        "title": "AnchorIn",
+        "type": "object"
+      },
+      "AssistIn": {
+        "additionalProperties": false,
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/AnchorIn",
+            "default": {
+              "scene_ids": []
+            }
+          },
+          "client_revision": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Revision"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "feature": {
+            "maxLength": 64,
+            "title": "Feature",
+            "type": "string"
+          },
+          "intent": {
+            "maxLength": 64,
+            "title": "Intent",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "recent_rejections": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Recent Rejections",
+            "type": "array"
+          },
+          "send_brief": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Brief"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "universe_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe Id"
+          },
+          "writer_brief": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Brief"
+          },
+          "writer_input": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Input"
+          }
+        },
+        "required": [
+          "project_id",
+          "feature",
+          "intent"
+        ],
+        "title": "AssistIn",
+        "type": "object"
+      },
+      "AssistOut": {
+        "properties": {
+          "dropped": {
+            "$ref": "#/components/schemas/DroppedOut"
+          },
+          "index_lag": {
+            "title": "Index Lag",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": true,
+            "description": "Branch AssistantResult wire object (WIRE_SCHEMA)",
+            "title": "Result",
+            "type": "object"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result",
+          "sources",
+          "dropped",
+          "request_id",
+          "model",
+          "revision",
+          "index_lag"
+        ],
+        "title": "AssistOut",
         "type": "object"
       },
       "AuditEntryOut": {
@@ -693,6 +1082,31 @@
         "title": "BlobPutOut",
         "type": "object"
       },
+      "CanonRefIn": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "entity_type": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Entity Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_type",
+          "entity_id"
+        ],
+        "title": "CanonRefIn",
+        "type": "object"
+      },
       "ChainReportOut": {
         "properties": {
           "checked": {
@@ -882,6 +1296,186 @@
         "title": "CommitOut",
         "type": "object"
       },
+      "ConsultIn": {
+        "additionalProperties": false,
+        "properties": {
+          "client_revision": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Revision"
+          },
+          "lens": {
+            "anyOf": [
+              {
+                "enum": [
+                  "contradiction",
+                  "gap",
+                  "logic",
+                  "world",
+                  "relationship"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "all",
+                "type": "string"
+              }
+            ],
+            "default": "all",
+            "title": "Lens"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "recent_rejections": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Recent Rejections",
+            "type": "array"
+          },
+          "send_brief": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Brief"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
+          },
+          "subjects": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CanonRefIn"
+            },
+            "maxItems": 20,
+            "title": "Subjects",
+            "type": "array"
+          },
+          "universe_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe Id"
+          },
+          "writer_brief": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Brief"
+          },
+          "writer_input": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Input"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "title": "ConsultIn",
+        "type": "object"
+      },
+      "ConsultOut": {
+        "properties": {
+          "dropped": {
+            "$ref": "#/components/schemas/DroppedOut"
+          },
+          "findings": {
+            "description": "Finding drafts: certainty check|gap, verbatim quotes only",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "index_lag": {
+            "title": "Index Lag",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "findings",
+          "sources",
+          "dropped",
+          "request_id",
+          "model",
+          "revision",
+          "index_lag"
+        ],
+        "title": "ConsultOut",
+        "type": "object"
+      },
       "DeviceActionIn": {
         "additionalProperties": false,
         "properties": {
@@ -981,6 +1575,37 @@
           "revoked_at"
         ],
         "title": "DeviceOut",
+        "type": "object"
+      },
+      "DroppedOut": {
+        "properties": {
+          "out_of_scope": {
+            "default": 0,
+            "title": "Out Of Scope",
+            "type": "integer"
+          },
+          "prose": {
+            "default": 0,
+            "title": "Prose",
+            "type": "integer"
+          },
+          "quotes": {
+            "default": 0,
+            "title": "Quotes",
+            "type": "integer"
+          },
+          "rejected": {
+            "default": 0,
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "schema": {
+            "default": 0,
+            "title": "Schema",
+            "type": "integer"
+          }
+        },
+        "title": "DroppedOut",
         "type": "object"
       },
       "EntitlementOut": {
@@ -1190,6 +1815,46 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IndexStatusOut": {
+        "properties": {
+          "chunks": {
+            "title": "Chunks",
+            "type": "integer"
+          },
+          "head_revision": {
+            "title": "Head Revision",
+            "type": "integer"
+          },
+          "indexed_revision": {
+            "title": "Indexed Revision",
+            "type": "integer"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "off",
+              "empty",
+              "updating",
+              "up_to_date",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "indexed_revision",
+          "head_revision",
+          "state",
+          "sources",
+          "chunks"
+        ],
+        "title": "IndexStatusOut",
         "type": "object"
       },
       "LeaseOut": {
@@ -1431,6 +2096,52 @@
         "title": "MissingOut",
         "type": "object"
       },
+      "ModelListOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "object": {
+            "const": "list",
+            "default": "list",
+            "title": "Object",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ModelListOut",
+        "type": "object"
+      },
+      "ModelOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "object": {
+            "const": "model",
+            "default": "model",
+            "title": "Object",
+            "type": "string"
+          },
+          "owned_by": {
+            "default": "cbg",
+            "title": "Owned By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ModelOut",
+        "type": "object"
+      },
       "ProjectCreateIn": {
         "additionalProperties": false,
         "properties": {
@@ -1493,6 +2204,29 @@
       },
       "ProjectOut": {
         "properties": {
+          "ai_index": {
+            "default": true,
+            "title": "Ai Index",
+            "type": "boolean"
+          },
+          "ai_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "empty",
+                  "updating",
+                  "up_to_date",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai State"
+          },
           "app_version": {
             "anyOf": [
               {
@@ -1605,6 +2339,20 @@
           "updated_at"
         ],
         "title": "ProjectOut",
+        "type": "object"
+      },
+      "ProjectPatchIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_index": {
+            "title": "Ai Index",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ai_index"
+        ],
+        "title": "ProjectPatchIn",
         "type": "object"
       },
       "ProvenanceSignIn": {
@@ -1922,6 +2670,76 @@
         "title": "ResetIn",
         "type": "object"
       },
+      "RetrieveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "k": {
+            "default": 8,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "kinds": {
+            "default": [
+              "passage",
+              "record"
+            ],
+            "items": {
+              "enum": [
+                "passage",
+                "record"
+              ],
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "query"
+        ],
+        "title": "RetrieveIn",
+        "type": "object"
+      },
+      "RetrieveOut": {
+        "properties": {
+          "index_lag": {
+            "title": "Index Lag",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources",
+          "revision",
+          "index_lag"
+        ],
+        "title": "RetrieveOut",
+        "type": "object"
+      },
       "RevisionListOut": {
         "properties": {
           "items": {
@@ -2108,6 +2926,145 @@
           "active_key"
         ],
         "title": "RotateOut",
+        "type": "object"
+      },
+      "SourceOut": {
+        "description": "A passage (verbatim excerpt, UTF-16 offsets into the head scene text) or a record id.",
+        "properties": {
+          "book": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Id"
+          },
+          "char_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Char End"
+          },
+          "char_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Char Start"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "kind": {
+            "enum": [
+              "passage",
+              "record"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "scene_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Id"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SourceOut",
         "type": "object"
       },
       "StaffLoginIn": {
@@ -3423,6 +4380,241 @@
         ]
       }
     },
+    "/api/v1/ai/assist": {
+      "post": {
+        "description": "Phase 10 features with server RAG: guard-validated Proposals, Ideas and questions, plus their sources.",
+        "operationId": "assist_api_v1_ai_assist_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assist",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/consult": {
+      "post": {
+        "description": "Phase 11 model review across every book: Finding drafts (check/gap) with verbatim quotes only.",
+        "operationId": "consult_api_v1_ai_consult_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Consult",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/index-status": {
+      "get": {
+        "description": "Index state and counts. Never contents.",
+        "operationId": "index_status_api_v1_ai_index_status_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Index Status",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/openai/v1/chat/completions": {
+      "post": {
+        "description": "OpenAI-compatible drop-in for Branch's structured-output calls (D3-6): the\n``response_format`` must be one of Branch's contract schemas. Streaming is\nbuffered until the guard has run.",
+        "operationId": "chat_completions_api_v1_ai_openai_v1_chat_completions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "OpenAI chat-completions request bound to a Branch contract schema",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Completions",
+        "tags": [
+          "ai",
+          "ai-openai"
+        ]
+      }
+    },
+    "/api/v1/ai/openai/v1/models": {
+      "get": {
+        "description": "Model aliases only; upstream names are never exposed.",
+        "operationId": "models_api_v1_ai_openai_v1_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "ai",
+          "ai-openai"
+        ]
+      }
+    },
+    "/api/v1/ai/retrieve": {
+      "post": {
+        "description": "Semantic search over the caller's project: verbatim passages and record ids (no LLM).",
+        "operationId": "retrieve_api_v1_ai_retrieve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetrieveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrieveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/auth/email/resend": {
       "post": {
         "operationId": "resend_verification_api_v1_auth_email_resend_post",
@@ -4307,6 +5499,58 @@
           }
         },
         "summary": "Get Project",
+        "tags": [
+          "sync"
+        ]
+      },
+      "patch": {
+        "description": "\"Include in AI\" (D3-14). Turning it off deletes the project's search index immediately.",
+        "operationId": "patch_project_api_v1_sync_projects__project_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Project",
         "tags": [
           "sync"
         ]

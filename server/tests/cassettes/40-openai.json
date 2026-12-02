@@ -1,0 +1,71 @@
+[
+  {
+    "name": "openai-wire",
+    "match": {
+      "specialist": "openai",
+      "schema": "wire"
+    },
+    "response": {
+      "content": {
+        "message": "Two thoughts on this scene.",
+        "questions": [
+          {
+            "text": "What is Mara waiting for?"
+          }
+        ],
+        "ideas": [],
+        "proposals": [
+          {
+            "kind": "update",
+            "entity_type": "manuscript_scene",
+            "entity_id": "mscene_1796181406775_wym72plwm5n",
+            "fields": [
+              {
+                "field": "text",
+                "value": "Rewritten prose for the whole scene.",
+                "values": null
+              }
+            ],
+            "records": [],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "openai-findings",
+    "match": {
+      "specialist": "openai",
+      "schema": "findings"
+    },
+    "response": {
+      "content": {
+        "findings": [
+          {
+            "certainty": "gap",
+            "title": "Unused setup",
+            "explanation": "A setup is never paid off.",
+            "subjects": [],
+            "quotes": [
+              {
+                "scene_id": "mscene_1796181406775_wym72plwm5n",
+                "text": "The bridge held."
+              }
+            ]
+          },
+          {
+            "certainty": "contradiction",
+            "title": "Dead acts",
+            "explanation": "Asserted.",
+            "subjects": [],
+            "quotes": []
+          }
+        ]
+      }
+    }
+  }
+]

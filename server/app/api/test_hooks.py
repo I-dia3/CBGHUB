@@ -22,6 +22,7 @@ from app.context import AppContext
 from app.errors import ApiError
 from app.db.models import User
 from app.security import totp
+from app.ai import indexer
 from app.services import admin, sync, vault
 from app.services.audit import Actor
 from app.services.mailer import OutboxMailer
@@ -39,6 +40,7 @@ SEED_STAFF = [
 SEED_STAFF_PASSWORD = "staff-password-123"
 
 TABLES = (
+    "rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
     "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
     "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
     "oauth_identities, creator_stamps, admin_audit_logs, staff_users, users"
@@ -101,7 +103,7 @@ async def reset(ctx: AppContext = Depends(get_ctx)) -> dict[str, str]:
             await conn.execute(text(f"TRUNCATE {TABLES} CASCADE"))
             await conn.execute(text("ALTER TABLE admin_audit_logs ENABLE TRIGGER USER"))
             await conn.execute(text("ALTER TABLE provenance_signatures ENABLE TRIGGER USER"))
-            await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14"))
+            await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14, ai_enabled = true"))
     finally:
         await engine.dispose()
     if isinstance(ctx.mailer, OutboxMailer):
@@ -186,3 +188,9 @@ async def sync_fixture(body: SyncFixtureIn, ctx: AppContext = Depends(get_ctx)) 
             entries=[(e["path"], bytes(e["sha256"]), e["size"]) for e in insp["entries"]], client_saved_at=None,
         )
     return {"project_id": str(project.id), "revision": result.revision}
+
+
+@router.post("/ai/run-index")
+async def run_index(ctx: AppContext = Depends(get_ctx)) -> dict[str, int]:
+    """E2E: run due index jobs inline (the E2E stack has no separate worker)."""
+    return {"ran": await indexer.run_pending(ctx, ctx.embedder, "e2e")}

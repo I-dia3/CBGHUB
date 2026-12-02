@@ -1,0 +1,56 @@
+[
+  {
+    "name": "repair-ok",
+    "match": {
+      "contains": [
+        "CASSETTE repair",
+        "not one valid JSON object"
+      ]
+    },
+    "response": {
+      "content": {
+        "message": null,
+        "questions": [
+          {
+            "text": "Which crossing matters most?"
+          }
+        ],
+        "ideas": [],
+        "proposals": []
+      }
+    }
+  },
+  {
+    "name": "repair-bad-first",
+    "match": {
+      "contains": [
+        "CASSETTE repair"
+      ]
+    },
+    "response": {
+      "content": "Sure! Here's my answer without JSON."
+    }
+  },
+  {
+    "name": "malformed",
+    "match": {
+      "contains": [
+        "CASSETTE malformed"
+      ]
+    },
+    "response": {
+      "content": "{not json"
+    }
+  },
+  {
+    "name": "upstream-down",
+    "match": {
+      "contains": [
+        "CASSETTE upstream-down"
+      ]
+    },
+    "response": {
+      "error": "status 503"
+    }
+  }
+]

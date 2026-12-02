@@ -1,0 +1,34 @@
+[
+  {
+    "name": "summary",
+    "match": {
+      "specialist": "story_architect"
+    },
+    "response": {
+      "content": {
+        "message": "The Crossing drifts from the plan: the bridge holds rather than breaks.",
+        "questions": [],
+        "ideas": [],
+        "proposals": [
+          {
+            "kind": "update",
+            "entity_type": "plot_node",
+            "entity_id": "node_1796181406773_8mw68w5bdf4",
+            "fields": [
+              {
+                "field": "actual_summary",
+                "value": "Mara waits, shaking; the bridge holds, barely.",
+                "values": null
+              }
+            ],
+            "records": [],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          }
+        ]
+      }
+    }
+  }
+]

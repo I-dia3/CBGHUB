@@ -15,6 +15,10 @@ argon2-cffi-bindings==26.2.0
     # via argon2-cffi
 asyncpg==0.32.0
     # via cbg-hub-server (pyproject.toml)
+certifi==2026.11.20
+    # via
+    #   httpcore
+    #   httpx
 cffi==2.1.1
     # via
     #   argon2-cffi-bindings
@@ -32,13 +36,20 @@ fastapi==0.165.0
 greenlet==3.5.6
     # via sqlalchemy
 h11==0.16.0
-    # via uvicorn
+    # via
+    #   httpcore
+    #   uvicorn
+httpcore==1.0.9
+    # via httpx
 httptools==0.9.0
     # via uvicorn
+httpx==0.29.0
+    # via cbg-hub-server (pyproject.toml)
 idna==3.20
     # via
     #   anyio
     #   email-validator
+    #   httpx
 mako==1.4.3
     # via alembic
 markupsafe==3.0.4

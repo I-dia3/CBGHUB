@@ -1,0 +1,526 @@
+"""Output guard (spec §5): server pre-validation of EVERY generation, both tiers.
+
+1. schema & Branch LIMITS (closed objects; out-of-shape items dropped)
+2. scope: every id, cite and subject exists in the project at head
+3. verbatim quotes (Branch's rule: trimmed, ≥ 8 UTF-16 units, exact substring
+   of the named scene's head prose); a Finding resting on a failed quote is dropped
+4. certainty: model Findings are ``check`` or ``gap`` only (D3-12)
+5. no ghostwriting: no proposal targets manuscript text; a prose-dump message is replaced
+6. memory: Branch rejection fingerprints, intentional and dismissed marks
+
+Branch's own ``OutputValidator`` stays the final gate; this guard only makes
+sure bad output never leaves the server.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Awaitable, Callable
+from dataclasses import asdict, dataclass
+from typing import Any
+
+import branch_core
+
+from app.ai import contract
+from app.ai.canon import Canon
+
+REFUSAL = (
+    "I can help you plan, question and shape this, but the prose is yours to write. "
+    "Want me to ask a few questions about the scene instead?"
+)
+PROSE_FIELDS = {"text", "prose", "content", "body", "manuscript", "draft", "scene_text", "words"}
+EFFECTS = {"dies", "incapacitated", "leaves", "returns"}
+
+ProseOf = Callable[[str], Awaitable[str | None]]
+
+
+@dataclass
+class Dropped:
+    quotes: int = 0
+    out_of_scope: int = 0
+    rejected: int = 0
+    prose: int = 0
+    schema: int = 0
+
+    def total(self) -> int:
+        return self.quotes + self.out_of_scope + self.rejected + self.prose + self.schema
+
+    def as_dict(self) -> dict[str, int]:
+        return asdict(self)
+
+    def header(self) -> str:
+        return ",".join(f"{k}={v}" for k, v in asdict(self).items())
+
+
+def empty_wire() -> dict[str, Any]:
+    return {"message": None, "questions": [], "ideas": [], "proposals": []}
+
+
+def parse_json(text: str) -> Any:
+    """Like Branch's ``toResult``: the outermost ``{…}`` of the reply, else None."""
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        return json.loads(text[start : end + 1])
+    except ValueError:
+        return None
+
+
+def looks_like_prose(message: str) -> bool:
+    """Fiction-formatted prose: long, no question, no list structure, and dialogue
+    or several narrative paragraphs (spec §5.5 heuristic)."""
+    m = message.strip()
+    if len(m) < 600 or "?" in m:
+        return False
+    if re.search(r"(?m)^\s*(?:[-*•]|\d+[.)])\s", m):
+        return False
+    quotes = len(re.findall(r"[“”\"]", m))
+    paragraphs = [p for p in re.split(r"\n\s*\n", m) if p.strip()]
+    narrative = len(re.findall(r"\b(?:he|she|they|I)\s+\w+ed\b", m, re.IGNORECASE))
+    return quotes >= 4 or (len(paragraphs) >= 3 and narrative >= 3)
+
+
+# ------------------------------------------------------------------ scope ---
+
+
+class Scope:
+    """The project's ids at head (Branch ``scopeOf``), plus refs created in the same proposal."""
+
+    def __init__(self, canon: Canon | None) -> None:
+        self.canon = canon
+
+    def has(self, entity_type: str, entity_id: Any) -> bool:
+        if self.canon is None:
+            return isinstance(entity_id, str) and bool(entity_id)  # no project context (OpenAI tier)
+        return isinstance(entity_id, str) and self.canon.in_scope(entity_type, entity_id)
+
+    def any(self, entity_id: Any) -> bool:
+        if self.canon is None:
+            return isinstance(entity_id, str) and bool(entity_id)
+        return isinstance(entity_id, str) and self.canon.any_scope(entity_id)
+
+
+def _cites(raw: Any, scope: Scope) -> list[dict[str, str]] | None:
+    if not isinstance(raw, list):
+        return None
+    out = []
+    for c in raw:
+        if not (isinstance(c, dict) and isinstance(c.get("entity_type"), str) and scope.has(c["entity_type"], c.get("entity_id"))):
+            return None
+        out.append({"entity_type": c["entity_type"], "entity_id": c["entity_id"]})
+    return out
+
+
+# ------------------------------------------------------------- field values --
+
+_Missing = object()
+
+
+def _wire_value(f: dict[str, Any]) -> Any:
+    """Branch ``toFields``: a non-empty ``values`` wins, else a string ``value``."""
+    if isinstance(f.get("values"), list) and f["values"]:
+        return f["values"]
+    if isinstance(f.get("value"), str):
+        return f["value"]
+    return _Missing
+
+
+def _clean(spec: dict[str, Any], v: Any, scope: Scope, group: set[str]) -> Any:
+    """Branch ``cleanValue`` (OutputValidator.ts), over wire values. ``_Missing`` = invalid."""
+    limits = contract.limits()
+
+    def in_scope(x: Any) -> bool:
+        if not isinstance(x, str):
+            return False
+        if x in group:
+            return True
+        return scope.has(spec["ref"], x) if spec.get("ref") else scope.any(x)
+
+    kind = spec.get("kind")
+    if kind == "text":
+        if not isinstance(v, str):
+            return _Missing
+        t = v.strip()
+        return t if t and len(t) <= limits["text"] else _Missing
+    if kind == "id":
+        return v if in_scope(v) else _Missing
+    if kind == "ids":
+        vals = v if isinstance(v, list) else None
+        if vals is None or len(vals) > 100 or not all(in_scope(x) for x in vals):
+            return _Missing
+        return list(dict.fromkeys(vals))
+    if kind == "enum":
+        if isinstance(v, list) and len(v) == 1:
+            v = v[0]
+        values = spec.get("values") or []
+        if not isinstance(v, str) or v not in values:
+            return _Missing
+        return (v == "true") if set(values) == {"true", "false"} else v
+    if kind == "position":
+        try:
+            n = int(v) if isinstance(v, str) and v.strip().lstrip("-").isdigit() else None
+        except ValueError:
+            n = None
+        return n if n is not None and 1 <= n <= 100_000 else _Missing
+    if kind == "tags":
+        if not isinstance(v, list) or len(v) > 30 or not all(isinstance(x, str) and x.strip() and len(x) <= 80 for x in v):
+            return _Missing
+        return [x.strip() for x in v]
+    if kind == "effects":
+        try:
+            items = json.loads(v) if isinstance(v, str) else None
+        except ValueError:
+            return _Missing
+        if not isinstance(items, list) or len(items) > 50:
+            return _Missing
+        ok = all(isinstance(x, dict) and scope.has("character", x.get("character_id")) and x.get("effect") in EFFECTS
+                 for x in items)
+        return [{"character_id": x["character_id"], "effect": x["effect"]} for x in items] if ok else _Missing
+    return _Missing
+
+
+def _fp_value(clean: Any) -> str:
+    return json.dumps(clean, ensure_ascii=False, separators=(",", ":"))
+
+
+def record_name(record: dict[str, Any]) -> str:
+    """Branch ``recordName``."""
+    n = record.get("name", record.get("title"))
+    if isinstance(n, str) and n.strip():
+        return n.strip()
+    t = record.get("text")
+    if isinstance(t, str):
+        return t[:47] + "…" if len(t) > 48 else t
+    return ""
+
+
+def create_key(entity_type: str, record: dict[str, Any]) -> str:
+    if entity_type == "relationship":
+        return f"{record.get('subject_id')}>{record.get('object_id')}"
+    return record_name(record)
+
+
+# ------------------------------------------------------------- wire result --
+
+
+def guard_wire(obj: Any, canon: Canon | None, rejected: set[str], dropped: Dropped) -> dict[str, Any]:
+    c = contract.contract()
+    limits = c["limits"]
+    allow: dict[str, dict[str, Any]] = c["field_allowlist"]
+    creatable = set(c["creatable"])
+    create_fields: dict[str, list[str]] = c["create_fields"]
+    scope = Scope(canon)
+    out = empty_wire()
+    if not isinstance(obj, dict):
+        dropped.schema += 1
+        return out
+
+    msg = obj.get("message")
+    if isinstance(msg, str) and msg.strip():
+        msg = msg.strip()[: limits["message"]]
+        if looks_like_prose(msg):
+            dropped.prose += 1
+            msg = REFUSAL
+        out["message"] = msg
+
+    qs = obj.get("questions") if isinstance(obj.get("questions"), list) else []
+    for q in qs[: limits["questions"]]:
+        t = q.get("text") if isinstance(q, dict) else None
+        if isinstance(t, str) and t.strip() and len(t) <= limits["text"]:
+            out["questions"].append({"text": t.strip()})
+        else:
+            dropped.schema += 1
+    dropped.schema += max(0, len(qs) - limits["questions"])
+
+    ideas = obj.get("ideas") if isinstance(obj.get("ideas"), list) else []
+    for i in ideas[: limits["ideas"]]:
+        if not isinstance(i, dict) or not isinstance(i.get("text"), str) or not i["text"].strip() \
+                or len(i["text"].strip()) > limits["ideaText"] or not isinstance(i.get("idea_type"), str):
+            dropped.schema += 1
+            continue
+        cites = _cites(i.get("cites", []), scope)
+        if cites is None:
+            dropped.out_of_scope += 1
+            continue
+        text = i["text"].strip()
+        if branch_core.idea_fingerprint(text) in rejected:
+            dropped.rejected += 1
+            continue
+        out["ideas"].append({"text": text, "idea_type": i["idea_type"], "cites": cites})
+    dropped.schema += max(0, len(ideas) - limits["ideas"])
+
+    props = obj.get("proposals") if isinstance(obj.get("proposals"), list) else []
+    for p in props[: limits["proposals"]]:
+        kept = _guard_proposal(p, scope, rejected, dropped, allow, creatable, create_fields, limits)
+        if kept is not None:
+            out["proposals"].append(kept)
+    dropped.schema += max(0, len(props) - limits["proposals"])
+    return out
+
+
+def _base(p: dict[str, Any], limits: dict[str, int]) -> dict[str, Any]:
+    r = p.get("rationale")
+    return {
+        "kind": p["kind"], "entity_type": p.get("entity_type"), "entity_id": None, "fields": [], "records": [],
+        "idea_text": None, "idea_type": None,
+        "rationale": r.strip()[: limits["rationale"]] if isinstance(r, str) and r.strip() else None,
+        "cites": [],
+    }
+
+
+def _targets_prose(entity_type: Any, field: Any) -> bool:
+    return entity_type in ("manuscript", "manuscript_scene", "manuscript_chapter") or (
+        isinstance(field, str) and field.lower() in PROSE_FIELDS and entity_type not in ("canon_note",)
+    )
+
+
+def _guard_proposal(
+    p: Any, scope: Scope, rejected: set[str], dropped: Dropped, allow: dict[str, dict[str, Any]],
+    creatable: set[str], create_fields: dict[str, list[str]], limits: dict[str, int],
+) -> dict[str, Any] | None:
+    if not isinstance(p, dict) or p.get("kind") not in ("update", "create", "idea"):
+        dropped.schema += 1
+        return None
+    cites = _cites(p.get("cites", []), scope)
+    if cites is None:
+        dropped.out_of_scope += 1
+        return None
+    out = _base(p, limits)
+    out["cites"] = cites
+    kind, et = p["kind"], p.get("entity_type")
+
+    if kind == "idea":
+        t = p.get("idea_text")
+        if not isinstance(t, str) or not t.strip() or len(t.strip()) > limits["ideaText"]:
+            dropped.schema += 1
+            return None
+        if branch_core.idea_fingerprint(t.strip()) in rejected:
+            dropped.rejected += 1
+            return None
+        out.update(entity_type="idea", idea_text=t.strip(),
+                   idea_type=p.get("idea_type") if isinstance(p.get("idea_type"), str) else None)
+        return out
+
+    if kind == "update":
+        fields = p.get("fields") if isinstance(p.get("fields"), list) else []
+        spec = allow.get(et) if isinstance(et, str) else None
+        if spec is None:
+            if any(isinstance(f, dict) and _targets_prose(et, f.get("field")) for f in fields) or _targets_prose(et, None):
+                dropped.prose += 1
+            else:
+                dropped.schema += 1
+            return None
+        eid = p.get("entity_id")
+        if not scope.has(et, eid):
+            dropped.out_of_scope += 1
+            return None
+        out["entity_id"] = eid
+        for f in fields:
+            name = f.get("field") if isinstance(f, dict) else None
+            fspec = spec.get(name) if isinstance(name, str) else None
+            if fspec is None:
+                if _targets_prose(et, name):
+                    dropped.prose += 1
+                else:
+                    dropped.schema += 1
+                continue
+            raw = _wire_value(f)
+            clean = _Missing if raw is _Missing else _clean(fspec, raw, scope, set())
+            if clean is _Missing:
+                if fspec.get("kind") in ("id", "ids", "effects"):
+                    dropped.out_of_scope += 1
+                else:
+                    dropped.schema += 1
+                continue
+            if branch_core.field_fingerprint(et, eid, name, _fp_value(clean)) in rejected:
+                dropped.rejected += 1
+                continue
+            out["fields"].append({"field": name, "value": f.get("value") if isinstance(f.get("value"), str) else None,
+                                  "values": f.get("values") if isinstance(f.get("values"), list) else None})
+        return out if out["fields"] else None
+
+    # create
+    records = p.get("records") if isinstance(p.get("records"), list) else []
+    group = {r["ref"] for r in records if isinstance(r, dict) and isinstance(r.get("ref"), str)}
+    for r in records[: limits["records"]]:
+        ret = r.get("entity_type") if isinstance(r, dict) else None
+        if ret not in creatable or not isinstance(r.get("ref"), str):
+            if isinstance(r, dict) and any(isinstance(f, dict) and _targets_prose(ret, f.get("field"))
+                                           for f in r.get("fields") or []):
+                dropped.prose += 1
+            else:
+                dropped.schema += 1
+            continue
+        spec = {**{k: {"kind": "text"} for k in create_fields.get(ret, [])}, **allow.get(ret, {})}
+        for k in ("parent_id", "world_id", "subject_id", "object_id", "entity_id"):
+            if k in spec and spec[k].get("kind") == "text":
+                spec[k] = {"kind": "id"}
+        if "is_major_event" in spec or "is_key_scene" in spec:
+            for k in ("is_major_event", "is_key_scene"):
+                if k in spec:
+                    spec[k] = {"kind": "enum", "values": ["true", "false"]}
+        record: dict[str, Any] = {}
+        fields_out = []
+        bad = False
+        for f in r.get("fields") or []:
+            name = f.get("field") if isinstance(f, dict) else None
+            fspec = spec.get(name) if isinstance(name, str) else None
+            if fspec is None:
+                if _targets_prose(ret, name):
+                    dropped.prose += 1
+                    bad = True
+                continue
+            raw = _wire_value(f)
+            clean = _Missing if raw is _Missing else _clean(fspec, raw, scope, group)
+            if clean is _Missing:
+                continue
+            if name in ("name", "title") and isinstance(clean, str) and len(clean) > limits["name"]:
+                continue
+            record[name] = clean
+            fields_out.append({"field": name, "value": f.get("value") if isinstance(f.get("value"), str) else None,
+                               "values": f.get("values") if isinstance(f.get("values"), list) else None})
+        if bad or not fields_out:
+            dropped.schema += 0 if bad else 1
+            continue
+        if branch_core.create_fingerprint(ret, create_key(ret, record)) in rejected:
+            dropped.rejected += 1
+            continue
+        out["records"].append({"ref": r["ref"], "entity_type": ret, "fields": fields_out})
+    dropped.schema += max(0, len(records) - limits["records"])
+    if not out["records"]:
+        return None
+    out["entity_type"] = et if isinstance(et, str) else out["records"][0]["entity_type"]
+    return out
+
+
+# ---------------------------------------------------------------- findings --
+
+
+def _subject_key(subjects: list[dict[str, str]]) -> str:
+    return "|".join(sorted(f"{s['entity_type']}:{s['entity_id']}" for s in subjects))
+
+
+def _utf16_index(haystack: str, needle: str) -> int:
+    i = haystack.find(needle)
+    return -1 if i < 0 else len(haystack[:i].encode("utf-16-le")) // 2
+
+
+async def guard_findings(
+    obj: Any, canon: Canon, lens: str, prose_of: ProseOf, dropped: Dropped, *, taken: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Branch ``validateModelFindings`` plus server memory: dismissed fingerprints
+    and intentional marks whose evidence is unchanged are dropped."""
+    taken = taken if taken is not None else set()
+    scope = Scope(canon)
+    if not isinstance(obj, dict) or not isinstance(obj.get("findings"), list):
+        dropped.schema += 1
+        return []
+    raw = obj["findings"]
+    cap = contract.contract()["model_findings_cap"]
+    dismissed = {m.get("fingerprint") for m in canon.dismissed}
+    intentional = {(m.get("fingerprint"), m.get("evidence")) for m in canon.intentional}
+    kept: list[dict[str, Any]] = []
+    for x in raw[:cap]:
+        if not isinstance(x, dict):
+            dropped.schema += 1
+            continue
+        title = x["title"].strip()[:240] if isinstance(x.get("title"), str) else ""
+        explanation = x["explanation"].strip()[:1200] if isinstance(x.get("explanation"), str) else ""
+        if not title or not explanation or x.get("certainty") not in ("check", "gap"):
+            dropped.schema += 1  # includes any model-asserted contradiction (D3-12)
+            continue
+        subjects: list[dict[str, str]] = []
+        out_of_scope = False
+        for s in x.get("subjects") if isinstance(x.get("subjects"), list) else []:
+            if isinstance(s, dict) and isinstance(s.get("entity_type"), str) and scope.has(s["entity_type"], s.get("entity_id")):
+                subjects.append({"entity_type": s["entity_type"], "entity_id": s["entity_id"]})
+            else:
+                out_of_scope = True
+        passages: list[dict[str, Any]] = []
+        fabricated = False
+        for q in x.get("quotes") if isinstance(x.get("quotes"), list) else []:
+            scene = canon.scenes.get(q.get("scene_id")) if isinstance(q, dict) and isinstance(q.get("scene_id"), str) else None
+            quote = q.get("text") if isinstance(q, dict) and isinstance(q.get("text"), str) else ""
+            prose = await prose_of(scene.id) if scene else None
+            if scene and prose is not None and branch_core.contains_verbatim(prose, quote):
+                t = branch_core.js_trim(quote)
+                excerpt = branch_core.utf16_slice(t, 0, 1000)
+                start = _utf16_index(prose, t)
+                passages.append({
+                    "kind": "passage", "scene_id": scene.id, "chapter_id": scene.chapter_id, "story_id": scene.story_id,
+                    "excerpt": excerpt, "char_start": start, "char_end": start + branch_core.utf16_len(t),
+                    "label": f"“{scene.title}”",
+                })
+            else:
+                fabricated = True
+        if out_of_scope:
+            dropped.out_of_scope += 1
+            continue
+        if fabricated:
+            dropped.quotes += 1
+            continue
+        if not subjects and not passages:
+            dropped.schema += 1
+            continue
+        for ps in passages:
+            if not any(s["entity_type"] == "manuscript_scene" and s["entity_id"] == ps["scene_id"] for s in subjects):
+                subjects.append({"entity_type": "manuscript_scene", "entity_id": ps["scene_id"]})
+        rule = x.get("rule") if x.get("rule") in contract.MODEL_RULES and lens == "world" else "model"
+        key = f"{lens}|{_subject_key(subjects)}"
+        fingerprint = f"model:{rule}|{key}"
+        evidence = branch_core.branch_hash(bytes(branch_core.jcs(json.dumps([p["excerpt"] for p in passages]))).decode())
+        if key in taken:
+            dropped.schema += 1
+            continue
+        if fingerprint in dismissed or (fingerprint, evidence) in intentional:
+            dropped.rejected += 1
+            continue
+        taken.add(key)
+        records = []
+        for s in subjects:
+            if s["entity_type"] == "manuscript_scene":
+                continue
+            rec = canon.record(s["entity_type"], s["entity_id"])
+            records.append({"kind": "record", "ref": s, "label": rec.name if rec else s["entity_type"].replace("_", " ")})
+        kept.append({
+            "fingerprint": fingerprint, "evidence": evidence, "lens": lens, "rule": rule, "certainty": x["certainty"],
+            "title": title, "explanation": explanation, "subjects": subjects, "sources": passages + records,
+        })
+    dropped.schema += max(0, len(raw) - cap)
+    return kept
+
+
+def guard_findings_structural(obj: Any, dropped: Dropped) -> dict[str, Any]:
+    """OpenAI tier without project context: shape, limits and certainty only
+    (Branch re-checks scope and quotes against its own prose)."""
+    if not isinstance(obj, dict) or not isinstance(obj.get("findings"), list):
+        dropped.schema += 1
+        return {"findings": []}
+    out = []
+    for x in obj["findings"][: contract.contract()["model_findings_cap"]]:
+        ok = (
+            isinstance(x, dict) and x.get("certainty") in ("check", "gap")
+            and isinstance(x.get("title"), str) and x["title"].strip()
+            and isinstance(x.get("explanation"), str) and x["explanation"].strip()
+            and isinstance(x.get("subjects", []), list) and isinstance(x.get("quotes", []), list)
+        )
+        if not ok:
+            dropped.schema += 1
+            continue
+        quotes = [q for q in x.get("quotes", []) if isinstance(q, dict) and isinstance(q.get("scene_id"), str)
+                  and isinstance(q.get("text"), str) and branch_core.utf16_len(branch_core.js_trim(q["text"])) >= 8]
+        if len(quotes) != len(x.get("quotes", [])):
+            dropped.quotes += 1
+            continue
+        subjects = [s for s in x.get("subjects", []) if isinstance(s, dict) and isinstance(s.get("entity_type"), str)
+                    and isinstance(s.get("entity_id"), str)]
+        item = {"certainty": x["certainty"], "title": x["title"].strip()[:240],
+                "explanation": x["explanation"].strip()[:1200],
+                "subjects": [{"entity_type": s["entity_type"], "entity_id": s["entity_id"]} for s in subjects],
+                "quotes": [{"scene_id": q["scene_id"], "text": q["text"]} for q in quotes]}
+        if isinstance(x.get("rule"), str):
+            item["rule"] = x["rule"]
+        out.append(item)
+    return {"findings": out}

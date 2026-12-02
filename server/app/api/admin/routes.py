@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import func, select
@@ -34,10 +34,14 @@ from app.api.schemas import (
     StatusActionIn,
     VaultSummaryOut,
     AdminStampKeyOut,
+    AdminAiOut,
+    AiIndexOut,
+    AiUsageDayOut,
 )
 from app.api.v1.routes import device_out, ent_out, user_out
 from app.context import AppContext
-from app.db.models import AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
+from app.ai import indexer
+from app.db.models import AiUsage, AdminAuditLog, CreatorStamp, LicensedDevice, Project, ProjectRevision, StaffUser, User
 from app.domain.entitlement import evaluate
 from app.domain.rules import CAPABILITIES, ENTITLEMENT_FIELDS, allowed_status_actions, can
 from app.errors import ApiError
@@ -188,6 +192,7 @@ async def _detail(ctx: AppContext, session: AsyncSession, viewer: StaffPrincipal
         can_manage_devices=can(role, "devices.manage"),
         recent_audit=[audit_out(r) for r in recent],
         vault=await _vault_summary(session, user),
+        ai=await _ai_summary(ctx, session, user),
         stamp_keys=await _stamp_keys(session, user.id),
         can_rotate_stamp=can(role, "stamp.rotate"),
         can_mark_compromised=can(role, "stamp.compromise"),
@@ -312,6 +317,29 @@ async def _vault_summary(session: AsyncSession, user: User) -> VaultSummaryOut:
         bytes_used=await vault.bytes_used(session, user.id),
         revisions=int(revisions or 0),
         last_sync_at=max((p.updated_at for p in projects if p.head_revision > 0), default=None),
+    )
+
+
+async def _ai_summary(ctx: AppContext, session: AsyncSession, user: User) -> AdminAiOut:
+    """Counts only (D3-15): daily totals across features, and per-project index state."""
+    since = ctx.clock.now().date() - timedelta(days=13)
+    rows = (
+        await session.execute(
+            select(AiUsage.day, func.sum(AiUsage.requests), func.sum(AiUsage.input_tokens),
+                   func.sum(AiUsage.output_tokens), func.sum(AiUsage.dropped), func.sum(AiUsage.errors))
+            .where(AiUsage.user_id == user.id, AiUsage.day >= since)
+            .group_by(AiUsage.day).order_by(AiUsage.day.desc())
+        )
+    ).all()
+    index = []
+    for p in await sync.list_projects(session, user.id):
+        st = await indexer.status(session, p, ctx.embedder.model_id)
+        index.append(AiIndexOut(kind=p.kind, ai_index=p.ai_index, state=st.state, sources=st.sources,
+                                chunks=st.chunks, lag=max(0, st.head_revision - st.indexed_revision)))
+    return AdminAiOut(
+        usage=[AiUsageDayOut(day=d, requests=int(r), input_tokens=int(i), output_tokens=int(o), dropped=int(x),
+                             errors=int(e)) for d, r, i, o, x, e in rows],
+        index=index,
     )
 
 

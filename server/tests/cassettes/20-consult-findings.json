@@ -1,0 +1,105 @@
+[
+  {
+    "name": "findings",
+    "match": {
+      "specialist": "continuity_showrunner",
+      "lens": "gap",
+      "contains": [
+        "CASSETTE findings"
+      ]
+    },
+    "response": {
+      "content": {
+        "findings": [
+          {
+            "certainty": "gap",
+            "title": "Mara's fear of the bridge is never paid off",
+            "explanation": "The Crossing sets up her fear; nothing later returns to it.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_tf19ig9xpj9"
+              }
+            ],
+            "quotes": [
+              {
+                "scene_id": "mscene_1796181406775_wym72plwm5n",
+                "text": "The bridge held."
+              }
+            ]
+          },
+          {
+            "certainty": "check",
+            "title": "The bridge collapses?",
+            "explanation": "A scene says the bridge collapsed.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_hrirap24nws"
+              }
+            ],
+            "quotes": [
+              {
+                "scene_id": "mscene_1796181406775_wym72plwm5n",
+                "text": "The bridge collapsed into the river."
+              }
+            ]
+          },
+          {
+            "certainty": "gap",
+            "title": "Someone vanished",
+            "explanation": "An unknown character disappears.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_elsewhere"
+              }
+            ],
+            "quotes": []
+          },
+          {
+            "certainty": "contradiction",
+            "title": "Tobin is dead and acts",
+            "explanation": "Asserted contradiction.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_hrirap24nws"
+              }
+            ],
+            "quotes": []
+          },
+          {
+            "certainty": "gap",
+            "title": "Tobin's warning goes nowhere",
+            "explanation": "He says stay close; nothing follows.",
+            "subjects": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_hrirap24nws"
+              }
+            ],
+            "quotes": [
+              {
+                "scene_id": "mscene_1796181406776_n9ek6g01sn",
+                "text": "“Stay close,” Tobin said."
+              }
+            ]
+          },
+          {
+            "certainty": "gap",
+            "title": "The Hollow Reach's conflict is untouched",
+            "explanation": "Who remembers never comes up.",
+            "subjects": [
+              {
+                "entity_type": "world",
+                "entity_id": "world_1796181406769_ux5xr9sk30o"
+              }
+            ],
+            "quotes": []
+          }
+        ]
+      }
+    }
+  }
+]

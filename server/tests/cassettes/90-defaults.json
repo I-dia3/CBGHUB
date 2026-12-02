@@ -1,0 +1,45 @@
+[
+  {
+    "name": "default-editor",
+    "match": {
+      "specialist": "developmental_editor"
+    },
+    "response": {
+      "content": {
+        "message": "What would you like to explore?",
+        "questions": [
+          {
+            "text": "Where does this scene turn?"
+          }
+        ],
+        "ideas": [],
+        "proposals": []
+      }
+    }
+  },
+  {
+    "name": "default-brainstorm",
+    "match": {
+      "specialist": "brainstorm_partner"
+    },
+    "response": {
+      "content": {
+        "message": null,
+        "questions": [],
+        "ideas": [
+          {
+            "text": "What if the bridge remembers every crossing?",
+            "idea_type": "plot",
+            "cites": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_tf19ig9xpj9"
+              }
+            ]
+          }
+        ],
+        "proposals": []
+      }
+    }
+  }
+]

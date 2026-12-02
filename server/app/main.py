@@ -15,7 +15,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
+from app.ai.embedder import make_embedder
+from app.ai.upstream import make_llm
 from app.api.admin.routes import router as admin_router
+from app.api.v1.ai_routes import router as ai_router
 from app.api.v1.routes import router as customer_router
 from app.api.v1.sync_routes import router as sync_router
 from app.clock import Clock, FrozenClock, SystemClock
@@ -60,7 +63,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 return JSONResponse({"code": "not_found", "message": "Not found."}, status_code=404)
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
-        if path.startswith(("/admin/", "/api/v1/auth", "/api/v1/me", "/api/v1/device", "/api/v1/sync", "/api/v1/provenance/sign")):
+        if path.startswith(("/admin/", "/api/v1/auth", "/api/v1/me", "/api/v1/device", "/api/v1/sync", "/api/v1/provenance/sign", "/api/v1/ai")):
             response.headers["Cache-Control"] = "no-store"
         if path.startswith("/admin/"):
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -68,7 +71,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
 
 def build_context(
-    settings: Settings, clock: Clock | None = None, mailer: Mailer | None = None, blob_store: Any = None
+    settings: Settings, clock: Clock | None = None, mailer: Mailer | None = None, blob_store: Any = None,
+    llm: Any = None, embedder: Any = None,
 ) -> AppContext:
     if clock is None:
         clock = (
@@ -91,6 +95,8 @@ def build_context(
         key_wrapper=LocalKeyWrapper(settings.cbg_kek_id, settings.kek_bytes, settings.retired_keks),
         license_seed=settings.license_signing_seed,
         blob_store=blob_store or make_blob_store(settings),
+        llm=llm or make_llm(settings),
+        embedder=embedder or make_embedder(settings),
     )
 
 
@@ -117,6 +123,7 @@ def create_app(settings: Settings | None = None, *, ctx: AppContext | None = Non
     install_handlers(app)
     app.include_router(customer_router)
     app.include_router(sync_router)
+    app.include_router(ai_router)
     app.include_router(admin_router)
     if settings.test_hooks_enabled:
         from app.api.test_hooks import router as test_router
@@ -129,6 +136,7 @@ def create_app(settings: Settings | None = None, *, ctx: AppContext | None = Non
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Content-Type", "X-CBG-CSRF", "X-Request-ID", "If-Match"],
+        expose_headers=["X-Request-ID", "x-cbg-dropped"],
         max_age=600,
     )
     return app

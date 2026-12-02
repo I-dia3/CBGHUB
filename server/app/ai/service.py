@@ -1,0 +1,319 @@
+"""Gateway operations behind ``/api/v1/ai/*`` (spec §2).
+
+The server reads the vault and writes nothing to it: every output is a
+guard-validated Proposal, Idea or Finding draft. Prompts, completions, queries
+and excerpts are never logged or stored; logs carry ids, feature, alias,
+token counts, latency and drop counts only.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+import uuid
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai import contract, fairuse, indexer, prompts
+from app.ai.canon import Canon, load_canon
+from app.ai.guard import Dropped, empty_wire, guard_findings, guard_findings_structural, guard_wire, parse_json
+from app.ai.retriever import Retrieval, retrieve
+from app.ai.upstream import ChatResult, UpstreamUnavailable, estimate_tokens
+from app.api.ai_schemas import AssistIn, ConsultIn, RetrieveIn
+from app.context import AppContext
+from app.db.models import Project
+from app.errors import ApiError
+from app.services import sync
+
+log = logging.getLogger("cbg.ai")
+
+UNAVAILABLE = "The Assistant is taking a break. Please try again in a few minutes."
+REPAIR = "That reply was not one valid JSON object for the schema. Reply again with the JSON object only."
+
+
+def unavailable() -> ApiError:
+    return ApiError(503, "ai_unavailable", UNAVAILABLE)
+
+
+def unsupported(message: str) -> ApiError:
+    return ApiError(400, "unsupported_request", message)
+
+
+async def _project(session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID) -> Project:
+    p = await sync.get_project(session, user_id, project_id)  # another user's id → 404
+    if not p.ai_index:
+        raise ApiError(409, "ai_excluded", "This project isn't included in AI. Turn on “Include in AI” to use it.")
+    return p
+
+
+def _brief(body: Any, canon: Canon) -> dict[str, Any] | None:
+    if body.send_brief is False:
+        return None
+    if body.writer_brief:
+        return body.writer_brief
+    return prompts.brief_from_profile(canon.profile)
+
+
+async def _generate(
+    ctx: AppContext, alias: str, messages: list[dict[str, str]], *, kind: str, meta: dict[str, Any],
+    dropped: Dropped,
+) -> tuple[Any, ChatResult]:
+    """One generation with one repair attempt. Returns (parsed or None, usage)."""
+    schema = contract.wire_schema() if kind == "wire" else contract.findings_schema()
+    name = "branch_assistant_result" if kind == "wire" else "branch_findings"
+    max_out = ctx.settings.cbg_ai_max_output_tokens
+    first = await ctx.llm.chat(alias, messages, schema_name=name, schema=schema, max_tokens=max_out,
+                               meta={**meta, "schema": kind})
+    parsed = parse_json(first.content)
+    used = ChatResult("", first.input_tokens, first.output_tokens)
+    if parsed is None:
+        retry = [*messages, {"role": "assistant", "content": first.content[:8000]}, {"role": "user", "content": REPAIR}]
+        second = await ctx.llm.chat(alias, retry, schema_name=name, schema=schema, max_tokens=max_out,
+                                    meta={**meta, "schema": kind, "repair": True})
+        parsed = parse_json(second.content)
+        used = ChatResult("", used.input_tokens + second.input_tokens, used.output_tokens + second.output_tokens)
+        if parsed is None:
+            dropped.schema += 1
+    return parsed, used
+
+
+async def _index_lag(session: AsyncSession, p: Project, model_id: str) -> int:
+    st = await indexer.status(session, p, model_id)
+    return max(0, st.head_revision - st.indexed_revision)
+
+
+def _log(event: str, **fields: Any) -> None:
+    log.info(event, extra={"cbg": fields})
+
+
+# ------------------------------------------------------------------- assist --
+
+
+async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body: AssistIn, request_id: str) -> dict[str, Any]:
+    spec = prompts.ROUTES.get((body.feature, body.intent))
+    if spec is None:
+        raise unsupported("This feature and intent are not supported by the CBG Assistant.")
+    p = await _project(session, user_id, body.project_id)
+    leased = await fairuse.admit(ctx, user_id, generation=True)
+    started = time.monotonic()
+    feature = f"assist:{spec.name}"
+    dropped = Dropped()
+    try:
+        canon = await load_canon(ctx, session, p)
+        a = body.anchor
+        anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
+        if a.plot_node_id:
+            anchor_records.append(("plot_node", a.plot_node_id))
+        scene_ids = list(a.scene_ids)
+        if spec is prompts.ARCHITECT and a.plot_node_id:
+            scene_ids += [s for s, r in ((s, canon.record("manuscript_scene", s)) for s in canon.scenes)
+                          if r and r.data.get("plot_node_id") == a.plot_node_id and s not in scene_ids]
+        names = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
+        query = " ".join(x for x in [prompts.TASKS[body.intent], *names, body.writer_input or ""] if x)
+        found = await retrieve(
+            ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+            anchor_records=anchor_records, anchor_scenes=scene_ids, full_anchor_scenes=spec.full_anchor_scenes,
+        )
+        messages = prompts.assist_messages(spec, canon, found, body, _brief(body, canon))
+        _cap_input(ctx, messages)
+        rejected = canon.rejected | set(body.recent_rejections)
+        try:
+            parsed, used = await _generate(ctx, spec.alias, messages, kind="wire",
+                                           meta={"specialist": spec.name, "feature": body.feature,
+                                                 "intent": body.intent}, dropped=dropped)
+        except UpstreamUnavailable:
+            await fairuse.record_usage(ctx, user_id, feature, errors=1)
+            raise unavailable() from None
+        result = guard_wire(parsed, canon, rejected, dropped) if parsed is not None else empty_wire()
+        lag = await _index_lag(session, p, ctx.embedder.model_id)
+        await session.rollback()  # read-only: never write to the vault
+    finally:
+        if leased:
+            await fairuse.release(ctx, user_id)
+    await fairuse.record_usage(ctx, user_id, feature, input_tokens=used.input_tokens,
+                               output_tokens=used.output_tokens, dropped=dropped.total())
+    _log("ai assist", user_id=str(user_id), feature=feature, model=spec.alias, input_tokens=used.input_tokens,
+         output_tokens=used.output_tokens, dropped=dropped.as_dict(), latency_ms=int(1000 * (time.monotonic() - started)))
+    return {
+        "result": result, "sources": found.sources(ordered=spec is prompts.ARCHITECT), "dropped": dropped.as_dict(),
+        "request_id": request_id, "model": spec.alias, "revision": canon.revision, "index_lag": lag,
+    }
+
+
+def _cap_input(ctx: AppContext, messages: list[dict[str, str]]) -> None:
+    """Retrieval budgets keep prompts far below the cap; refuse rather than truncate if not."""
+    if sum(estimate_tokens(m["content"]) for m in messages) > ctx.settings.cbg_ai_max_input_tokens:
+        raise ApiError(413, "request_too_large", "That request is too large for the Assistant. Try a smaller selection.")
+
+
+# ------------------------------------------------------------------ consult --
+
+
+async def consult(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body: ConsultIn, request_id: str) -> dict[str, Any]:
+    p = await _project(session, user_id, body.project_id)
+    leased = await fairuse.admit(ctx, user_id, generation=True, consult=True)
+    spec = prompts.SHOWRUNNER
+    feature = f"consult:{spec.name}"
+    lenses = list(contract.LENSES) if body.lens == "all" else [body.lens]
+    dropped = Dropped()
+    findings: list[dict[str, Any]] = []
+    sources: dict[tuple[Any, ...], dict[str, Any]] = {}
+    tokens_in = tokens_out = 0
+    started = time.monotonic()
+    try:
+        canon = await load_canon(ctx, session, p)
+        subjects = [(s.entity_type, s.entity_id) for s in body.subjects if canon.in_scope(s.entity_type, s.entity_id)]
+        names = [r.name for et, eid in subjects if (r := canon.record(et, eid))]
+        brief = _brief(body, canon)
+        taken: set[str] = set()
+
+        async def prose_of(scene_id: str) -> str | None:
+            return await canon.prose(session, scene_id)
+
+        for lens in lenses:
+            query = " ".join([prompts.LENS_LOOKS_FOR[lens], *names, body.writer_input or ""])
+            found: Retrieval = await retrieve(
+                ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+                anchor_records=subjects,
+            )
+            for s in found.sources(ordered=True):
+                sources.setdefault((s["kind"], s.get("scene_id"), s.get("char_start"), s.get("ref")), s)
+            messages = prompts.consult_messages(canon, found, lens, brief, body.writer_input)
+            _cap_input(ctx, messages)
+            try:
+                parsed, used = await _generate(ctx, spec.alias, messages, kind="findings",
+                                               meta={"specialist": spec.name, "lens": lens}, dropped=dropped)
+            except UpstreamUnavailable:
+                await fairuse.record_usage(ctx, user_id, feature, errors=1)
+                raise unavailable() from None
+            tokens_in += used.input_tokens
+            tokens_out += used.output_tokens
+            if parsed is not None:
+                findings += await guard_findings(parsed, canon, lens, prose_of, dropped, taken=taken)
+        lag = await _index_lag(session, p, ctx.embedder.model_id)
+        await session.rollback()
+    finally:
+        if leased:
+            await fairuse.release(ctx, user_id)
+    await fairuse.record_usage(ctx, user_id, feature, input_tokens=tokens_in, output_tokens=tokens_out,
+                               dropped=dropped.total())
+    _log("ai consult", user_id=str(user_id), feature=feature, model=spec.alias, lenses=len(lenses),
+         findings=len(findings), input_tokens=tokens_in, output_tokens=tokens_out, dropped=dropped.as_dict(),
+         latency_ms=int(1000 * (time.monotonic() - started)))
+    return {
+        "findings": findings, "sources": list(sources.values()), "dropped": dropped.as_dict(),
+        "request_id": request_id, "model": spec.alias, "revision": canon.revision, "index_lag": lag,
+    }
+
+
+# ----------------------------------------------------------------- retrieve --
+
+
+async def retrieve_sources(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body: RetrieveIn) -> dict[str, Any]:
+    p = await _project(session, user_id, body.project_id)
+    await fairuse.admit(ctx, user_id, generation=False)
+    canon = await load_canon(ctx, session, p)
+    found = await retrieve(ctx, session, canon, ctx.embedder, body.query, k=body.k, budget_tokens=12_000,
+                           kinds=tuple("passage" if k == "passage" else "record" for k in body.kinds))
+    lag = await _index_lag(session, p, ctx.embedder.model_id)
+    await session.rollback()
+    await fairuse.record_usage(ctx, user_id, "retrieve")
+    srcs = found.sources()
+    srcs.sort(key=lambda s: -(s.get("score") or 0))
+    return {"sources": srcs, "revision": canon.revision, "index_lag": lag}
+
+
+async def index_status(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID) -> dict[str, Any]:
+    p = await sync.get_project(session, user_id, project_id)
+    st = await indexer.status(session, p, ctx.embedder.model_id)
+    await session.rollback()
+    return {"indexed_revision": st.indexed_revision, "head_revision": st.head_revision, "state": st.state,
+            "sources": st.sources, "chunks": st.chunks}
+
+
+# --------------------------------------------------------- OpenAI-compatible --
+
+
+def _validate_openai(ctx: AppContext, body: Any) -> tuple[str, str, list[dict[str, str]], int]:
+    if not isinstance(body, dict):
+        raise unsupported("The request must be a JSON object.")
+    alias = body.get("model")
+    if alias not in ctx.settings.llm_models:
+        raise unsupported("Unknown model. Use cbg-standard, cbg-fast or cbg-review.")
+    rf = body.get("response_format")
+    js = rf.get("json_schema") if isinstance(rf, dict) and rf.get("type") == "json_schema" else None
+    schema = js.get("schema") if isinstance(js, dict) else None
+    kind = contract.schema_kind(schema) if schema is not None else None
+    if kind is None:
+        raise unsupported("Only Branch's structured-output contract schemas are accepted on this endpoint.")
+    raw = body.get("messages")
+    if not isinstance(raw, list) or not raw or len(raw) > 64:
+        raise unsupported("messages must be a non-empty list.")
+    messages: list[dict[str, str]] = []
+    for m in raw:
+        if not (isinstance(m, dict) and m.get("role") in ("system", "user", "assistant") and isinstance(m.get("content"), str)):
+            raise unsupported("Only text messages with system, user or assistant roles are accepted.")
+        messages.append({"role": m["role"], "content": m["content"]})
+    mt = body.get("max_tokens") or body.get("max_completion_tokens") or ctx.settings.cbg_ai_max_output_tokens
+    max_tokens = min(int(mt) if isinstance(mt, int) and mt > 0 else ctx.settings.cbg_ai_max_output_tokens,
+                     ctx.settings.cbg_ai_max_output_tokens)
+    return alias, kind, messages, max_tokens
+
+
+async def openai_chat(ctx: AppContext, user_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], Dropped, str]:
+    """Contract-bound drop-in (D3-6). Returns (completion, dropped, content)."""
+    alias, kind, client_messages, max_tokens = _validate_openai(ctx, body)
+    messages = [{"role": "system", "content": prompts.gateway_preamble(kind)}, *client_messages]
+    _cap_input(ctx, messages)
+    leased = await fairuse.admit(ctx, user_id, generation=True)
+    feature = f"openai:{kind}"
+    dropped = Dropped()
+    started = time.monotonic()
+    try:
+        schema = contract.wire_schema() if kind == "wire" else contract.findings_schema()
+        try:
+            res = await ctx.llm.chat(alias, messages, schema_name="branch_contract", schema=schema,
+                                     max_tokens=max_tokens, meta={"specialist": "openai", "schema": kind})
+        except UpstreamUnavailable:
+            await fairuse.record_usage(ctx, user_id, feature, errors=1)
+            raise unavailable() from None
+        parsed = parse_json(res.content)
+        if parsed is None:
+            dropped.schema += 1
+        if kind == "wire":
+            clean: Any = guard_wire(parsed, None, set(), dropped) if parsed is not None else empty_wire()
+        else:
+            clean = guard_findings_structural(parsed, dropped) if parsed is not None else {"findings": []}
+    finally:
+        if leased:
+            await fairuse.release(ctx, user_id)
+    await fairuse.record_usage(ctx, user_id, feature, input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+                               dropped=dropped.total())
+    _log("ai openai", user_id=str(user_id), feature=feature, model=alias, input_tokens=res.input_tokens,
+         output_tokens=res.output_tokens, dropped=dropped.as_dict(), latency_ms=int(1000 * (time.monotonic() - started)))
+    content = json.dumps(clean, ensure_ascii=False)
+    completion = {
+        "id": f"chatcmpl-{uuid.uuid4().hex}",
+        "object": "chat.completion",
+        "created": int(ctx.clock.now().timestamp()),
+        "model": alias,
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+    }
+    return completion, dropped, content
+
+
+def sse_chunks(completion: dict[str, Any], content: str, *, size: int = 256) -> list[str]:
+    """The guarded completion as OpenAI ``chat.completion.chunk`` SSE events (buffered after the guard)."""
+    base = {"id": completion["id"], "object": "chat.completion.chunk", "created": completion["created"],
+            "model": completion["model"]}
+
+    def ev(delta: dict[str, Any], finish: str | None = None) -> str:
+        payload = {**base, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+        return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    out = [ev({"role": "assistant", "content": ""})]
+    out += [ev({"content": content[i : i + size]}) for i in range(0, len(content), size)]
+    out += [ev({}, "stop"), "data: [DONE]\n\n"]
+    return out

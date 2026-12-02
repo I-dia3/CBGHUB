@@ -17,6 +17,7 @@ import base64
 import binascii
 import hashlib
 import re
+from dataclasses import dataclass
 from functools import cached_property
 from typing import Literal
 
@@ -52,6 +53,14 @@ def parse_key32(value: str) -> bytes | None:
             return None
         return raw if len(raw) == 32 else None
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class LlmModel:
+    upstream: str
+    context_window: int
+    max_output: int
+    json_schema: bool
 
 
 class Settings(BaseSettings):
@@ -133,6 +142,50 @@ class Settings(BaseSettings):
     cbg_deleted_project_purge_days: int = 30
     cbg_device_access_token_ttl_seconds: int = 15 * 60
 
+    # --- AI gateway & series RAG (Phase 03) -------------------------------------
+    # Global kill switch (503 ai_unavailable when false).
+    cbg_ai_enabled: bool = True
+    # Chat upstream: any OpenAI-compatible server. Swapping providers is config-only.
+    #   fireworks | together | openrouter (ZDR-only routing) | vllm | cassette (tests/e2e only)
+    cbg_llm_provider: Literal["fireworks", "together", "openrouter", "vllm", "cassette"] = "vllm"
+    cbg_llm_base_url: str = "http://127.0.0.1:8001/v1"
+    cbg_llm_api_key: str = ""
+    # alias=upstream_model|context_window|max_output|json_schema(0/1), comma-separated
+    cbg_llm_models: str = (
+        "cbg-standard=Qwen/Qwen3-30B-A3B-Instruct-2507|32768|4096|1,"
+        "cbg-fast=Qwen/Qwen3-30B-A3B-Instruct-2507|32768|2048|1,"
+        "cbg-review=Qwen/Qwen3-30B-A3B-Instruct-2507|32768|4096|1"
+    )
+    cbg_llm_cassette_dir: str = ""
+    cbg_llm_timeout_seconds: float = 90.0
+    cbg_llm_review_timeout_seconds: float = 180.0
+    cbg_llm_connect_timeout_seconds: float = 5.0
+    cbg_llm_retries: int = 2
+    cbg_llm_breaker_failures: int = 5
+    cbg_llm_breaker_cooldown_seconds: int = 30
+    # Embeddings: OpenAI /v1/embeddings (self-hosted TEI on the VPS, D3-3), or a deterministic fake.
+    cbg_embed_provider: Literal["http", "fake"] = "http"
+    cbg_embed_base_url: str = "http://embedder:80/v1"
+    cbg_embed_api_key: str = ""
+    cbg_embed_model: str = "Qwen/Qwen3-Embedding-0.6B"
+    cbg_embed_model_id: str = "qwen3-embed-0.6b@1024"
+    cbg_embed_dims: int = 1024
+    cbg_embed_batch: int = 32
+    # Fair use (D3-8): invisible ceilings, never shown as meters.
+    cbg_ai_burst: int = 20
+    cbg_ai_refill_seconds: float = 3.0
+    cbg_ai_concurrency: int = 2
+    cbg_ai_lease_seconds: int = 120
+    cbg_ai_daily_soft_ceiling: int = 600
+    cbg_ai_soft_ceiling_slowdown: float = 4.0
+    cbg_ai_consult_per_day: int = 30
+    cbg_ai_max_input_tokens: int = 32_000
+    cbg_ai_max_output_tokens: int = 4096
+    # Worker
+    cbg_worker_poll_seconds: float = 2.0
+    cbg_index_max_attempts: int = 5
+    cbg_index_lease_seconds: int = 600
+
     # --- features ---------------------------------------------------------------
     cbg_oauth_enabled: bool = False
 
@@ -152,6 +205,23 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [o.strip() for o in self.cbg_allowed_origins.split(",") if o.strip()]
+
+    @cached_property
+    def llm_models(self) -> dict[str, LlmModel]:
+        """Alias → upstream model. Upstream names are never exposed to clients."""
+        out: dict[str, LlmModel] = {}
+        for item in filter(None, (x.strip() for x in self.cbg_llm_models.split(","))):
+            alias, _, spec = item.partition("=")
+            parts = spec.split("|")
+            if not alias.startswith("cbg-") or len(parts) != 4 or not parts[0]:
+                raise ValueError("cbg_llm_models must be alias=model|context|max_output|json_schema")
+            try:
+                out[alias.strip()] = LlmModel(parts[0], int(parts[1]), int(parts[2]), parts[3].strip() == "1")
+            except ValueError:
+                raise ValueError("cbg_llm_models: context and max_output must be integers") from None
+        if not {"cbg-standard", "cbg-fast", "cbg-review"} <= out.keys():
+            raise ValueError("cbg_llm_models must map cbg-standard, cbg-fast and cbg-review")
+        return out
 
     @property
     def test_hooks_enabled(self) -> bool:
@@ -247,6 +317,19 @@ class Settings(BaseSettings):
             problems.append("cbg_cookie_secure must be true")
         if self.cbg_mailer != "smtp" or not self.cbg_smtp_host:
             problems.append("cbg_mailer must be smtp with cbg_smtp_host set")
+        if self.cbg_ai_enabled:
+            if self.cbg_llm_provider == "cassette" or self.cbg_embed_provider == "fake":
+                problems.append("cassette upstreams and fake embeddings are for tests only")
+            if not self.cbg_llm_base_url.startswith(("https://", "http://")):
+                problems.append("cbg_llm_base_url must be set when AI is enabled")
+            if self.cbg_llm_provider != "vllm" and not self.cbg_llm_api_key:
+                problems.append("cbg_llm_api_key is required for hosted providers when AI is enabled")
+            if self.cbg_llm_provider != "vllm" and not self.cbg_llm_base_url.startswith("https://"):
+                problems.append("hosted LLM providers must use https")
+            try:
+                self.llm_models  # noqa: B018 - parse check
+            except ValueError as exc:
+                problems.append(str(exc))
         if problems:
             raise ValueError("refusing to start in prod: " + "; ".join(problems))
         return self

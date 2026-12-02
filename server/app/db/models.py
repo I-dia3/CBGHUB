@@ -15,7 +15,11 @@ from typing import Any
 from sqlalchemy import (
     ARRAY,
     BigInteger,
+    Boolean,
     CheckConstraint,
+    Date,
+    REAL,
+    PrimaryKeyConstraint,
     DateTime,
     ForeignKey,
     Identity,
@@ -44,6 +48,22 @@ class CITEXT(UserDefinedType[str]):
 
 # Let reflection (alembic check) recognise citext columns.
 ischema_names["citext"] = CITEXT
+
+
+class HalfVec(UserDefinedType[list[float]]):
+    """pgvector ``halfvec(n)``. Never bound through the ORM: the indexer and
+    retriever write and query it with ``CAST(CAST(:v AS text) AS halfvec)``."""
+
+    cache_ok = True
+
+    def __init__(self, dims: int = 1024) -> None:
+        self.dims = dims
+
+    def get_col_spec(self, **kw: Any) -> str:
+        return f"HALFVEC({self.dims})"
+
+
+ischema_names["halfvec"] = HalfVec
 
 ACCOUNT_STATUSES = ("active", "paused", "frozen", "locked_out")
 SUBSCRIPTION_STATUSES = ("trial", "active", "past_due", "canceled", "comped")
@@ -79,6 +99,8 @@ class AppRegistry(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
     allowed_redirect_uris: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
     lease_ttl_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default="14")
+    # Phase 03: per-app AI kill switch
+    ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -379,6 +401,8 @@ class Project(Base):
     head_root: Mapped[bytes | None] = mapped_column(LargeBinary)
     total_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
+    # Phase 03: "Include in AI" (D3-14); false purges the project's vectors.
+    ai_index: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -472,3 +496,128 @@ class ProvenanceSignature(Base):
     device_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     via: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = _created_at()
+
+
+# ------------------------------------------------------------------ Phase 03 --
+# Series RAG: vectors, offsets and hashes only. No chunk text, no lexemes, no
+# prompts and no completions are ever stored (spec §6).
+
+EMBED_DIMS = 1024
+
+
+class EmbeddingModel(Base):
+    __tablename__ = "embedding_models"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'retired')", name="ck_embedding_models_status"),
+        Index("uq_embedding_models_one_active", "status", unique=True, postgresql_where=text("status = 'active'")),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    dims: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class RagSource(Base):
+    """One indexed unit (a scene or a record card) at the revision it was indexed. RLS: owner only."""
+
+    __tablename__ = "rag_sources"
+    __table_args__ = (
+        PrimaryKeyConstraint("project_id", "source_key", "model_id", name="pk_rag_sources"),
+        CheckConstraint("kind IN ('scene', 'record')", name="ck_rag_sources_kind"),
+        Index("ix_rag_sources_user_project", "user_id", "project_id"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    source_key: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(ForeignKey("embedding_models.id"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    story_id: Mapped[str | None] = mapped_column(Text)
+    chapter_id: Mapped[str | None] = mapped_column(Text)
+    scene_id: Mapped[str | None] = mapped_column(Text)
+    table_name: Mapped[str | None] = mapped_column(Text)
+    record_key: Mapped[str | None] = mapped_column(Text)
+    content_key: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    indexed_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    chunk_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class RagChunk(Base):
+    """A chunk's vector and UTF-16 offsets into its scene (or card). RLS: owner only."""
+
+    __tablename__ = "rag_chunks"
+    __table_args__ = (
+        Index("ix_rag_chunks_user_project_model", "user_id", "project_id", "model_id"),
+        Index("ix_rag_chunks_source", "project_id", "source_key", "model_id"),
+        CheckConstraint("char_end > char_start AND char_start >= 0", name="ck_rag_chunks_offsets"),
+        CheckConstraint("octet_length(text_sha256) = 32", name="ck_rag_chunks_sha_len"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    source_key: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(ForeignKey("embedding_models.id"), nullable=False)
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    text_sha256: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    token_estimate: Mapped[int] = mapped_column(Integer, nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(HalfVec(EMBED_DIMS), nullable=False)
+
+
+INDEX_JOB_STATUSES = ("queued", "running", "done", "failed", "superseded")
+
+
+class IndexJob(Base):
+    __tablename__ = "index_jobs"
+    __table_args__ = (
+        CheckConstraint(_in("status", INDEX_JOB_STATUSES), name="ck_index_jobs_status"),
+        Index("uq_index_jobs_one_queued", "project_id", unique=True, postgresql_where=text("status = 'queued'")),
+        Index("ix_index_jobs_claim", "status", "run_after"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    target_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    locked_by: Mapped[str | None] = mapped_column(Text)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[str | None] = mapped_column(Text)
+    sources_changed: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    embedded_chunks: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AiUsage(Base):
+    """Daily per-user aggregates for ops and abuse review. Counts only, never content."""
+
+    __tablename__ = "ai_usage"
+    __table_args__ = (PrimaryKeyConstraint("user_id", "day", "feature", name="pk_ai_usage"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    day: Mapped[Any] = mapped_column(Date, nullable=False)
+    feature: Mapped[str] = mapped_column(Text, nullable=False)
+    requests: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    input_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    output_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    dropped: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    errors: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+
+class AiBucket(Base):
+    """Fair-use token bucket and in-flight generation lease per user (invisible to writers)."""
+
+    __tablename__ = "ai_buckets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    tokens: Mapped[float] = mapped_column(REAL, nullable=False)
+    refreshed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    inflight: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    inflight_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

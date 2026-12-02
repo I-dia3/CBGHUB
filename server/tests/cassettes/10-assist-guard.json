@@ -1,0 +1,169 @@
+[
+  {
+    "name": "guard-wire",
+    "match": {
+      "specialist": "developmental_editor",
+      "contains": [
+        "CASSETTE guard-wire"
+      ]
+    },
+    "response": {
+      "content": {
+        "message": "Here is what your canon suggests.",
+        "questions": [
+          {
+            "text": "What does Mara fear most on the bridge?"
+          }
+        ],
+        "ideas": [
+          {
+            "text": "What if the bridge remembers every crossing?",
+            "idea_type": "plot",
+            "cites": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_1796181406770_tf19ig9xpj9"
+              }
+            ]
+          },
+          {
+            "text": "What if a stranger arrives?",
+            "idea_type": "plot",
+            "cites": [
+              {
+                "entity_type": "character",
+                "entity_id": "char_not_in_this_project"
+              }
+            ]
+          },
+          {
+            "text": "What if Mara had a twin sister?",
+            "idea_type": "character",
+            "cites": []
+          }
+        ],
+        "proposals": [
+          {
+            "kind": "update",
+            "entity_type": "character",
+            "entity_id": "char_1796181406770_tf19ig9xpj9",
+            "fields": [
+              {
+                "field": "description",
+                "value": "A ferrywoman who fears deep water.",
+                "values": null
+              }
+            ],
+            "records": [],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": "From the Crossing scene.",
+            "cites": []
+          },
+          {
+            "kind": "update",
+            "entity_type": "character",
+            "entity_id": "char_someone_else",
+            "fields": [
+              {
+                "field": "description",
+                "value": "Someone else entirely.",
+                "values": null
+              }
+            ],
+            "records": [],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          },
+          {
+            "kind": "update",
+            "entity_type": "manuscript_scene",
+            "entity_id": "mscene_1796181406775_wym72plwm5n",
+            "fields": [
+              {
+                "field": "text",
+                "value": "The bridge held. Mara ran, and the river roared beneath her feet.",
+                "values": null
+              }
+            ],
+            "records": [],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          },
+          {
+            "kind": "update",
+            "entity_type": "character",
+            "entity_id": "char_1796181406770_tf19ig9xpj9",
+            "fields": [
+              {
+                "field": "motivation",
+                "value": "To forget the river.",
+                "values": null
+              }
+            ],
+            "records": [],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          },
+          {
+            "kind": "create",
+            "entity_type": "character",
+            "entity_id": null,
+            "fields": [],
+            "records": [
+              {
+                "ref": "r1",
+                "entity_type": "character",
+                "fields": [
+                  {
+                    "field": "name",
+                    "value": "Ilse",
+                    "values": null
+                  },
+                  {
+                    "field": "role",
+                    "value": "Ferry keeper",
+                    "values": null
+                  }
+                ]
+              }
+            ],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          },
+          {
+            "kind": "create",
+            "entity_type": "character",
+            "entity_id": null,
+            "fields": [],
+            "records": [
+              {
+                "ref": "r2",
+                "entity_type": "character",
+                "fields": [
+                  {
+                    "field": "name",
+                    "value": "Ghost Rider",
+                    "values": null
+                  }
+                ]
+              }
+            ],
+            "idea_text": null,
+            "idea_type": null,
+            "rationale": null,
+            "cites": []
+          }
+        ]
+      }
+    }
+  }
+]

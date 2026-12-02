@@ -10,6 +10,7 @@ build and the test DB on 127.0.0.1:55433, plain ``pytest``.
 from __future__ import annotations
 
 import os
+import socket
 import subprocess
 import sys
 from collections.abc import AsyncIterator
@@ -21,6 +22,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from app.ai.embedder import FakeEmbedder
+from app.ai.upstream import CassetteUpstream
 from app.clock import FrozenClock
 from app.config import Settings
 from app.context import AppContext
@@ -31,6 +34,7 @@ from app.services.vault import LocalFsBlobStore
 SERVER_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = SERVER_DIR.parent
 T0 = datetime(2027, 1, 1, tzinfo=UTC)
+CASSETTES = SERVER_DIR / "tests" / "cassettes"
 
 _HOST = os.environ.get("CBG_TEST_DB_HOST", "127.0.0.1")
 _PORT = "5432" if _HOST != "127.0.0.1" else "55433"
@@ -46,6 +50,7 @@ BRANCH_ORIGIN = "https://branch.cbg.localhost"
 ADMIN_ORIGIN = ADMIN
 
 TABLES = (
+    "rag_chunks, rag_sources, index_jobs, ai_usage, ai_buckets, "
     "provenance_signatures, blobs, project_records, project_entries, project_revisions, projects, vault_keys, "
     "creator_stamp_keys, staff_sessions, licensed_devices, device_auth_codes, email_tokens, auth_sessions, "
     "oauth_identities, creator_stamps, admin_audit_logs, staff_users, users"
@@ -73,6 +78,10 @@ def make_settings(**overrides: object) -> Settings:
         "cbg_auth_public_url": f"{WEB_ORIGIN}/auth",
         "cbg_mailer": "outbox",
         "cbg_staff_mfa_required": True,
+        # Phase 03: fully offline AI (spec §9)
+        "cbg_llm_provider": "cassette",
+        "cbg_llm_cassette_dir": str(CASSETTES),
+        "cbg_embed_provider": "fake",
     }
     base.update(overrides)
     return Settings(_env_file=None, **base)  # type: ignore[arg-type]
@@ -83,6 +92,33 @@ def _alembic(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "alembic", *args], cwd=SERVER_DIR, env=env, capture_output=True, text=True, check=False
     )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def socket_guard():
+    """Fail any test that opens a network connection other than to the test
+    Postgres (spec §9): every AI suite runs offline."""
+    allowed_port = int(_PORT)
+    real_connect, real_connect_ex = socket.socket.connect, socket.socket.connect_ex
+
+    def check(sock: socket.socket, address: object) -> None:
+        if sock.family == getattr(socket, "AF_UNIX", None):
+            return
+        if not (isinstance(address, tuple) and len(address) >= 2 and address[1] == allowed_port):
+            raise RuntimeError(f"network access blocked in tests: {address!r}")
+
+    def connect(sock: socket.socket, address: object) -> None:
+        check(sock, address)
+        return real_connect(sock, address)
+
+    def connect_ex(sock: socket.socket, address: object) -> int:
+        check(sock, address)
+        return real_connect_ex(sock, address)
+
+    socket.socket.connect = connect  # type: ignore[method-assign]
+    socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
+    yield
+    socket.socket.connect, socket.socket.connect_ex = real_connect, real_connect_ex  # type: ignore[method-assign]
 
 
 @pytest.fixture(scope="session")
@@ -112,14 +148,17 @@ async def wipe(owner: AsyncEngine) -> None:
         await conn.execute(text(f"TRUNCATE {TABLES} CASCADE"))
         await conn.execute(text("ALTER TABLE admin_audit_logs ENABLE TRIGGER USER"))
         await conn.execute(text("ALTER TABLE provenance_signatures ENABLE TRIGGER USER"))
-        await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14"))
+        await conn.execute(text("UPDATE app_registry SET status = 'active', lease_ttl_days = 14, ai_enabled = true"))
 
 
 @pytest.fixture
 async def ctx(owner_engine: AsyncEngine, tmp_path: Path) -> AsyncIterator[AppContext]:
     await wipe(owner_engine)
+    settings = make_settings()
     context = build_context(
-        make_settings(), clock=FrozenClock(T0), mailer=OutboxMailer(), blob_store=LocalFsBlobStore(tmp_path / "blobs")
+        settings, clock=FrozenClock(T0), mailer=OutboxMailer(), blob_store=LocalFsBlobStore(tmp_path / "blobs"),
+        llm=CassetteUpstream.from_dir(CASSETTES, settings),
+        embedder=FakeEmbedder(settings.cbg_embed_model_id, settings.cbg_embed_dims),
     )
     yield context
     await context.engine.dispose()
