@@ -53,7 +53,16 @@ jobs:
           -f infra/postgres/bootstrap.sql
       - run: pip install -r server/requirements-dev.lock
       - name: Restore-drill tools (restic, PostgreSQL 16 client)
-        run: sudo apt-get update -q && sudo apt-get install -y -q restic postgresql-client-16
+        # The client is pinned to 16 to match the server: newer pg_dump output can carry settings
+        # (e.g. transaction_timeout) that a 16 server rejects on restore. PGDG provides 16 on any
+        # supported Ubuntu, whatever ubuntu-latest currently is.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q restic postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version && restic version
       - name: Build branch_core wheel (maturin) and install it
         run: |
           rustup show
