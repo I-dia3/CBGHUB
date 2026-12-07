@@ -176,3 +176,73 @@ test("email verification and password reset links", async ({ page }) => {
   await signIn(page, email, "a whole new password");
   await expect(page).toHaveURL(/\/hub/);
 });
+
+// --- Branch Phase 12 (D2): allow-listed sign-in return URLs ------------------------------------
+// The test stack allows http://branch.cbg.localhost:8088 (CBG_ALLOWED_ORIGINS). nginx has no Branch
+// site, so the browser's request for it is answered by a stub page; the URL proves where we landed.
+
+const BRANCH_URL = `http://branch.cbg.localhost:8088`;
+
+async function stubBranch(page: Page) {
+  await page.route(`${BRANCH_URL}/**`, (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Branch</h1>" }),
+  );
+}
+
+/** Count (and answer) any request to an origin that must never be visited. */
+async function trapOrigin(page: Page, origin: string): Promise<() => number> {
+  let hits = 0;
+  await page.route(`${origin}/**`, (route) => {
+    hits += 1;
+    return route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Trap</h1>" });
+  });
+  return () => hits;
+}
+
+test("sign in returns to an allow-listed app origin (Branch)", async ({ page }) => {
+  await stubBranch(page);
+  const { email } = await createCustomer();
+  const next = encodeURIComponent(`${BRANCH_URL}/?from=gateway#shelf`);
+  await page.goto(`${AUTH_URL}/sign-in?next=${next}`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(`${BRANCH_URL}/?from=gateway#shelf`);
+  await expect(page.getByRole("heading", { name: "Branch" })).toBeVisible();
+});
+
+test("sign up returns to Branch, and the sign-in link keeps the return URL", async ({ page }) => {
+  await stubBranch(page);
+  const next = encodeURIComponent(`${BRANCH_URL}/`);
+  await page.goto(`${AUTH_URL}/sign-up?next=${next}`);
+  await expect(page.getByRole("link", { name: "Already have an account? Sign in" })).toHaveAttribute(
+    "href",
+    `/auth/sign-in?next=${next}`,
+  );
+  await page.getByLabel("Name").fill("Branch Writer");
+  await page.getByLabel("Email").fill(uniqueEmail("signup-branch"));
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(`${BRANCH_URL}/`);
+});
+
+for (const [label, target] of [
+  ["an unlisted origin", "https://evil.example/steal"],
+  ["a look-alike host", `${BRANCH_URL.replace(":8088", "")}.evil.example/`],
+  ["user-info in the URL", "http://branch.cbg.localhost:8088@evil.example/"],
+  ["a scheme-relative URL", "//evil.example/"],
+  ["a backslash path", "/\evil.example"],
+] as const) {
+  test(`sign in refuses ${label} and lands on the Hub`, async ({ page }) => {
+    const visits = await trapOrigin(page, "https://evil.example");
+    const visitsHttp = await trapOrigin(page, "http://evil.example");
+    const visitsLookalike = await trapOrigin(page, "http://branch.cbg.localhost.evil.example");
+    const { email } = await createCustomer();
+    await page.goto(`${AUTH_URL}/sign-in?next=${encodeURIComponent(target)}`);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/cbg\.localhost:8088\/hub/);
+    expect(visits() + visitsHttp() + visitsLookalike()).toBe(0);
+  });
+}

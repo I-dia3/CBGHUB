@@ -1548,6 +1548,17 @@
           "entitlement": {
             "$ref": "#/components/schemas/EntitlementOut"
           },
+          "return_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return To"
+          },
           "user": {
             "$ref": "#/components/schemas/UserOut"
           }
@@ -2842,6 +2853,18 @@
             "minLength": 1,
             "title": "Password",
             "type": "string"
+          },
+          "return_to": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return To"
           }
         },
         "required": [
@@ -3499,6 +3522,18 @@
             "minLength": 10,
             "title": "Password",
             "type": "string"
+          },
+          "return_to": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return To"
           }
         },
         "required": [

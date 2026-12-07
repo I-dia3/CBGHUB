@@ -3,17 +3,17 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { api, type AuthOut } from "../api";
 import { Alert, Field, Shell, useSubmit } from "../ui";
-import { safeNext } from "../next";
+import { goToReturn, nextParam } from "../next";
 
 export function SignIn() {
   const [params] = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const next = nextParam(params.get("next"));
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { busy, error, apiError, onSubmit } = useSubmit(async () => {
-    await api<AuthOut>("/api/v1/auth/login", { method: "POST", body: { email, password } });
-    navigate(next ?? "/hub");
+    const out = await api<AuthOut>("/api/v1/auth/login", { method: "POST", body: { email, password, return_to: next } });
+    goToReturn(out.return_to, "/hub", navigate);
   });
   const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
 

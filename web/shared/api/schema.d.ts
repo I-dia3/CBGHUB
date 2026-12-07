@@ -1831,6 +1831,8 @@ export interface components {
         AuthOut: {
             creator_stamp: components["schemas"]["StampOut"] | null;
             entitlement: components["schemas"]["EntitlementOut"];
+            /** Return To */
+            return_to?: string | null;
             user: components["schemas"]["UserOut"];
         };
         /** AuthorityKeyOut */
@@ -2277,6 +2279,8 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /** Return To */
+            return_to?: string | null;
         };
         /** MeOut */
         MeOut: {
@@ -2526,6 +2530,8 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /** Return To */
+            return_to?: string | null;
         };
         /** RegistryOut */
         RegistryOut: {

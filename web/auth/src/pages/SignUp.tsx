@@ -2,22 +2,22 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { api, type AuthOut } from "../api";
-import { safeNext } from "../next";
+import { goToReturn, nextParam } from "../next";
 import { Alert, Field, Shell, useSubmit } from "../ui";
 
 export function SignUp() {
   const [params] = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const next = nextParam(params.get("next"));
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { busy, error, onSubmit } = useSubmit(async () => {
-    await api<AuthOut>("/api/v1/auth/register", {
+    const out = await api<AuthOut>("/api/v1/auth/register", {
       method: "POST",
-      body: { email, password, display_name: name },
+      body: { email, password, display_name: name, return_to: next },
     });
-    navigate(next ?? "/hub?welcome=1");
+    goToReturn(out.return_to, "/hub?welcome=1", navigate);
   });
 
   return (

@@ -43,6 +43,7 @@ from app.context import AppContext
 from app.db.models import AuthSession, CreatorStamp, LicensedDevice, User
 from app.domain.entitlement import Entitlement, evaluate
 from app.errors import ApiError
+from app.security.return_to import safe_return_to
 from app.security.tokens import token_hash
 from app.services import customer_auth, devices
 from app.services.devices import LeaseGrant
@@ -132,7 +133,12 @@ async def register(
         ctx, session, email=body.email, password=body.password, display_name=body.display_name, meta=request_meta(request)
     )
     set_customer_cookies(response, ctx.settings, tokens)
-    return AuthOut(user=user_out(user), creator_stamp=stamp_out(stamp), entitlement=ent_out(_user_entitlement(ctx, user)))
+    return AuthOut(
+        user=user_out(user),
+        creator_stamp=stamp_out(stamp),
+        entitlement=ent_out(_user_entitlement(ctx, user)),
+        return_to=safe_return_to(body.return_to, ctx.settings.allowed_origins),
+    )
 
 
 @auth.post("/login", response_model=AuthOut, dependencies=[Depends(customer_origin_guard)])
@@ -151,6 +157,7 @@ async def login(
         user=user_out(user),
         creator_stamp=stamp_out(await _stamp(session, user)),
         entitlement=ent_out(_user_entitlement(ctx, user)),
+        return_to=safe_return_to(body.return_to, ctx.settings.allowed_origins),
     )
 
 

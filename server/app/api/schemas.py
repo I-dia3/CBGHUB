@@ -32,15 +32,22 @@ AwareDatetime = Annotated[datetime, AfterValidator(_aware)]
 # ------------------------------------------------------------------ customer
 
 
+# Where to go after sign-in/sign-up (the gateway's ?next=). Validated by the API,
+# never trusted: anything not allowed comes back as `return_to: null` (Branch Phase 12, D2).
+ReturnTo = Annotated[str, StringConstraints(max_length=2048)]
+
+
 class RegisterIn(Req):
     email: EmailStr
     password: Password
     display_name: DisplayName
+    return_to: ReturnTo | None = None
 
 
 class LoginIn(Req):
     email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=320)]
     password: Annotated[str, Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)]
+    return_to: ReturnTo | None = None
 
 
 class TokenIn(Req):
@@ -113,6 +120,9 @@ class AuthOut(BaseModel):
     user: UserOut
     creator_stamp: StampOut | None
     entitlement: EntitlementOut
+    # Login/register only: the validated destination (an in-app path, or an
+    # allow-listed app origin such as Branch), or null → the Hub.
+    return_to: str | None = None
 
 
 class AuthorizeIn(Req):
