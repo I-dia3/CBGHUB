@@ -1,6 +1,8 @@
-"""Embeddings (spec §3.3): an OpenAI-compatible ``/v1/embeddings`` client for the
-self-hosted Qwen3-Embedding-0.6B (TEI on the VPS, D3-3), and a deterministic
-offline fake for tests. Vectors are L2-normalised; text is never logged.
+"""Embeddings (spec §3.3): an OpenAI-compatible ``/v1/embeddings`` client for a
+hosted provider over https (Fireworks, qwen3-embedding-8b at 1024 dimensions) or
+the self-hosted Qwen3-Embedding-0.6B (TEI; D3-3 as amended 2026-12-08), and a
+deterministic offline fake for tests. Every vector is L2-normalised here, since
+hosted providers return unnormalised vectors; text is never logged.
 """
 
 from __future__ import annotations
@@ -89,7 +91,9 @@ class HttpEmbedder:
         self._model = settings.cbg_embed_model
         self._url = settings.cbg_embed_base_url.rstrip("/") + "/embeddings"
         self._batch = max(1, settings.cbg_embed_batch)
-        headers = {"Authorization": f"Bearer {settings.cbg_embed_api_key}"} if settings.cbg_embed_api_key else {}
+        self._extra = {"dimensions": self.dims} if settings.cbg_embed_send_dimensions else {}
+        key = settings.embed_api_key
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
         self._client = httpx.AsyncClient(
             transport=transport, headers=headers, timeout=httpx.Timeout(60.0, connect=5.0)
         )
@@ -99,7 +103,7 @@ class HttpEmbedder:
         for i in range(0, len(texts), self._batch):
             batch = texts[i : i + self._batch]
             try:
-                r = await self._client.post(self._url, json={"model": self._model, "input": batch})
+                r = await self._client.post(self._url, json={"model": self._model, "input": batch, **self._extra})
             except httpx.HTTPError as exc:
                 raise EmbedError(f"embedding service unreachable ({type(exc).__name__})") from None
             if r.status_code != 200:

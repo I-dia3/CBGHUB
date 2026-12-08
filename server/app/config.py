@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -172,14 +173,19 @@ class Settings(BaseSettings):
     cbg_llm_retries: int = 2
     cbg_llm_breaker_failures: int = 5
     cbg_llm_breaker_cooldown_seconds: int = 30
-    # Embeddings: OpenAI /v1/embeddings (self-hosted TEI on the VPS, D3-3), or a deterministic fake.
+    # Embeddings: OpenAI /v1/embeddings, self-hosted TEI or a hosted provider over https
+    # (D3-3 as amended 2026-12-08), or a deterministic fake.
     cbg_embed_provider: Literal["http", "fake"] = "http"
     cbg_embed_base_url: str = "http://embedder:80/v1"
-    cbg_embed_api_key: str = ""
+    cbg_embed_api_key: str = ""  # empty: cbg_llm_api_key is used when both URLs are the same https host
     cbg_embed_model: str = "Qwen/Qwen3-Embedding-0.6B"
     cbg_embed_model_id: str = "qwen3-embed-0.6b@1024"
     cbg_embed_dims: int = 1024
     cbg_embed_batch: int = 32
+    # Ask for cbg_embed_dims via the `dimensions` field (Matryoshka models served by hosted providers)
+    cbg_embed_send_dimensions: bool = False
+    # The operator confirms the provider-side zero-data-retention setting for a remote (https) embedder.
+    cbg_embed_zdr_attested: bool = False
     # Fair use (D3-8): invisible ceilings, never shown as meters.
     cbg_ai_burst: int = 20
     cbg_ai_refill_seconds: float = 3.0
@@ -285,6 +291,22 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [o.strip() for o in self.cbg_allowed_origins.split(",") if o.strip()]
+
+    @property
+    def embed_is_remote(self) -> bool:
+        """An https embedder is a third-party provider; the self-hosted TEI is plain http on the internal network."""
+        return self.cbg_embed_provider == "http" and self.cbg_embed_base_url.startswith("https://")
+
+    @property
+    def embed_api_key(self) -> str:
+        """cbg_embed_api_key, else cbg_llm_api_key when the embedder is the LLM's own https host.
+        The chat key is never sent to any other host, the internal TEI included."""
+        if self.cbg_embed_api_key:
+            return self.cbg_embed_api_key
+        embed, llm = urlsplit(self.cbg_embed_base_url), urlsplit(self.cbg_llm_base_url)
+        if embed.scheme == llm.scheme == "https" and embed.hostname and embed.hostname == llm.hostname:
+            return self.cbg_llm_api_key
+        return ""
 
     @cached_property
     def llm_models(self) -> dict[str, LlmModel]:
@@ -446,6 +468,11 @@ class Settings(BaseSettings):
                 self.llm_models  # noqa: B018 - parse check
             except ValueError as exc:
                 problems.append(str(exc))
+            if self.embed_is_remote:
+                if not self.embed_api_key:
+                    problems.append("a remote (https) embedder needs cbg_embed_api_key, or the LLM's host and key")
+                if not self.cbg_embed_zdr_attested:
+                    problems.append("cbg_embed_zdr_attested must be true: confirm zero data retention with the provider")
             if self.cbg_tts_enabled and self.cbg_tts_provider == "fake":
                 problems.append("cbg_tts_provider=fake is for tests only")
             if self.cbg_images_enabled:

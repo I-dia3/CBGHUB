@@ -155,6 +155,39 @@ def test_prod_ai_guard():
         prod(cbg_llm_models="cbg-standard=x|1|1|1")
 
 
+FIREWORKS = "https://api.fireworks.ai/inference/v1"
+REMOTE_EMBED = {"cbg_llm_provider": "fireworks", "cbg_llm_base_url": FIREWORKS, "cbg_llm_api_key": "fw-key",
+                "cbg_embed_base_url": FIREWORKS, "cbg_embed_model": "accounts/fireworks/models/qwen3-embedding-8b",
+                "cbg_embed_model_id": "qwen3-embed-8b@1024", "cbg_embed_send_dimensions": True,
+                "cbg_embed_zdr_attested": True}
+
+
+# D3-3 as amended 2026-12-08: a remote (https) embedder needs a key and a ZDR attestation; the local TEI does not
+def test_prod_remote_embedder_guard():
+    assert make(**REMOTE_EMBED).embed_is_remote
+    with pytest.raises(ValidationError, match="cbg_embed_zdr_attested"):
+        make(**{**REMOTE_EMBED, "cbg_embed_zdr_attested": False})
+    local = make(cbg_embed_base_url="http://embedder:80/v1", cbg_embed_zdr_attested=False)
+    assert not local.embed_is_remote and local.embed_api_key == ""
+    other_host = {**REMOTE_EMBED, "cbg_embed_base_url": "https://api.together.xyz/v1"}
+    with pytest.raises(ValidationError, match="cbg_embed_api_key"):
+        make(**other_host)
+    assert make(**other_host, cbg_embed_api_key="tg-key").embed_api_key == "tg-key"
+    # AI off: the embedder is not used, so it is not judged
+    assert make(**{**REMOTE_EMBED, "cbg_embed_zdr_attested": False}, cbg_ai_enabled=False).cbg_ai_enabled is False
+
+
+def test_embed_api_key_falls_back_only_to_the_llm_host():
+    def s(**kw) -> Settings:
+        return Settings(_env_file=None, cbg_llm_base_url=FIREWORKS, cbg_llm_api_key="fw-key", **kw)
+
+    assert s(cbg_embed_base_url=FIREWORKS).embed_api_key == "fw-key"
+    assert s(cbg_embed_base_url=FIREWORKS, cbg_embed_api_key="own-key").embed_api_key == "own-key"
+    assert s(cbg_embed_base_url="https://api.together.xyz/v1").embed_api_key == ""
+    assert s(cbg_embed_base_url="http://api.fireworks.ai/inference/v1").embed_api_key == ""  # never over http
+    assert s(cbg_embed_base_url="http://embedder:80/v1").embed_api_key == ""  # the internal TEI gets no key
+
+
 # Phase 04: speech and image providers in prod
 def test_prod_studio_guard():
     assert make().cbg_images_enabled is False  # images stay off until a ZDR provider is configured

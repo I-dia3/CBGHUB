@@ -1,11 +1,16 @@
 # Production override (D12): the host Nginx terminates TLS and proxies to the
 # api container on 127.0.0.1:8000; the Compose nginx service is not used.
 #
-#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api worker embedder tts
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d postgres api worker tts
 #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml run --rm api alembic upgrade head
 #
 # All secrets come from ../.env (CBG_ENV=prod refuses to start if any are
-# missing, duplicated, or dev defaults).
+# missing, duplicated, or dev defaults). Compose reads ${...} from infra/.env:
+# link it to the real file (ln -s ../.env infra/.env) or pass --env-file .env.
+#
+# Embeddings (D3-3 as amended 2026-12-08): a hosted provider over https by default
+# (CBG_EMBED_BASE_URL etc. in .env). The self-hosted TEI embedder is optional:
+# add `--profile local-embedder` and set CBG_EMBED_BASE_URL=http://embedder:80/v1.
 services:
   postgres:
     ports: !reset []
@@ -23,6 +28,7 @@ services:
       CBG_ADMIN_ORIGIN: https://admin.createbegreat.com
       CBG_ADMIN_HOST: admin.createbegreat.com
       CBG_AUTH_PUBLIC_URL: https://createbegreat.com/auth
+      CBG_EMBED_BASE_URL: ${CBG_EMBED_BASE_URL:-http://embedder:80/v1}
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.17.0.1}
     # Migrations are an explicit deploy step in prod (see header).
     command: ["sh", "-c", "exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips \"$${FORWARDED_ALLOW_IPS}\" --no-server-header --workers 2"]
@@ -44,9 +50,12 @@ services:
       CBG_ADMIN_ORIGIN: https://admin.createbegreat.com
       CBG_ADMIN_HOST: admin.createbegreat.com
       CBG_AUTH_PUBLIC_URL: https://createbegreat.com/auth
+      CBG_EMBED_BASE_URL: ${CBG_EMBED_BASE_URL:-http://embedder:80/v1}
     restart: unless-stopped
 
+  # Optional self-hosted TEI (see header); its model cache volume is kept either way.
   embedder:
+    profiles: ["local-embedder"]
     restart: unless-stopped
 
   tts:
