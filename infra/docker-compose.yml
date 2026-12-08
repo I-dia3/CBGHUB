@@ -92,9 +92,11 @@ services:
 
   # Phase 03 (D3-3): self-hosted embeddings, so manuscripts never leave our
   # infrastructure for indexing. Internal network only, no published port.
+  # --auto-truncate: TEI 1.8 refuses to start when the model's max input (32768 tokens)
+  # exceeds --max-batch-tokens (16384 by default); inputs past the batch limit are truncated.
   embedder:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
-    command: ["--model-id", "Qwen/Qwen3-Embedding-0.6B", "--port", "80", "--max-client-batch-size", "64"]
+    command: ["--model-id", "Qwen/Qwen3-Embedding-0.6B", "--port", "80", "--max-client-batch-size", "64", "--auto-truncate"]
     volumes:
       - embedder-models:/data
     cpus: 2
