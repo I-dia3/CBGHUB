@@ -92,14 +92,15 @@ services:
 
   # Phase 03 (D3-3): self-hosted embeddings, so manuscripts never leave our
   # infrastructure for indexing. Internal network only, no published port.
-  # --max-batch-tokens 4096: TEI warms up with one full batch, and Qwen3's attention on CPU
-  # needs tokens² × 16 heads × 4 bytes (16 GiB at the default 16384; 1 GiB at 4096).
-  # Chunks are at most 2,400 characters (Phase 03), well under 4096 tokens.
+  # --max-batch-tokens 3072: TEI warms up with one full batch, and Qwen3's attention on CPU
+  # needs tokens² × 16 heads × 4 bytes (16 GiB at the default 16384). At 4096 a maximum-length
+  # input took the embedder from 2 to 5 GiB on the 8 GB server; 3072 keeps that peak lower.
+  # Chunks are at most 2,400 characters (Phase 03), well under 3072 tokens.
   # --auto-truncate: required once the model's max input (32768) exceeds --max-batch-tokens;
   # only input past the batch limit is truncated.
   embedder:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
-    command: ["--model-id", "Qwen/Qwen3-Embedding-0.6B", "--port", "80", "--max-client-batch-size", "64", "--max-batch-tokens", "4096", "--auto-truncate"]
+    command: ["--model-id", "Qwen/Qwen3-Embedding-0.6B", "--port", "80", "--max-client-batch-size", "64", "--max-batch-tokens", "3072", "--auto-truncate"]
     volumes:
       - embedder-models:/data
     cpus: 2
