@@ -74,10 +74,17 @@ async def run(ctx: AppContext, http: httpx.AsyncClient | None = None) -> list[Ch
         return (PASS, f"{s.cbg_blob_store} store read/write") if ok else (FAIL, "read back mismatch")
 
     async def embedder() -> tuple[str, str]:
+        # Indexed chunks reference embedding_models: the configured model must be the one active row,
+        # or every index job fails (switching models is a RUNBOOK step, not automatic).
+        model_id = ctx.embedder.model_id
+        async with ctx.engine.connect() as c:
+            active = list((await c.execute(text("SELECT id FROM embedding_models WHERE status = 'active'"))).scalars())
+        if active != [model_id]:
+            return FAIL, f"{model_id} is not the active embedding model (active: {', '.join(active) or 'none'})"
         if isinstance(ctx.embedder, FakeEmbedder):
             return SKIP, "fake embedder (tests only)"
         vec = await ctx.embedder.embed_query("ping")
-        return (PASS, f"{len(vec)}-d vectors") if len(vec) == s.cbg_embed_dims else (FAIL, "wrong dimension")
+        return (PASS, f"{len(vec)}-d vectors, {model_id}") if len(vec) == s.cbg_embed_dims else (FAIL, "wrong dimension")
 
     async def tts() -> tuple[str, str]:
         if not s.cbg_tts_enabled:

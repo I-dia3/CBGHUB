@@ -59,6 +59,23 @@ hosted embedder (`CBG_EMBED_BASE_URL`, `CBG_EMBED_MODEL`, `CBG_EMBED_MODEL_ID`, 
 Compose reads `${...}` from `infra/.env`: `ln -s ../.env infra/.env` once, or pass `--env-file .env` every time.
 Write empty values as `KEY=` with any comment on its own line: Compose reads a comment after an empty value as the value.
 
+**Switching the embedding model** (a new `CBG_EMBED_MODEL_ID`): indexed chunks reference `embedding_models`, and the
+API only reads that table, so register the new id as the one active row yourself, as the owner, before or right
+after changing `.env`. `check-config` fails while the configured id is not the active row.
+
+```sh
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml exec -T postgres \
+  psql -U cbg_owner -d cbg -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+UPDATE embedding_models SET status = 'retired' WHERE status = 'active';
+INSERT INTO embedding_models (id, dims, status) VALUES ('qwen3-embed-8b@1024', 1024, 'active');
+COMMIT;
+SQL
+```
+
+Chunks under the retired id are no longer searched; each project's index is rebuilt under the new id by its next
+index job.
+
 > **Back up the key material offline, separately from the data backups:** `CBG_KEK` (+ `CBG_KEK_ID`),
 > `CBG_LICENSE_SIGNING_KEY`, `CBG_STAMP_AUTHORITY_KEY`, `CBG_JWT_SECRET_*`, `CBG_STAFF_TOTP_KEY` — in a
 > password manager **and** a sealed offline copy. **Losing `CBG_KEK` makes every vault and Creator

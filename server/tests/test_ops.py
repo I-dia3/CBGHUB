@@ -13,6 +13,7 @@ import httpx
 import pytest
 from sqlalchemy import make_url
 
+from app.ai.embedder import HttpEmbedder
 from app.ai.speech import HttpTts
 from app.ops import checks, smoke
 from tests.ai_helpers import story, synced_indexed
@@ -28,6 +29,26 @@ async def test_check_config_offline(ctx):
         assert results[name].result == checks.SKIP, name
     out = checks.render(list(results.values()))
     assert "0 failed" in out and WEBHOOK_SECRET not in out and "22" * 32 not in out
+
+
+async def test_check_config_embedding_model_must_be_the_active_row(ctx):
+    calls: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(req)
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0] * ctx.settings.cbg_embed_dims}]})
+
+    # The configured id is the migration's active row: the live call runs and passes
+    ctx.embedder = HttpEmbedder(ctx.settings, transport=httpx.MockTransport(handler))
+    ok = {c.name: c for c in await checks.run(ctx)}["embeddings"]
+    assert ok.result == checks.PASS and ctx.settings.cbg_embed_model_id in ok.detail and len(calls) == 1
+    # A model id nobody registered: indexing would break on the foreign key, so check-config fails first
+    unregistered = ctx.settings.model_copy(update={"cbg_embed_model_id": "qwen3-embed-8b@1024"})
+    ctx.embedder = HttpEmbedder(unregistered, transport=httpx.MockTransport(handler))
+    bad = {c.name: c for c in await checks.run(ctx)}["embeddings"]
+    assert bad.result == checks.FAIL and len(calls) == 1
+    assert "qwen3-embed-8b@1024 is not the active embedding model" in bad.detail
+    assert ctx.settings.cbg_embed_model_id in bad.detail  # names the row that is active
 
 
 async def test_check_config_speech_service(ctx):
