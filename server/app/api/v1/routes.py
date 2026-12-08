@@ -31,8 +31,10 @@ from app.api.schemas import (
     UserOut,
 )
 from app.api.v1.customer_deps import (
+    EXPECT_USER_HEADER,
     REFRESH_COOKIE,
     CustomerPrincipal,
+    check_expected_user,
     clear_customer_cookies,
     current_customer,
     customer_csrf,
@@ -165,8 +167,14 @@ async def login(
 async def refresh(
     request: Request, response: Response, ctx: AppContext = Depends(get_ctx), session: AsyncSession = Depends(get_session)
 ) -> AuthOut:
+    rt = request.cookies.get(REFRESH_COOKIE)
+    if rt and request.headers.get(EXPECT_USER_HEADER) is not None:
+        # Read-only look-up: a refresh for another account is refused before rotation.
+        owner = await session.scalar(select(AuthSession.user_id).where(AuthSession.refresh_token_hash == token_hash(rt)))
+        if owner is not None:
+            check_expected_user(request, owner)
     try:
-        user, tokens = await customer_auth.refresh(ctx, session, refresh_token=request.cookies.get(REFRESH_COOKIE))
+        user, tokens = await customer_auth.refresh(ctx, session, refresh_token=rt)
     except ApiError:
         clear_customer_cookies(response, ctx.settings)
         raise

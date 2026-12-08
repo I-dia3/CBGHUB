@@ -145,7 +145,7 @@ def create_app(settings: Settings | None = None, *, ctx: AppContext | None = Non
         allow_origins=settings.allowed_origins,  # exact-origin allow-list, never "*"
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-        allow_headers=["Content-Type", "X-CBG-CSRF", "X-Request-ID", "If-Match"],
+        allow_headers=["Content-Type", "X-CBG-CSRF", "X-Request-ID", "If-Match", "X-CBG-Expect-User"],
         expose_headers=["X-Request-ID", "x-cbg-dropped"],
         max_age=600,
     )

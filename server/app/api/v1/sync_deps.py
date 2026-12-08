@@ -17,7 +17,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import UNSAFE_METHODS, get_ctx, get_session
-from app.api.v1.customer_deps import current_customer, customer_csrf
+from app.api.v1.customer_deps import check_expected_user, current_customer, customer_csrf
 from app.context import AppContext
 from app.db.models import AppRegistry, LicensedDevice, User
 from app.domain.entitlement import Entitlement, evaluate
@@ -43,6 +43,7 @@ async def sync_principal(
             claims = decode_device_access_token(ctx.settings.cbg_jwt_secret_device, auth[7:].strip(), now=ctx.clock.now())
         except InvalidDeviceToken:
             raise unauth from None
+        check_expected_user(request, claims.user_id)
         user = await session.get(User, claims.user_id)
         device = await session.get(LicensedDevice, claims.device_id)
         if user is None or device is None or device.user_id != user.id or user.session_epoch != claims.session_epoch:

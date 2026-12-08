@@ -21,6 +21,7 @@ ACCESS_COOKIE = "cbg_at"
 REFRESH_COOKIE = "cbg_rt"
 CSRF_COOKIE = "cbg_csrf"
 REFRESH_PATH = "/api/v1/auth"
+EXPECT_USER_HEADER = "X-CBG-Expect-User"
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +69,17 @@ def customer_csrf(request: Request, ctx: AppContext = Depends(get_ctx)) -> None:
         check_double_submit(request, CSRF_COOKIE)
 
 
+def check_expected_user(request: Request, user_id: object) -> None:
+    """Account binding: a client that names the account it expects (``X-CBG-Expect-User``)
+    is refused outright when the session belongs to someone else. Runs before any
+    handler touches the database or the vault. A malformed value is a mismatch."""
+    expected = request.headers.get(EXPECT_USER_HEADER)
+    if expected is None:
+        return
+    if expected.strip().lower() != str(user_id).lower():
+        raise ApiError(409, "account_mismatch", "This page belongs to another account. Reload to continue.")
+
+
 async def current_customer(
     request: Request, ctx: AppContext = Depends(get_ctx), session: AsyncSession = Depends(get_session)
 ) -> CustomerPrincipal:
@@ -95,4 +107,5 @@ async def current_customer(
         raise unauth
     if user.account_status == "locked_out":
         raise unauth
+    check_expected_user(request, user.id)
     return CustomerPrincipal(user, sess)
