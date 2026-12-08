@@ -5,7 +5,8 @@ a first deployment; sections 6–8 again for every release. Record each run in
 [ops/smoke-checklist.md](ops/smoke-checklist.md).
 
 Services (Docker Compose, 6): `postgres`, `api`, `nginx` (dev/E2E only — production uses the host
-Nginx), `worker`, `embedder` (Qwen3-Embedding-0.6B, TEI), `tts` (Kokoro-82M). Static sites
+Nginx), `worker`, `embedder` (Qwen3-Embedding-0.6B, TEI; optional in production, where embeddings come
+from Fireworks `qwen3-embedding-8b` under zero data retention, D3-3 as amended 2026-12-08), `tts` (Kokoro-82M). Static sites
 (`/`, `/legal/*`, `/auth/*`, `/hub/*`, admin) are files under `/srv/cbg-hub/web`.
 
 ---
@@ -36,7 +37,7 @@ sudo mkdir -p /srv/cbg-hub && sudo chown deploy: /srv/cbg-hub
 git clone https://github.com/I-dia3/CBGHUB /srv/cbg-hub && cd /srv/cbg-hub
 git checkout phase-05-complete            # always deploy a tag
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml build api
-docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml pull embedder tts postgres
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml pull tts postgres   # + embedder only for the local-embedder profile
 # static sites
 (cd web && npm ci && npm run build)
 sudo rsync -a --delete web/site/dist/ /srv/cbg-hub/web/site/
@@ -52,7 +53,11 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml run 
 
 Put the output in `/srv/cbg-hub/.env` (mode 600) with everything else from `.env.example`:
 `CBG_ENV=prod`, database passwords, SMTP, the LLM provider and key, `CBG_HUB_PUBLIC_URL=https://createbegreat.com/hub`,
-`CBG_API_PUBLIC_URL=https://api.createbegreat.com`, Stripe (§7), images (§8 of the smoke checklist).
+`CBG_API_PUBLIC_URL=https://api.createbegreat.com`, Stripe (§7), images (§8 of the smoke checklist), and the
+hosted embedder (`CBG_EMBED_BASE_URL`, `CBG_EMBED_MODEL`, `CBG_EMBED_MODEL_ID`, `CBG_EMBED_SEND_DIMENSIONS=true`,
+`CBG_EMBED_ZDR_ATTESTED=true` once you have confirmed the provider's zero data retention; see `.env.example`).
+Compose reads `${...}` from `infra/.env`: `ln -s ../.env infra/.env` once, or pass `--env-file .env` every time.
+Write empty values as `KEY=` with any comment on its own line: Compose reads a comment after an empty value as the value.
 
 > **Back up the key material offline, separately from the data backups:** `CBG_KEK` (+ `CBG_KEK_ID`),
 > `CBG_LICENSE_SIGNING_KEY`, `CBG_STAMP_AUTHORITY_KEY`, `CBG_JWT_SECRET_*`, `CBG_STAFF_TOTP_KEY` — in a
@@ -68,7 +73,7 @@ fake providers, test Stripe keys, images without ZDR attestation, …).
 C="docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml"
 $C up -d postgres
 $C run --rm api alembic upgrade head
-$C up -d api worker embedder tts
+$C up -d api worker tts                             # self-hosted embeddings: --profile local-embedder up -d embedder
 $C exec api python -m app.cli check-config          # must show 0 failed
 $C exec api python -m app.cli create-super-admin --email you@createbegreat.com --name "Your Name"
 $C exec api python -m app.cli verify-audit-chain     # record the head hash in your ops log

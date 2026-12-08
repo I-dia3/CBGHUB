@@ -158,7 +158,7 @@ Story ownership is carried through for universes: each scene and record knows it
 
 ### 3.3 Embeddings
 
-- **Model (D3-3):** `Qwen3-Embedding-0.6B` (Apache-2.0, 1024-d, long context), served OpenAI-compatibly. The recommendation is to self-host it on the VPS (CPU, `text-embeddings-inference`), so embeddings never leave CBG infrastructure.
+- **Model (D3-3):** `Qwen3-Embedding-0.6B` (Apache-2.0, 1024-d, long context), served OpenAI-compatibly. The recommendation is to self-host it on the VPS (CPU, `text-embeddings-inference`), so embeddings never leave CBG infrastructure. **Amended 2026-12-08 (D3-3):** production uses Fireworks serverless `qwen3-embedding-8b` at 1024 dimensions under zero data retention; the self-hosted TEI stays available as an option.
 - **Storage:** `halfvec(1024)` (half the size of `vector`, with negligible recall loss), L2-normalised, cosine distance.
 - **Versioning:** each chunk records `model_id`. Changing the model writes a new `embedding_models` row and re-indexes in the background. Queries use only the active model, so there is never a mixed-model search.
 - **Tests:** `FakeEmbedder` maps text → 1024-d via feature hashing of normalised word unigrams and bigrams, then L2-normalises. It is deterministic, offline and lexically meaningful, so retrieval tests assert real rankings.
@@ -265,7 +265,7 @@ Branch then runs its own `OutputValidator` (pending-repeat checks, allowlists, f
 
 | Concern | Design |
 |---|---|
-| Who sees prose | The CBG API/worker (in memory only), the embedding service (self-hosted, D3-3), and the chat upstream (third-party at launch, D3-1). Nothing else. |
+| Who sees prose | The CBG API/worker (in memory only), the embedding service (Fireworks under zero data retention since the D3-3 amendment of 2026-12-08, or the self-hosted TEI), and the chat upstream (third-party at launch, D3-1). Nothing else. |
 | Third-party upstream | Contractually zero data retention and no training. Branch shows a one-time disclosure naming the processor (its existing `disclosures` mechanism) before first CBG AI use. Moving to self-hosted vLLM removes the third party entirely (config-only). |
 | Stored data | Vectors, offsets and hashes only. **No chunk text, no lexemes, no prompts, no completions.** Excerpts are re-read from encrypted blobs per request. |
 | Embedding inversion | Vectors can leak some semantics; mitigated by per-user RLS, no cross-user search API, DB on an encrypted volume, and immediate purge on delete. Documented as a known, accepted residual risk. |
@@ -344,7 +344,7 @@ All recommendations were approved. Explicit resolutions:
 |---|---|
 | D3-1 | **Approved.** Hosted open-weight providers with contractual zero data retention and no training: **Fireworks AI**, **Together AI**, and **OpenRouter restricted to ZDR-only endpoints** (the gateway sends OpenRouter's `provider` routing preferences `data_collection: "deny"` and `zdr: true` on every request). Swappable to a self-hosted vLLM server by changing `CBG_LLM_BASE_URL` only. |
 | D3-2 | Approved: aliases `cbg-standard`, `cbg-fast`, `cbg-review`, mapped in config. |
-| D3-3 | **Approved.** `Qwen3-Embedding-0.6B` self-hosted on the VPS (TEI, CPU), so manuscripts never leave our infrastructure for indexing; deterministic offline fake in tests. |
+| D3-3 | **Approved.** `Qwen3-Embedding-0.6B` self-hosted on the VPS (TEI, CPU), so manuscripts never leave our infrastructure for indexing; deterministic offline fake in tests. **Amended 2026-12-08:** on the 4 vCPU / 8 GB production server the CPU embedder needed 3.5 GiB of RAM at idle and about 17 s per 2,400-character chunk (554 s for one 32-chunk indexing batch; a 300,000-word series would take 10–19 hours), and a writer's search waited behind indexing. Production now uses **Fireworks serverless `accounts/fireworks/models/qwen3-embedding-8b`** with `dimensions: 1024` (model id `qwen3-embed-8b@1024`; same `halfvec(1024)` schema; vectors L2-normalised by the client), under the account's zero data retention (`CBG_EMBED_ZDR_ATTESTED`, required by the prod guard for any https embedder). The self-hosted TEI remains available through the `local-embedder` Compose profile. The IP Charter and the processors page name Fireworks for search embeddings. |
 | D3-4 | **Approved.** Compose grows from 3 to 5 services: `postgres`, `api`, `nginx`, `worker`, `embedder`. Phase 04 background audits reuse `worker`. |
 | D3-5 | Approved: exact per-user nearest-neighbour search; HNSW + iterative scan is the documented scale path. |
 | D3-6 | **Approved.** The OpenAI-compatible tier accepts only Branch's own structured-output contract schemas. |
