@@ -2183,6 +2183,67 @@
         "title": "ConsultOut",
         "type": "object"
       },
+      "DescribeImageIn": {
+        "additionalProperties": false,
+        "description": "Branch Gallery (schema 13): one image to describe. Base64 of a PNG, JPEG or WebP of at most 4 MB.",
+        "properties": {
+          "image_b64": {
+            "maxLength": 5400000,
+            "minLength": 1,
+            "title": "Image B64",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "character",
+                  "world",
+                  "location",
+                  "event",
+                  "plot_node",
+                  "faction",
+                  "artifact"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          }
+        },
+        "required": [
+          "image_b64"
+        ],
+        "title": "DescribeImageIn",
+        "type": "object"
+      },
+      "DescribeImageOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "model": {
+            "const": "cbg-fast",
+            "title": "Model",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "model",
+          "request_id"
+        ],
+        "title": "DescribeImageOut",
+        "type": "object"
+      },
       "DeviceActionIn": {
         "additionalProperties": false,
         "properties": {
@@ -6124,6 +6185,48 @@
           }
         },
         "summary": "Consult",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/describe-image": {
+      "post": {
+        "description": "Branch Gallery (schema 13): a plain description of one image the writer asks about. The image is\ncleaned (a metadata-free PNG), sent once to cbg-fast and never stored or logged.",
+        "operationId": "describe_image_api_v1_ai_describe_image_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescribeImageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescribeImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Describe Image",
         "tags": [
           "ai"
         ]

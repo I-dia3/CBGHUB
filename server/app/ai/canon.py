@@ -90,6 +90,8 @@ class Canon:
     profile: dict[str, Any] | None = None
     # Phase 04: Branch voice casts (table `voice_casts`, keyed by story id)
     voice_casts: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Branch Gallery (schema 13): approved image descriptions, by asset key (image_assets, shared_image_assets)
+    image_descriptions: dict[str, str] = field(default_factory=dict)
     fingerprints: dict[str, bytes] = field(default_factory=dict)  # record ref → Phase 02 fingerprint
     _prose: dict[str, str] = field(default_factory=dict)
     _ctx: AppContext | None = None
@@ -174,6 +176,12 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
             if table == "voice_casts":
                 canon.voice_casts.update({k: v for k, v in rows.items() if isinstance(v, dict)})
                 continue
+            if table in ("image_assets", "shared_image_assets"):
+                for k, v in rows.items():
+                    d = v.get("visual_description") if isinstance(v, dict) else None
+                    if isinstance(d, str) and d.strip():
+                        canon.image_descriptions[k] = d.strip()
+                continue
             if table == "manuscript_chapters":
                 canon.chapters.update({k: v for k, v in rows.items() if isinstance(v, dict)})
             etype = etypes.get(table)
@@ -215,6 +223,14 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
     profile = await read_json("data/writer-profile.json")
     canon.profile = profile if isinstance(profile, dict) else None
     return canon
+
+
+APPEARANCE = "Appearance (from image)"
+
+
+def _clip(text: str, limit: int) -> str:
+    t = " ".join(text.split())
+    return t if len(t) <= limit else t[:limit].rsplit(" ", 1)[0] + "…"
 
 
 def _value(v: Any) -> str:
@@ -264,4 +280,9 @@ def render_card(canon: Canon, rec: Rec) -> str:
         if val:
             lines.append(f"{spec.get('label', f)}: {val}")
             seen.add(f)
+    # Branch Gallery (schema 13): the approved description of the record's primary image
+    key = rec.data.get("image_asset_key")
+    described = canon.image_descriptions.get(key) if isinstance(key, str) else None
+    if described:
+        lines.append(f"{APPEARANCE}: {_clip(described, 600)}")
     return "\n".join(lines)

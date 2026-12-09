@@ -14,6 +14,7 @@ and the E2E stack run fully offline.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 import logging
@@ -95,9 +96,33 @@ class LlmUpstream:
     ) -> ChatResult:
         if alias not in self.models:
             raise UpstreamUnavailable("unknown model alias")
+        body = self._body(alias, messages, schema_name, schema, max_tokens)
+        return await self._send(alias, body, sum(estimate_tokens(m["content"]) for m in messages))
+
+    async def describe(self, alias: str, system: str, text: str, png: bytes, *, max_tokens: int) -> ChatResult:
+        """Schema 13 (Branch Gallery): one image described in plain prose. OpenAI vision wire format
+        (``image_url`` with a data URL); no response_format, since a description is free text."""
+        if alias not in self.models:
+            raise UpstreamUnavailable("unknown model alias")
+        m = self.models[alias]
+        url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        body: dict[str, Any] = {
+            "model": m.upstream,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": [{"type": "text", "text": text}, {"type": "image_url", "image_url": {"url": url}}]},
+            ],
+            "max_tokens": max(1, min(max_tokens, m.max_output, self.s.cbg_ai_max_output_tokens)),
+            "temperature": 0.2,
+            "stream": False,
+        }
+        if self.s.cbg_llm_provider == "openrouter":
+            body["provider"] = {"data_collection": "deny", "zdr": True}
+        return await self._send(alias, body, estimate_tokens(system + text) + 800)
+
+    async def _send(self, alias: str, body: dict[str, Any], prompt_estimate: int) -> ChatResult:
         if time.monotonic() < self._open_until:
             raise UpstreamUnavailable("circuit open")
-        body = self._body(alias, messages, schema_name, schema, max_tokens)
         last = "error"
         for attempt in range(self.s.cbg_llm_retries + 1):
             if attempt:
@@ -127,7 +152,7 @@ class LlmUpstream:
             self._failures = 0
             return ChatResult(
                 content,
-                int(usage.get("prompt_tokens") or sum(estimate_tokens(m["content"]) for m in messages)),
+                int(usage.get("prompt_tokens") or prompt_estimate),
                 int(usage.get("completion_tokens") or estimate_tokens(content)),
             )
         self._trip()
@@ -192,6 +217,22 @@ class CassetteUpstream:
             "message": None, "questions": [], "ideas": [], "proposals": []}
         text = json.dumps(empty)
         return ChatResult(text, estimate_tokens(prompt), estimate_tokens(text))
+
+
+    async def describe(self, alias: str, system: str, text: str, png: bytes, *, max_tokens: int) -> ChatResult:
+        """Offline describe: the first cassette with ``"specialist": "describe-image"`` (an ``error`` makes the
+        upstream fail), else a fixed description. ``calls`` keeps the PNG so tests can check it was cleaned."""
+        meta = {"specialist": "describe-image"}
+        self.calls.append({"alias": alias, "system": system, "text": text, "png": png, "meta": meta,
+                           "max_tokens": max_tokens})
+        for c in self.cassettes:
+            if c.match.get("specialist") == "describe-image" and self._matches(c, meta, text, ""):
+                if "error" in c.response:
+                    raise UpstreamUnavailable(str(c.response["error"]))
+                content = str(c.response["content"])
+                return ChatResult(content, estimate_tokens(system + text) + 800, estimate_tokens(content))
+        content = "A test image: a plain square in a single colour."
+        return ChatResult(content, estimate_tokens(system + text) + 800, estimate_tokens(content))
 
 
 def make_llm(settings: Settings) -> LlmUpstream | CassetteUpstream:

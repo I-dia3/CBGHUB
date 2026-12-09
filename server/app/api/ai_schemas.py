@@ -58,6 +58,18 @@ class ConsultIn(_AiBase):
     subjects: Annotated[list[CanonRefIn], Field(max_length=20)] = []
 
 
+class DescribeImageIn(Req):
+    """Branch Gallery (schema 13): one image to describe. Base64 of a PNG, JPEG or WebP of at most 4 MB."""
+    image_b64: Annotated[str, StringConstraints(min_length=1, max_length=5_400_000)]
+    kind: Literal["character", "world", "location", "event", "plot_node", "faction", "artifact"] | None = None
+
+
+class DescribeImageOut(BaseModel):
+    description: str
+    model: Literal["cbg-fast"]
+    request_id: str
+
+
 class RetrieveIn(Req):
     project_id: uuid.UUID
     query: Annotated[str, StringConstraints(min_length=1, max_length=2000)]

@@ -403,6 +403,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/describe-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Describe Image
+         * @description Branch Gallery (schema 13): a plain description of one image the writer asks about. The image is
+         *     cleaned (a metadata-free PNG), sent once to cbg-fast and never stored or logged.
+         */
+        post: operations["describe_image_api_v1_ai_describe_image_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/index-status": {
         parameters: {
             query?: never;
@@ -2035,6 +2056,28 @@ export interface components {
             revision: number;
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
+        };
+        /**
+         * DescribeImageIn
+         * @description Branch Gallery (schema 13): one image to describe. Base64 of a PNG, JPEG or WebP of at most 4 MB.
+         */
+        DescribeImageIn: {
+            /** Image B64 */
+            image_b64: string;
+            /** Kind */
+            kind?: ("character" | "world" | "location" | "event" | "plot_node" | "faction" | "artifact") | null;
+        };
+        /** DescribeImageOut */
+        DescribeImageOut: {
+            /** Description */
+            description: string;
+            /**
+             * Model
+             * @constant
+             */
+            model: "cbg-fast";
+            /** Request Id */
+            request_id: string;
         };
         /** DeviceActionIn */
         DeviceActionIn: {
@@ -3713,6 +3756,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    describe_image_api_v1_ai_describe_image_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescribeImageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DescribeImageOut"];
                 };
             };
             /** @description Validation Error */

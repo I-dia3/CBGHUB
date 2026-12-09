@@ -17,12 +17,14 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai import service
+from app.ai import describe, service
 from app.api.ai_schemas import (
     AssistIn,
     AssistOut,
     ConsultIn,
     ConsultOut,
+    DescribeImageIn,
+    DescribeImageOut,
     IndexStatusOut,
     ModelListOut,
     ModelOut,
@@ -89,6 +91,19 @@ async def consult(
 ) -> dict[str, Any]:
     """Phase 11 model review across every book: Finding drafts (check/gap) with verbatim quotes only."""
     return await service.consult(ctx, session, p.pusher.user.id, body, _rid(request))
+
+
+@router.post(f"{P}/describe-image", response_model=DescribeImageOut)
+async def describe_image(
+    body: DescribeImageIn,
+    request: Request,
+    p: SyncPrincipal = Depends(ai_generate),
+    ctx: AppContext = Depends(get_ctx),
+) -> JSONResponse:
+    """Branch Gallery (schema 13): a plain description of one image the writer asks about. The image is
+    cleaned (a metadata-free PNG), sent once to cbg-fast and never stored or logged."""
+    out = await describe.describe_image(ctx, p.pusher.user.id, body, _rid(request))
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 
 @router.post(f"{P}/retrieve", response_model=RetrieveOut)

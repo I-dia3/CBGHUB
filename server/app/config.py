@@ -196,6 +196,11 @@ class Settings(BaseSettings):
     cbg_ai_consult_per_day: int = 30
     cbg_ai_max_input_tokens: int = 32_000
     cbg_ai_max_output_tokens: int = 4096
+    # Branch Gallery (schema 13): describe one image the writer asks about (cbg-fast vision). The image is
+    # cleaned, sent once and never stored or logged; only the description the writer approves is kept, in Branch.
+    cbg_describe_max_bytes: int = 4_000_000
+    cbg_describe_max_side: int = 1568
+    cbg_describe_max_output_tokens: int = 400
     # --- Phase 04: background reviews, speech, images ----------------------------
     cbg_audits_enabled: bool = True
     cbg_audit_concurrency: int = 2  # background generations at once, across all users
