@@ -108,7 +108,7 @@ async def run(ctx: AppContext, http: httpx.AsyncClient | None = None) -> list[Ch
 
     async def images() -> tuple[str, str]:
         if not s.cbg_images_enabled:
-            return SKIP, "disabled (enable after ZDR confirmation)"
+            return SKIP, "disabled: image generation is not part of Branch (CBG_IMAGES_ENABLED=false)"
         if isinstance(ctx.images, FakeImages):
             return SKIP, "fake images (tests only)"
         if not s.cbg_image_zdr_attested:
