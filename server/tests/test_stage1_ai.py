@@ -119,3 +119,34 @@ async def test_planned_scene_never_qualifies(client, desktop_http, ctx, owner_en
     grown = " ".join(f"word{i}" for i in range(150))
     await push(ctx, sc, story({S1: S1_PROSE, S2: grown}, save="a", statuses={S1: "completed", S2: "planned"}))
     assert await _jobs(owner_engine, sc.project_id) == []
+
+async def test_ask_is_a_conversation(client, desktop_http, ctx, monkeypatch):
+    """Phase 13 Stage 1b: Ask answers first (its own conversation role, same model and budget), and a follow-up is
+    searched with the writer's earlier words, not the task's."""
+    from app.ai import prompts, service
+
+    queries: list[str] = []
+    real = service.retrieve
+
+    async def spy(*args, **kwargs):
+        queries.append(args[4])
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(service, "retrieve", spy)
+    _, _, sc = await synced_indexed(client, desktop_http, ctx, story())
+    turns = [{"role": "writer", "text": "Where does Mara cross the river?"},
+             {"role": "assistant", "text": "At the bridge."},
+             {"role": "writer", "text": "And her brother?"}]
+    r = await ai(sc)("POST", "/assist", json={"feature": "ask", "intent": "ask", "project_id": sc.project_id,
+                                              "writer_input": "And her brother?", "thread_turns": turns})
+    assert r.status_code == 200
+    system, user = (m["content"] for m in ctx.llm.calls[-1]["messages"])
+    assert prompts.ROUTES[("ask", "ask")] is prompts.CONVERSATION
+    assert prompts.CONVERSATION.alias == prompts.EDITOR.alias and prompts.CONVERSATION.k == prompts.EDITOR.k
+    assert prompts.CONVERSATION.budget_tokens == prompts.EDITOR.budget_tokens
+    assert "answer what they asked first" in system and prompts.EDITOR.role not in system
+    assert "lead with the answer" in user and "Craft advice" in user
+    assert queries[-1] == "Where does Mara cross the river? And her brother?"
+    # Other requests still search with their task's words
+    r = await ai(sc)("POST", "/assist", json={"feature": "brainstorm", "intent": "whatifs", "project_id": sc.project_id})
+    assert r.status_code == 200 and queries[-1].startswith(prompts.TASKS["whatifs"])

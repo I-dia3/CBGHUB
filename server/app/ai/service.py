@@ -144,7 +144,14 @@ async def assist_core(
         scene_ids += [s for s, r in ((s, canon.record("manuscript_scene", s)) for s in canon.scenes)
                       if r and r.data.get("plot_node_id") == a.plot_node_id and s not in scene_ids]
     names = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
-    query = " ".join(x for x in [prompts.TASKS[body.intent], *names, body.writer_input or ""] if x)
+    if body.intent == "ask" and body.writer_input:
+        # Phase 13 Stage 1b: a question is searched by its own words, the record in focus and the writer's last
+        # messages (a follow-up, "and her brother?", still finds its passages); the task wording would only blur it
+        said = [t.text[:300] for t in (getattr(body, "thread_turns", None) or []) if t.role == "writer"]
+        earlier = [t for t in said if t.strip() != body.writer_input.strip()][-2:]
+        query = " ".join(x for x in [*names, *earlier, body.writer_input] if x)
+    else:
+        query = " ".join(x for x in [prompts.TASKS[body.intent], *names, body.writer_input or ""] if x)
     found = await retrieve(
         ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
         anchor_records=anchor_records, anchor_scenes=scene_ids, full_anchor_scenes=spec.full_anchor_scenes,

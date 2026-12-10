@@ -6,7 +6,7 @@
 * ``canon``     – reads a project's head revision from the encrypted vault (in memory only)
 * ``indexer``   – incremental indexing jobs (run by ``python -m app.worker``)
 * ``retriever`` – exact per-user KNN, MMR, anchors, verified excerpts
-* ``prompts``   – one persona, four specialists, the writer brief
+* ``prompts``   – one persona, five specialists (Ask has its own conversation role), the writer brief
 * ``guard``     – server pre-validation of every generation
 * ``service``   – the gateway operations behind ``/api/v1/ai/*``
 """

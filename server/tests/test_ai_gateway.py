@@ -240,7 +240,7 @@ async def test_one_persona_for_every_specialist(client, desktop_http, ctx):
     systems = [c["messages"][0]["content"] for c in ctx.llm.calls]
     assert len(systems) == 4 and all(s.startswith(contract.persona()) for s in systems)
     for name in ("developmental_editor", "story_architect", "brainstorm_partner", "continuity_showrunner",
-                 "Showrunner", "Architect", "Brainstorm Partner"):
+                 "conversation_partner", "Showrunner", "Architect", "Brainstorm Partner"):
         assert all(name not in s for s in systems)  # never another name or voice
 
 
@@ -377,7 +377,8 @@ async def test_fair_use_burst_and_usage(client, desktop_http, ctx, clock, owner_
     assert (await call("POST", "/assist", json=assist_body(sc.project_id))).status_code == 200
     usage = {r[0]: r[1:] for r in await owner_rows(owner_engine, "SELECT feature, requests, input_tokens > 0 FROM"
                                                                  " ai_usage WHERE user_id = CAST(:u AS uuid)", u=uid)}
-    assert usage == {"retrieve": (3, False), "assist:developmental_editor": (1, True)}
+    # Phase 13 Stage 1b (intended change): Ask has its own conversation specialist
+    assert usage == {"retrieve": (3, False), "assist:conversation_partner": (1, True)}
 
 
 async def test_fair_use_concurrency_soft_ceiling_and_consult_cap(client, desktop_http, ctx, clock, owner_engine):

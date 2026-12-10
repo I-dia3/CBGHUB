@@ -37,6 +37,12 @@ ARCHITECT = Specialist(
     "ROLE\nIn this request you work on story structure: read the prose of the linked scenes, compare it with the "
     "plan, and propose summaries and pacing notes. Summarise only what the prose says. You are still the Assistant.",
 )
+# Phase 13 Stage 1b: Ask is a conversation. Same model, depth and budget as the editor; it answers before it asks.
+CONVERSATION = Specialist(
+    "conversation_partner", "cbg-standard", 8, 6000, False,
+    "ROLE\nIn this request the writer is talking with you: answer what they asked first, clearly and kindly, then "
+    "help them think further only if it helps. You are still the Assistant.",
+)
 BRAINSTORM = Specialist(
     "brainstorm_partner", "cbg-standard", 10, 6000, False,
     "ROLE\nIn this request you brainstorm with the writer: offer grounded possibilities that grow from their canon, "
@@ -57,8 +63,8 @@ ROUTES: dict[tuple[str, str], Specialist] = {
     ("field_assist", "fill"): EDITOR,
     ("field_assist", "revise"): EDITOR,
     ("field_assist", "phrasing"): EDITOR,
-    ("ask", "ask"): EDITOR,
-    ("bible", "ask"): EDITOR,
+    ("ask", "ask"): CONVERSATION,
+    ("bible", "ask"): CONVERSATION,
     ("bible", "notes"): EDITOR,
     ("bible", "fill"): EDITOR,
     ("manuscript_sync", "summary"): ARCHITECT,
@@ -94,8 +100,14 @@ TASKS: dict[str, str] = {
     "with ids from canon.",
     "notes": "Propose Canon Notes (create proposals of canon_note with text, entity_type, entity_id) for facts and "
     "rules stated in the canon or prose that have no note yet.",
-    "ask": 'Answer the writer\'s question from the canon only, in "message". If the canon does not say, say so. '
-    "Suggest changes only as proposals.",
+    "ask":
+    "Answer the writer directly in \"message\", warmly and plainly, as in a conversation: lead with the "
+    "answer, in a few short paragraphs at most. For facts about their story use only the canon and prose "
+    "given, and cite what you used with its bracketed id exactly as given (e.g. [character:abc]); if it "
+    "is not there, say so plainly instead of guessing. Craft advice (raising tension, pacing a scene, "
+    "deepening a character) is welcome when it is specific to their story. Ask at most one follow-up "
+    "question, in \"questions\", and only when it truly helps. Suggest changes to records only as "
+    "proposals.",
 }
 
 LENS_LOOKS_FOR: dict[str, str] = {
