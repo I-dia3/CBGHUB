@@ -1709,6 +1709,11 @@ export interface components {
             story_id?: string | null;
             /** Thread Id */
             thread_id?: string | null;
+            /**
+             * Thread Turns
+             * @default []
+             */
+            thread_turns: components["schemas"]["ThreadTurnIn"][];
             /** Universe Id */
             universe_id?: string | null;
             /** Writer Brief */
@@ -2921,6 +2926,19 @@ export interface components {
             subscription_status: string;
             /** Unlinks Left */
             unlinks_left: number;
+        };
+        /**
+         * ThreadTurnIn
+         * @description One turn of the writer's Assistant thread, as Branch holds it now.
+         */
+        ThreadTurnIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "writer" | "assistant";
+            /** Text */
+            text: string;
         };
         /** TokenIn */
         TokenIn: {

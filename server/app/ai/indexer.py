@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -32,6 +34,7 @@ from app.ai.embedder import Embedder, to_pgvector
 from app.ai.rls import as_user
 from app.context import AppContext
 from app.db.models import IndexJob, Project, RagChunk, RagSource
+from app.services import vault
 
 log = logging.getLogger("cbg.ai.indexer")
 
@@ -67,6 +70,13 @@ async def purge(ctx: AppContext, session: AsyncSession, p: Project) -> None:
         .where(IndexJob.project_id == p.id, IndexJob.status.in_(("queued", "running")))
         .values(status="superseded", finished_at=now, locked_by=None)
     )
+
+
+def words_changed(old: str | None, new: str) -> int:
+    """Roughly how many words an edit touched: the larger of the words added and removed (order ignored)."""
+    a = Counter(re.findall(r"\w+", (old or "").lower()))
+    b = Counter(re.findall(r"\w+", new.lower()))
+    return max(sum((b - a).values()), sum((a - b).values()))
 
 
 # ----------------------------------------------------------------- status ---
@@ -238,6 +248,13 @@ async def run_job(ctx: AppContext, embedder: Embedder, job_id: uuid.UUID) -> str
                     continue  # unchanged: no decrypt, no embed
                 if kind == "scene":
                     prose = await canon.prose(session, meta["scene_id"])
+                    old = None
+                    if existing.get(key):
+                        try:
+                            old = (await vault.get_blob(ctx, session, user_id, existing[key])).decode("utf-8", errors="replace")
+                        except Exception:  # noqa: BLE001 - the earlier text may be gone: count the scene as all new
+                            old = None
+                    meta["words_changed"] = words_changed(old, prose or "")
                     work.append(_Work(key, kind, ck, prose or "", meta))
                 else:
                     work.append(_Work(key, kind, ck, meta.pop("card"), meta))
@@ -305,19 +322,25 @@ async def run_job(ctx: AppContext, embedder: Embedder, job_id: uuid.UUID) -> str
             status="done", finished_at=now(), locked_by=None, error_code=None,
             sources_changed=len(work) + len(gone), embedded_chunks=embedded))
         await session.commit()
-    # Phase 04: completed scenes whose prose or card changed may queue a background
-    # review (never on a project's first full index: turning reviews on does not
-    # re-review history; a manual review covers that).
+    # Phase 04: scenes whose prose or card changed may queue a background review (never on a project's
+    # first full index: turning reviews on does not re-review history; a manual review covers that).
+    # Phase 13 Stage 1: a completed scene qualifies on any change; a drafting scene once enough words changed.
     if existing:
-        changed = {w.key.split(":", 1)[1] for w in work if w.kind == "scene"}
+        moved = {w.key.split(":", 1)[1]: int(w.meta.get("words_changed", 0)) for w in work if w.kind == "scene"}
+        changed = set(moved)
         changed |= {str(w.meta.get("record_key")) for w in work
                     if w.kind == "record" and w.meta.get("table_name") == "manuscript_scenes"}
-        completed = {sid for sid in changed
-                     if (r := canon.record("manuscript_scene", sid)) and r.data.get("status") == "completed"}
-        if completed:
+        least = ctx.settings.cbg_audit_min_words_changed
+        qualifying = set()
+        for sid in changed:
+            r = canon.record("manuscript_scene", sid)
+            status = r.data.get("status") if r else None
+            if status == "completed" or (r and status != "planned" and moved.get(sid, 0) >= least):
+                qualifying.add(sid)
+        if qualifying:
             from app.ai import audits  # local: audits builds on the service layer, which imports this module
 
-            await audits.on_indexed(ctx, project_id, completed)
+            await audits.on_indexed(ctx, project_id, qualifying)
     log.info("index job done", extra={"cbg": {
         "job_id": str(job_id), "project_id": str(project_id), "revision": revision,
         "sources_changed": len(work) + len(gone), "embedded_chunks": embedded}})

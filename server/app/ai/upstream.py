@@ -36,6 +36,8 @@ class ChatResult:
     content: str
     input_tokens: int
     output_tokens: int
+    # The reply stopped at max_tokens (finish_reason "length"): its JSON is cut off
+    truncated: bool = False
 
 
 class UpstreamUnavailable(RuntimeError):
@@ -80,6 +82,9 @@ class LlmUpstream:
                 else {"type": "json_object"}
             ),
         }
+        if self.s.cbg_llm_provider == "fireworks" and self.s.cbg_llm_reasoning_effort:
+            # Reasoning tokens count against max_tokens; JSON answers need the room (see config).
+            body["reasoning_effort"] = self.s.cbg_llm_reasoning_effort
         if self.s.cbg_llm_provider == "openrouter":
             # D3-1: route only to zero-data-retention endpoints that never collect data.
             body["provider"] = {"data_collection": "deny", "zdr": True}
@@ -145,6 +150,7 @@ class LlmUpstream:
             try:
                 data = r.json()
                 content = data["choices"][0]["message"]["content"] or ""
+                finish = data["choices"][0].get("finish_reason")
             except (ValueError, KeyError, IndexError, TypeError):
                 last = "malformed response"
                 continue
@@ -154,6 +160,7 @@ class LlmUpstream:
                 content,
                 int(usage.get("prompt_tokens") or prompt_estimate),
                 int(usage.get("completion_tokens") or estimate_tokens(content)),
+                truncated=finish == "length",
             )
         self._trip()
         log.warning("llm upstream failed", extra={"cbg": {"reason": last, "alias": alias}})
@@ -212,7 +219,8 @@ class CassetteUpstream:
                     raise UpstreamUnavailable(str(c.response["error"]))
                 content = c.response["content"]
                 text = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
-                return ChatResult(text, estimate_tokens(prompt), estimate_tokens(text))
+                return ChatResult(text, estimate_tokens(prompt), estimate_tokens(text),
+                                  truncated=bool(c.response.get("truncated")))
         empty = {"findings": []} if meta.get("schema") == "findings" else {
             "message": None, "questions": [], "ideas": [], "proposals": []}
         text = json.dumps(empty)

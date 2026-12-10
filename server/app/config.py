@@ -196,6 +196,12 @@ class Settings(BaseSettings):
     cbg_ai_consult_per_day: int = 30
     cbg_ai_max_input_tokens: int = 32_000
     cbg_ai_max_output_tokens: int = 4096
+    # Structured (JSON) calls on Fireworks: how much hidden reasoning a reasoning model may spend before it
+    # answers. Reasoning tokens count against max_tokens, so a long Consultant lens ran out before its JSON
+    # closed (Dec 2026: 5 lenses x 2 attempts x 4,096). "none" answers directly; "" leaves the provider default.
+    cbg_llm_reasoning_effort: Literal["", "none", "low", "medium", "high"] = "none"
+    # Consultant lenses generate at once (retrieval stays one at a time), so a review takes one lens's time.
+    cbg_consult_parallel: int = 5
     # Branch Gallery (schema 13): describe one image the writer asks about (cbg-fast vision). The image is
     # cleaned, sent once and never stored or logged; only the description the writer approves is kept, in Branch.
     cbg_describe_max_bytes: int = 4_000_000
@@ -207,6 +213,9 @@ class Settings(BaseSettings):
     cbg_audit_debounce_seconds: int = 15 * 60
     cbg_audit_cooldown_seconds: int = 6 * 3600
     cbg_audit_auto_per_day: int = 6
+    # Background reviews read drafting scenes too, but only once this many words changed since the last read
+    # (a completed scene qualifies on any change, as before). Typos never spend tokens.
+    cbg_audit_min_words_changed: int = 100
     cbg_audit_result_days: int = 30
     cbg_audit_decided_keep_days: int = 7
     cbg_tts_enabled: bool = True

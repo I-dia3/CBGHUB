@@ -8,6 +8,7 @@ token counts, latency and drop counts only.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -31,6 +32,9 @@ log = logging.getLogger("cbg.ai")
 
 UNAVAILABLE = "The Assistant is taking a break. Please try again in a few minutes."
 REPAIR = "That reply was not one valid JSON object for the schema. Reply again with the JSON object only."
+# After a reply cut off at max_tokens: ask again from the start, shorter (the cut-off text is not sent back)
+SHORTER = ("Your previous reply was cut off before it ended. Answer again from the start, shorter: at most 4 items, "
+           "each explanation in one sentence and each quote under 25 words. Reply with the JSON object only.")
 
 
 def unavailable() -> ApiError:
@@ -69,9 +73,12 @@ async def _generate(
     parsed = parse_json(first.content)
     used = ChatResult("", first.input_tokens, first.output_tokens)
     if parsed is None:
-        retry = [*messages, {"role": "assistant", "content": first.content[:8000]}, {"role": "user", "content": REPAIR}]
+        if first.truncated:
+            retry = [*messages, {"role": "user", "content": SHORTER}]
+        else:
+            retry = [*messages, {"role": "assistant", "content": first.content[:8000]}, {"role": "user", "content": REPAIR}]
         second = await ctx.llm.chat(alias, retry, schema_name=name, schema=schema, max_tokens=max_out,
-                                    meta={**meta, "schema": kind, "repair": True})
+                                    meta={**meta, "schema": kind, "repair": True, "shorter": first.truncated})
         parsed = parse_json(second.content)
         used = ChatResult("", used.input_tokens + second.input_tokens, used.output_tokens + second.output_tokens)
         if parsed is None:
@@ -168,6 +175,9 @@ async def consult_core(
     async def prose_of(scene_id: str) -> str | None:
         return await canon.prose(session, scene_id)
 
+    # Retrieval and the guard use the session, so they stay one at a time; the upstream calls run at once
+    # (a five-lens review took 214 s one after another, past nginx's 200 s).
+    prepared: list[tuple[str, list[dict[str, str]]]] = []
     for lens in lenses:
         query = " ".join([prompts.LENS_LOOKS_FOR[lens], *names, writer_input or ""])
         found = await retrieve(
@@ -178,8 +188,16 @@ async def consult_core(
             sources.setdefault((src["kind"], src.get("scene_id"), src.get("char_start"), src.get("ref")), src)
         messages = prompts.consult_messages(canon, found, lens, brief, writer_input)
         _cap_input(ctx, messages)
-        parsed, used = await _generate(ctx, spec.alias, messages, kind="findings",
-                                       meta={"specialist": spec.name, "lens": lens}, dropped=dropped)
+        prepared.append((lens, messages))
+    gate = asyncio.Semaphore(max(1, ctx.settings.cbg_consult_parallel))
+
+    async def generate(lens: str, messages: list[dict[str, str]]) -> tuple[Any, ChatResult]:
+        async with gate:
+            return await _generate(ctx, spec.alias, messages, kind="findings",
+                                   meta={"specialist": spec.name, "lens": lens}, dropped=dropped)
+
+    results = await asyncio.gather(*(generate(lens, m) for lens, m in prepared))
+    for (lens, _), (parsed, used) in zip(prepared, results, strict=True):
         tokens_in += used.input_tokens
         tokens_out += used.output_tokens
         if parsed is not None:

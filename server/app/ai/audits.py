@@ -1,7 +1,8 @@
 """Background Showrunner reviews (Phase 04 §2).
 
-* Auto: after an index job, a revision that made a scene ``completed`` or changed
-  a completed scene queues a review — only for projects with "Include in AI" AND
+* Auto: after an index job, a revision that made a scene ``completed``, changed
+  a completed scene, or changed at least ``CBG_AUDIT_MIN_WORDS_CHANGED`` words of a
+  drafting scene (Phase 13 Stage 1) queues a review — only for projects with "Include in AI" AND
   "Background reviews" on (D4-1) — debounced 15 min, ≤ 1 per project per 6 h,
   ≤ 6 auto runs per user per day (D4-2).
 * Manual: ``POST /api/v1/ai/audits`` (counts against the consult cap).
@@ -111,7 +112,8 @@ async def schedule(
 
 
 async def on_indexed(ctx: AppContext, project_id: uuid.UUID, scene_ids: set[str]) -> None:
-    """Called by the indexer with the scenes whose prose or card changed and are now `completed`."""
+    """Called by the indexer with the scenes that qualify: completed and changed, or drafting with enough
+    words changed."""
     if not scene_ids:
         return
     async with ctx.sessionmaker() as session:
@@ -267,14 +269,15 @@ async def run_job(ctx: AppContext, job_id: uuid.UUID) -> str:
                 ctx, session, canon, lenses, subjects, brief, None, dropped)
             await fairuse.record_usage(ctx, user_id, "audit:continuity_showrunner", input_tokens=tin,
                                        output_tokens=tout, dropped=dropped.total())
-            # Story Architect: plot nodes whose linked scenes are all completed.
+            # Story Architect: plot nodes whose linked scenes are all written (drafting or completed; Phase 13
+            # Stage 1 lifted the completed-only rule). A summary is a proposal either way.
             proposals: list[dict[str, Any]] = []
             nodes = {str(r.data.get("plot_node_id")) for sid in scenes
                      if (r := canon.record("manuscript_scene", sid)) and r.data.get("plot_node_id")}
             for node_id in sorted(nodes):
                 linked = [r for (et, _), r in canon.records.items()
                           if et == "manuscript_scene" and r.data.get("plot_node_id") == node_id]
-                if not linked or any(r.data.get("status") != "completed" for r in linked):
+                if not linked or any(r.data.get("status") in (None, "planned") for r in linked):
                     continue
                 body = AssistIn(feature="manuscript_sync", intent="summary", project_id=project_id,
                                 anchor=AnchorIn(plot_node_id=node_id))

@@ -45,12 +45,20 @@ class _AiBase(Req):
     client_revision: Annotated[int, Field(ge=0)] | None = None
 
 
+class ThreadTurnIn(Req):
+    """One turn of the writer's Assistant thread, as Branch holds it now."""
+    role: Literal["writer", "assistant"]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+
+
 class AssistIn(_AiBase):
     feature: Annotated[str, StringConstraints(max_length=64)]
     intent: Annotated[str, StringConstraints(max_length=64)]
     anchor: AnchorIn = AnchorIn()
     count: Annotated[int, Field(ge=1, le=20)] | None = None
     thread_id: Annotated[str, StringConstraints(max_length=200)] | None = None
+    # The thread's last turns (oldest first): a reply typed a moment ago is not in the synced copy yet
+    thread_turns: Annotated[list[ThreadTurnIn], Field(max_length=12)] = []
 
 
 class ConsultIn(_AiBase):

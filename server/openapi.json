@@ -1074,6 +1074,15 @@
             ],
             "title": "Thread Id"
           },
+          "thread_turns": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ThreadTurnIn"
+            },
+            "maxItems": 12,
+            "title": "Thread Turns",
+            "type": "array"
+          },
           "universe_id": {
             "anyOf": [
               {
@@ -4651,6 +4660,32 @@
           "unlinks_left"
         ],
         "title": "SubscriptionOut",
+        "type": "object"
+      },
+      "ThreadTurnIn": {
+        "additionalProperties": false,
+        "description": "One turn of the writer's Assistant thread, as Branch holds it now.",
+        "properties": {
+          "role": {
+            "enum": [
+              "writer",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "ThreadTurnIn",
         "type": "object"
       },
       "TokenIn": {
