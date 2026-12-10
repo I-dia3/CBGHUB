@@ -1,4 +1,5 @@
-// Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf).
+// Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf; Phase 13 Stage 3
+// added the command wire schema, the command tools and the command limit).
 // Run inside a throwaway Branch clone (never the working checkout), like branch-fixtures.test.ts:
 //
 //   cp <cbg-hub>/crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts src/
@@ -11,7 +12,10 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { DIRECTNESS_NOTE, PERSONA, PERSONA_VERSION } from './services/assistant/persona';
-import { WIRE_SCHEMA } from './services/assistant/wire';
+import { COMMAND_WIRE_SCHEMA, WIRE_SCHEMA } from './services/assistant/wire';
+import { MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
+import { COMMAND_TOOLS } from './types/Assistant';
+import { EDIT_WORDS } from './services/assistant/proseEdit';
 import { LIMITS } from './services/assistant/OutputValidator';
 import { FINDINGS_SCHEMA } from './services/consultant/modelReview';
 import { MODEL_FINDINGS_CAP } from './types/Consult';
@@ -104,13 +108,18 @@ it('writes the Branch AI contract and vectors', () => {
     join(HUB, 'server/app/ai/branch_contract.json'),
     JSON.stringify(
       {
-        description: "Branch Phase 10/11 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-        branch_commit: 'c0c8aaf',
+        description: "Branch Phase 10/11/13 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
+        branch_commit: process.env.BRANCH_COMMIT ?? 'c0c8aaf',
         persona_version: PERSONA_VERSION,
         persona: PERSONA,
         directness_note: DIRECTNESS_NOTE,
         wire_schema: WIRE_SCHEMA,
         findings_schema: FINDINGS_SCHEMA,
+        command_wire_schema: COMMAND_WIRE_SCHEMA,
+        command_tools: COMMAND_TOOLS,
+        command_tool_type: TOOL_TYPE,
+        max_commands: MAX_COMMANDS,
+        edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,
         field_allowlist: FIELD_ALLOWLIST,

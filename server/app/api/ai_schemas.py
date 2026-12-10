@@ -51,6 +51,16 @@ class ThreadTurnIn(Req):
     text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 
 
+class PassageIn(Req):
+    """Phase 13 Stage 3: the passage a prose edit is about, as the writer's editor holds it now (the synced copy may
+    be older). ``start``/``end`` are UTF-16 offsets into the scene; ``base_hash`` is Branch's hash of the scene text."""
+    scene_id: BranchId
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=0)]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=40_000)]
+    base_hash: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
 class AssistIn(_AiBase):
     feature: Annotated[str, StringConstraints(max_length=64)]
     intent: Annotated[str, StringConstraints(max_length=64)]
@@ -59,6 +69,9 @@ class AssistIn(_AiBase):
     thread_id: Annotated[str, StringConstraints(max_length=200)] | None = None
     # The thread's last turns (oldest first): a reply typed a moment ago is not in the synced copy yet
     thread_turns: Annotated[list[ThreadTurnIn], Field(max_length=12)] = []
+    # Phase 13 Stage 3: the attached passage (prose_edit only) and the names Branch resolved locally
+    passage: PassageIn | None = None
+    resolved: Annotated[str, StringConstraints(max_length=1000)] | None = None
 
 
 class ConsultIn(_AiBase):

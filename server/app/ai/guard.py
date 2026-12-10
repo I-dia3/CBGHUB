@@ -7,6 +7,8 @@
 4. certainty: model Findings are ``check`` or ``gap`` only (D3-12)
 5. no ghostwriting: no proposal targets manuscript text; a prose-dump message is replaced
 6. memory: Branch rejection fingerprints, intentional and dismissed marks
+7. Phase 13 Stage 3: commands only on an explicit Ask (feature ask, intent ask), never in a background job;
+   prose only in ``prose_edits`` of the ``prose_edit`` intent, inside the attached passage; sync evidence verbatim
 
 Branch's own ``OutputValidator`` stays the final gate; this guard only makes
 sure bad output never leaves the server.
@@ -205,7 +207,10 @@ def create_key(entity_type: str, record: dict[str, Any]) -> str:
 # ------------------------------------------------------------- wire result --
 
 
-def guard_wire(obj: Any, canon: Canon | None, rejected: set[str], dropped: Dropped) -> dict[str, Any]:
+def guard_wire(
+    obj: Any, canon: Canon | None, rejected: set[str], dropped: Dropped, *, evidence: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """The Phase 10 wire. ``evidence`` (scene id → prose, Story Sync): keep verbatim evidence on proposals."""
     c = contract.contract()
     limits = c["limits"]
     allow: dict[str, dict[str, Any]] = c["field_allowlist"]
@@ -255,6 +260,8 @@ def guard_wire(obj: Any, canon: Canon | None, rejected: set[str], dropped: Dropp
     for p in props[: limits["proposals"]]:
         kept = _guard_proposal(p, scope, rejected, dropped, allow, creatable, create_fields, limits)
         if kept is not None:
+            if evidence is not None:
+                kept["evidence"] = _evidence(p, evidence)
             out["proposals"].append(kept)
     dropped.schema += max(0, len(props) - limits["proposals"])
     return out
@@ -392,6 +399,129 @@ def _guard_proposal(
     if not out["records"]:
         return None
     out["entity_type"] = et if isinstance(et, str) else out["records"][0]["entity_type"]
+    return out
+
+
+# ------------------------------------------------- Phase 13 Stage 3: commands --
+
+PLACEMENTS = (None, "before", "after")
+
+
+def _command_field_names(entity_type: str) -> set[str] | None:
+    """Branch ``commandFields``: the allowlist plus what a create may carry. Never Editorial's answers."""
+    if entity_type in ("story", "editorial"):
+        return None
+    if entity_type == "idea":
+        return {"text", "idea_type"}
+    c = contract.contract()
+    names = set(c["field_allowlist"].get(entity_type, {})) | set(c["create_fields"].get(entity_type, []))
+    return names or None
+
+
+def guard_commands(raw: Any, canon: Canon | None, dropped: Dropped) -> list[dict[str, Any]]:
+    """Explicit commands (Lane 1), already limited to an Ask by the caller. Known tools only, fields within
+    Branch's command fields, ids in scope, never prose. Branch's ``runCommands`` stays the final gate (more than
+    ``max_commands`` become pending proposals there, so they are passed on up to the proposal limit)."""
+    tools = contract.command_tools()
+    cap = contract.limits()["proposals"]
+    scope = Scope(canon)
+    items = raw if isinstance(raw, list) else []
+    out: list[dict[str, Any]] = []
+    for c in items[:cap]:
+        tool = c.get("tool") if isinstance(c, dict) else None
+        if tool not in tools:
+            dropped.schema += 1
+            continue
+        et = tools[tool] or None
+        given = c.get("entity_type")
+        if et and given not in (None, et):
+            dropped.schema += 1
+            continue
+        eid = c.get("entity_id") if isinstance(c.get("entity_id"), str) and c.get("entity_id") else None
+        if eid is not None and et not in (None, "idea") and not scope.has(et, eid):
+            dropped.out_of_scope += 1
+            continue
+        scenes = [x for x in c.get("scene_ids") or [] if isinstance(x, str)] if isinstance(c.get("scene_ids"), list) else []
+        if any(not scope.has("manuscript_scene", x) for x in scenes):
+            dropped.out_of_scope += 1
+            continue
+        rel = c.get("relative_to") if isinstance(c.get("relative_to"), str) and c.get("relative_to") else None
+        if rel is not None and not scope.any(rel):
+            dropped.out_of_scope += 1
+            continue
+        names = _command_field_names(et) if et else set()
+        if et and names is None:
+            dropped.schema += 1
+            continue
+        fields: list[dict[str, Any]] = []
+        bad = False
+        for f in c.get("fields") or [] if isinstance(c.get("fields"), list) else []:
+            name = f.get("field") if isinstance(f, dict) else None
+            if not isinstance(name, str) or name not in (names or set()):
+                if _targets_prose(et, name):
+                    dropped.prose += 1
+                    bad = True
+                else:
+                    dropped.schema += 1
+                continue
+            value = f.get("value") if isinstance(f.get("value"), str) else None
+            values = f.get("values") if isinstance(f.get("values"), list) else None
+            if value is not None and len(value) > contract.limits()["text"]:
+                dropped.schema += 1
+                continue
+            fields.append({"field": name, "value": value,
+                           "values": [v for v in values if isinstance(v, str)] if values is not None else None})
+        if bad:
+            continue
+        q = c.get("query")
+        out.append({
+            "tool": tool, "entity_type": et if et else None, "entity_id": eid, "fields": fields,
+            "scene_ids": scenes[:2] if tool == "read_scene" else scenes,
+            "query": q.strip()[:300] if isinstance(q, str) and q.strip() else None,
+            "relative_to": rel, "placement": c.get("placement") if c.get("placement") in PLACEMENTS else None,
+        })
+    dropped.schema += max(0, len(items) - cap)
+    return out
+
+
+def guard_prose_edits(raw: Any, passage: Any, dropped: Dropped) -> list[dict[str, Any]]:
+    """The one place prose may come back (spec 6.5): an edit of the attached passage, inside its range, that
+    changes something. Offsets are UTF-16, as Branch counts them. Branch re-checks the scene's hash on Accept."""
+    items = raw if isinstance(raw, list) else []
+    if passage is None:
+        dropped.prose += len(items)
+        return []
+    limit = 12 * contract.contract()["edit_words"]  # characters: generous for 2,500 words
+    out: list[dict[str, Any]] = []
+    for e in items:
+        ok = (isinstance(e, dict) and e.get("scene_id") == passage.scene_id and isinstance(e.get("start"), int)
+              and isinstance(e.get("end"), int) and isinstance(e.get("replacement"), str))
+        if not ok:
+            dropped.schema += 1
+            continue
+        start, end, rep = e["start"], e["end"], e["replacement"]
+        if not (passage.start <= start <= end <= passage.end) or len(rep) > limit:
+            dropped.out_of_scope += 1
+            continue
+        original = branch_core.utf16_slice(passage.text, start - passage.start, end - passage.start)
+        if not rep.strip() or rep == original:
+            dropped.schema += 1
+            continue
+        out.append({"scene_id": passage.scene_id, "start": start, "end": end, "replacement": rep})
+        break  # one edit per request
+    return out
+
+
+def _evidence(raw: Any, prose: dict[str, str]) -> list[dict[str, str]]:
+    """Story Sync: a proposal's evidence quotes, kept only when verbatim in the named scene's prose."""
+    ev = raw.get("evidence") if isinstance(raw, dict) else None
+    out: list[dict[str, str]] = []
+    for q in ev if isinstance(ev, list) else []:
+        sid = q.get("scene_id") if isinstance(q, dict) else None
+        text = q.get("quote") if isinstance(q, dict) else None
+        if isinstance(sid, str) and isinstance(text, str) and sid in prose \
+                and branch_core.contains_verbatim(prose[sid], text):
+            out.append({"scene_id": sid, "quote": branch_core.js_trim(text)})
     return out
 
 

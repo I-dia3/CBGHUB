@@ -19,7 +19,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import contract, fairuse, indexer, prompts
 from app.ai.canon import Canon, load_canon
-from app.ai.guard import Dropped, empty_wire, guard_findings, guard_findings_structural, guard_wire, parse_json
+from app.ai.guard import (
+    Dropped,
+    empty_wire,
+    guard_commands,
+    guard_findings,
+    guard_findings_structural,
+    guard_prose_edits,
+    guard_wire,
+    parse_json,
+)
 from app.ai.retriever import Retrieval, retrieve
 from app.ai.upstream import ChatResult, UpstreamUnavailable, estimate_tokens
 from app.api.ai_schemas import AssistIn, ConsultIn, RetrieveIn
@@ -65,8 +74,8 @@ async def _generate(
     dropped: Dropped,
 ) -> tuple[Any, ChatResult]:
     """One generation with one repair attempt. Returns (parsed or None, usage)."""
-    schema = contract.wire_schema() if kind == "wire" else contract.findings_schema()
-    name = "branch_assistant_result" if kind == "wire" else "branch_findings"
+    schema = _schema(kind)
+    name = "branch_findings" if kind == "findings" else "branch_assistant_result"
     max_out = ctx.settings.cbg_ai_max_output_tokens
     first = await ctx.llm.chat(alias, messages, schema_name=name, schema=schema, max_tokens=max_out,
                                meta={**meta, "schema": kind})
@@ -86,6 +95,12 @@ async def _generate(
     return parsed, used
 
 
+def _schema(kind: str) -> dict[str, Any]:
+    if kind == "command":
+        return contract.command_wire_schema()
+    return contract.wire_schema() if kind == "wire" else contract.findings_schema()
+
+
 async def _index_lag(session: AsyncSession, p: Project, model_id: str) -> int:
     st = await indexer.status(session, p, model_id)
     return max(0, st.head_revision - st.indexed_revision)
@@ -102,6 +117,8 @@ async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bod
     spec = prompts.ROUTES.get((body.feature, body.intent))
     if spec is None:
         raise unsupported("This feature and intent are not supported by the CBG Assistant.")
+    if body.intent == "prose_edit" and body.passage is None:
+        raise unsupported("An edit needs the passage it is about. Attach a scene or a selection and ask again.")
     p = await _project(session, user_id, body.project_id)
     leased = await fairuse.admit(ctx, user_id, generation=True)
     started = time.monotonic()
@@ -131,10 +148,10 @@ async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bod
 
 async def assist_core(
     ctx: AppContext, session: AsyncSession, spec: prompts.Specialist, canon: Canon, body: AssistIn,
-    brief: dict[str, Any] | None, dropped: Dropped,
+    brief: dict[str, Any] | None, dropped: Dropped, *, background: bool = False,
 ) -> tuple[dict[str, Any], Retrieval, ChatResult]:
     """Retrieve → prompt → generate (one repair) → guard. Shared by live requests and background jobs.
-    Raises UpstreamUnavailable."""
+    A background job (``background``) never returns commands or prose edits. Raises UpstreamUnavailable."""
     a = body.anchor
     anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
     if a.plot_node_id:
@@ -159,10 +176,34 @@ async def assist_core(
     messages = prompts.assist_messages(spec, canon, found, body, brief)
     _cap_input(ctx, messages)
     rejected = canon.rejected | set(body.recent_rejections)
-    parsed, used = await _generate(ctx, spec.alias, messages, kind="wire",
+    # Phase 13 Stage 3: Ask, prose edits and Story Sync answer with the command wire schema
+    kind = "command" if body.intent in contract.COMMAND_INTENTS else "wire"
+    parsed, used = await _generate(ctx, spec.alias, messages, kind=kind,
                                    meta={"specialist": spec.name, "feature": body.feature, "intent": body.intent},
                                    dropped=dropped)
-    result = guard_wire(parsed, canon, rejected, dropped) if parsed is not None else empty_wire()
+    evidence = None
+    if body.intent == "sync" and parsed is not None:
+        evidence = {}
+        for sid in scene_ids:
+            if (text := await canon.prose(session, sid)) is not None:
+                evidence[sid] = text
+    result = guard_wire(parsed, canon, rejected, dropped, evidence=evidence) if parsed is not None else empty_wire()
+    if kind == "command":
+        raw = parsed if isinstance(parsed, dict) else {}
+        commands = raw.get("commands") if isinstance(raw.get("commands"), list) else []
+        edits = raw.get("prose_edits") if isinstance(raw.get("prose_edits"), list) else []
+        # Commands run only from an explicit Ask, never from a background job or another feature
+        if body.feature == "ask" and body.intent == "ask" and not background:
+            result["commands"] = guard_commands(commands, canon, dropped)
+        else:
+            result["commands"] = []
+            dropped.schema += len(commands)
+        # Prose comes back only as an edit of the attached passage; every other intent keeps the refusal guard
+        if body.intent == "prose_edit" and not background:
+            result["prose_edits"] = guard_prose_edits(edits, getattr(body, "passage", None), dropped)
+        else:
+            result["prose_edits"] = []
+            dropped.prose += len(edits)
     return result, found, used
 
 
@@ -318,7 +359,7 @@ async def openai_chat(ctx: AppContext, user_id: uuid.UUID, body: Any) -> tuple[d
     dropped = Dropped()
     started = time.monotonic()
     try:
-        schema = contract.wire_schema() if kind == "wire" else contract.findings_schema()
+        schema = _schema(kind)
         try:
             res = await ctx.llm.chat(alias, messages, schema_name="branch_contract", schema=schema,
                                      max_tokens=max_tokens, meta={"specialist": "openai", "schema": kind})
@@ -330,6 +371,15 @@ async def openai_chat(ctx: AppContext, user_id: uuid.UUID, body: Any) -> tuple[d
             dropped.schema += 1
         if kind == "wire":
             clean: Any = guard_wire(parsed, None, set(), dropped) if parsed is not None else empty_wire()
+        elif kind == "command":
+            # Phase 13 Stage 3: no project context and no attached range here, so no prose edits ever come back;
+            # commands keep their shape (Branch's own validator checks ids against the writer's data)
+            clean = guard_wire(parsed, None, set(), dropped) if parsed is not None else empty_wire()
+            raw = parsed if isinstance(parsed, dict) else {}
+            clean["commands"] = guard_commands(raw.get("commands"), None, dropped)
+            edits = raw.get("prose_edits")
+            clean["prose_edits"] = []
+            dropped.prose += len(edits) if isinstance(edits, list) else 0
         else:
             clean = guard_findings_structural(parsed, dropped) if parsed is not None else {"findings": []}
     finally:

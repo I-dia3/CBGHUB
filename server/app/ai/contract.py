@@ -1,4 +1,5 @@
-"""Branch's Phase 10/11 AI contract (Branch ``c0c8aaf``), generated from Branch's
+"""Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
+wire schema), generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
 
@@ -24,7 +25,12 @@ PINNED: dict[str, str] = {
     "persona": "bb793c3c69aa75efe89dad017c78c372fd7e241f089d5635ff27d0b281cf85f5",
     "wire_schema": "6d101c929e2b0d0aae1574428fb2576a39b5626447228b5b4361ac9144cd38ca",
     "findings_schema": "2583fcb1e000dd7b104fc63e565ef511fdc14abdcc1e8dc10b2de67b7ea04b4c",
+    # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
+    "command_wire_schema": "bf357687977855200653c22d10a69825c96086f0ce8fda994abef10ddce13cc2",
 }
+
+# Branch intents answered with the command wire schema (Branch ``COMMAND_INTENTS``)
+COMMAND_INTENTS = frozenset({"ask", "prose_edit", "sync"})
 
 LENSES = ("contradiction", "gap", "logic", "world", "relationship")
 MODEL_RULES = ("world-principle-broken", "world-conflict-ignored")
@@ -71,8 +77,22 @@ def findings_schema() -> dict[str, Any]:
     return contract()["findings_schema"]
 
 
+def command_wire_schema() -> dict[str, Any]:
+    return contract()["command_wire_schema"]
+
+
+def command_tools() -> dict[str, str]:
+    """Branch command tool → the entity type it acts on (read_scene and search_story act on none)."""
+    c = contract()
+    return {t: c["command_tool_type"].get(t, "") for t in c["command_tools"]}
+
+
+def max_commands() -> int:
+    return int(contract()["max_commands"])
+
+
 def schema_kind(schema: Any) -> str | None:
-    """'wire' / 'findings' when ``schema`` is exactly one of Branch's contract schemas."""
+    """'wire' / 'findings' / 'command' when ``schema`` is exactly one of Branch's contract schemas."""
     try:
         h = canonical_hash(schema)
     except (TypeError, ValueError, branch_core.BranchCoreError):
@@ -81,6 +101,8 @@ def schema_kind(schema: Any) -> str | None:
         return "wire"
     if h == PINNED["findings_schema"]:
         return "findings"
+    if h == PINNED["command_wire_schema"]:
+        return "command"
     return None
 
 

@@ -1,6 +1,6 @@
 {
-  "description": "Branch Phase 10/11 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-  "branch_commit": "c0c8aaf",
+  "description": "Branch Phase 10/11/13 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
+  "branch_commit": "267df9c",
   "persona_version": 1,
   "persona": "You are the Assistant in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.",
   "directness_note": {
@@ -317,6 +317,429 @@
       }
     }
   },
+  "command_wire_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "message",
+      "questions",
+      "ideas",
+      "proposals",
+      "commands",
+      "prose_edits"
+    ],
+    "properties": {
+      "message": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ideas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "idea_type",
+            "cites"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "idea_type": {
+              "type": "string"
+            },
+            "cites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ],
+                "properties": {
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "entity_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "proposals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "entity_type",
+            "entity_id",
+            "fields",
+            "records",
+            "idea_text",
+            "idea_type",
+            "rationale",
+            "cites",
+            "evidence"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "update",
+                "create",
+                "idea"
+              ]
+            },
+            "entity_type": {
+              "type": "string"
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "value",
+                  "values"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "values": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "records": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ref",
+                  "entity_type",
+                  "fields"
+                ],
+                "properties": {
+                  "ref": {
+                    "type": "string"
+                  },
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "field",
+                        "value",
+                        "values"
+                      ],
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "values": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "idea_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "idea_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rationale": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cites": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ],
+                "properties": {
+                  "entity_type": {
+                    "type": "string"
+                  },
+                  "entity_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scene_id",
+                  "quote"
+                ],
+                "properties": {
+                  "scene_id": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "commands": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tool",
+            "entity_type",
+            "entity_id",
+            "fields",
+            "scene_ids",
+            "query",
+            "relative_to",
+            "placement"
+          ],
+          "properties": {
+            "tool": {
+              "type": "string",
+              "enum": [
+                "read_scene",
+                "search_story",
+                "create_character",
+                "update_character",
+                "create_location",
+                "update_location",
+                "create_event",
+                "update_event",
+                "link_timeline",
+                "create_plot_node",
+                "update_plot_node",
+                "create_relationship",
+                "update_relationship",
+                "add_canon_note",
+                "capture_idea"
+              ]
+            },
+            "entity_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "value",
+                  "values"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "values": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "scene_ids": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "query": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "relative_to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "placement": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "prose_edits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scene_id",
+            "start",
+            "end",
+            "replacement"
+          ],
+          "properties": {
+            "scene_id": {
+              "type": "string"
+            },
+            "start": {
+              "type": "integer"
+            },
+            "end": {
+              "type": "integer"
+            },
+            "replacement": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "command_tools": [
+    "read_scene",
+    "search_story",
+    "create_character",
+    "update_character",
+    "create_location",
+    "update_location",
+    "create_event",
+    "update_event",
+    "link_timeline",
+    "create_plot_node",
+    "update_plot_node",
+    "create_relationship",
+    "update_relationship",
+    "add_canon_note",
+    "capture_idea"
+  ],
+  "command_tool_type": {
+    "create_character": "character",
+    "update_character": "character",
+    "create_location": "location",
+    "update_location": "location",
+    "create_event": "event",
+    "update_event": "event",
+    "link_timeline": "event",
+    "create_plot_node": "plot_node",
+    "update_plot_node": "plot_node",
+    "create_relationship": "relationship",
+    "update_relationship": "relationship",
+    "add_canon_note": "canon_note",
+    "capture_idea": "idea"
+  },
+  "max_commands": 10,
+  "edit_words": 2500,
   "limits": {
     "proposals": 60,
     "ideas": 12,

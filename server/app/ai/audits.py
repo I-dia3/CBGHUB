@@ -282,7 +282,8 @@ async def run_job(ctx: AppContext, job_id: uuid.UUID) -> str:
                 body = AssistIn(feature="manuscript_sync", intent="summary", project_id=project_id,
                                 anchor=AnchorIn(plot_node_id=node_id))
                 d2 = Dropped()
-                result, _, used = await service.assist_core(ctx, session, prompts.ARCHITECT, canon, body, brief, d2)
+                result, _, used = await service.assist_core(ctx, session, prompts.ARCHITECT, canon, body, brief, d2,
+                                                            background=True)
                 await fairuse.record_usage(ctx, user_id, "audit:story_architect", input_tokens=used.input_tokens,
                                            output_tokens=used.output_tokens, dropped=d2.total())
                 proposals += [x for x in result["proposals"]

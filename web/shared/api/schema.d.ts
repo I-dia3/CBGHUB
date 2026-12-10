@@ -1693,6 +1693,7 @@ export interface components {
             feature: string;
             /** Intent */
             intent: string;
+            passage?: components["schemas"]["PassageIn"] | null;
             /**
              * Project Id
              * Format: uuid
@@ -1703,6 +1704,8 @@ export interface components {
              * @default []
              */
             recent_rejections: string[];
+            /** Resolved */
+            resolved?: string | null;
             /** Send Brief */
             send_brief?: boolean | null;
             /** Story Id */
@@ -2383,6 +2386,23 @@ export interface components {
              * @default cbg
              */
             owned_by: string;
+        };
+        /**
+         * PassageIn
+         * @description Phase 13 Stage 3: the passage a prose edit is about, as the writer's editor holds it now (the synced copy may
+         *     be older). ``start``/``end`` are UTF-16 offsets into the scene; ``base_hash`` is Branch's hash of the scene text.
+         */
+        PassageIn: {
+            /** Base Hash */
+            base_hash: string;
+            /** End */
+            end: number;
+            /** Scene Id */
+            scene_id: string;
+            /** Start */
+            start: number;
+            /** Text */
+            text: string;
         };
         /** PlanOut */
         PlanOut: {

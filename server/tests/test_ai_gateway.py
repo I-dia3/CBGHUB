@@ -208,7 +208,10 @@ async def test_prose_dump_replaced_and_repair(client, desktop_http, ctx):
     assert r.json()["result"]["questions"] == [{"text": "Which crossing matters most?"}]
     assert len([c for c in ctx.llm.calls if c["meta"].get("repair")]) == 1
     r = await ai(sc)("POST", "/assist", json=assist_body(sc.project_id, writer_input="CASSETTE malformed"))
-    assert r.json()["result"] == {"message": None, "questions": [], "ideas": [], "proposals": []}
+    # Phase 13 Stage 3 (intended change): an Ask answers with the command wire, so its empty result also carries
+    # empty "commands" and "prose_edits"
+    assert r.json()["result"] == {"message": None, "questions": [], "ideas": [], "proposals": [], "commands": [],
+                                  "prose_edits": []}
     assert r.json()["dropped"]["schema"] == 1
 
 
@@ -543,7 +546,9 @@ def test_contract_pins_match_branch():
     c = contract.contract()
     for part, pin in contract.PINNED.items():
         assert contract.canonical_hash(c[part]) == pin
-    assert c["branch_commit"] == "c0c8aaf" and c["persona_version"] == 1
+    # Phase 13 Stage 3 (intended change): regenerated from the Branch commit that added the command wire schema
+    assert c["branch_commit"] == "267df9c" and c["persona_version"] == 1
+    assert contract.schema_kind(c["command_wire_schema"]) == "command"
     assert contract.schema_kind(c["wire_schema"]) == "wire"
     assert contract.schema_kind(c["findings_schema"]) == "findings"
     assert contract.schema_kind({**c["wire_schema"], "additionalProperties": True}) is None

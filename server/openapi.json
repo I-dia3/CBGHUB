@@ -1021,6 +1021,16 @@
             "title": "Intent",
             "type": "string"
           },
+          "passage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassageIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "project_id": {
             "format": "uuid",
             "title": "Project Id",
@@ -1036,6 +1046,18 @@
             "maxItems": 500,
             "title": "Recent Rejections",
             "type": "array"
+          },
+          "resolved": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved"
           },
           "send_brief": {
             "anyOf": [
@@ -3096,6 +3118,50 @@
           "id"
         ],
         "title": "ModelOut",
+        "type": "object"
+      },
+      "PassageIn": {
+        "additionalProperties": false,
+        "description": "Phase 13 Stage 3: the passage a prose edit is about, as the writer's editor holds it now (the synced copy may\nbe older). ``start``/``end`` are UTF-16 offsets into the scene; ``base_hash`` is Branch's hash of the scene text.",
+        "properties": {
+          "base_hash": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Base Hash",
+            "type": "string"
+          },
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "scene_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Scene Id",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "text": {
+            "maxLength": 40000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scene_id",
+          "start",
+          "end",
+          "text",
+          "base_hash"
+        ],
+        "title": "PassageIn",
         "type": "object"
       },
       "PlanOut": {
