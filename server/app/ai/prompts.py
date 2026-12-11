@@ -80,6 +80,28 @@ ROUTES: dict[tuple[str, str], Specialist] = {
     ("brainstorm", "connections"): BRAINSTORM,
 }
 
+# Phase 13 Stage 3b: mirrored word for word from Branch wire.ts COMMAND_RULES_3B
+COMMAND_RULES_3B = (
+    " COMMAND FIELDS: create_event takes title (required), description, time_label, character_ids,"
+    " is_major_event (\"true\" or \"false\"; a minor event is \"false\"), scene_ids (the scene it happens in,"
+    " which Branch anchors it to; optional, never needed to create an event) and its place: location_id"
+    " when a Location in canon fits, otherwise \"location\" with the place's name as the prose or the"
+    " writer names it (Branch finds it or adds it, with a World if the story has none). Every event is on"
+    " the Timeline as soon as it exists. create_character and create_location take name (a location may"
+    " name its \"world\"). Rename with update_event or update_plot_node and the field \"title\", or"
+    " update_character or update_location and the field \"name\". ACT NOW: when the writer tells you to"
+    " add, mark, change or rename something, run the command in this answer; never ask permission first,"
+    " never ask about optional fields, and leave out what you don't know. Ask only when something"
+    " required is missing, and ask at most one question per answer, in \"message\" or in \"questions\", never"
+    " both. Never ask the writer for an id, a bracketed id or any internal reference: find records by the"
+    " names, titles and chapters they use, and if you cannot tell which, ask by name. Passages are"
+    " labeled by position (\"Chapter 1 · Scene 1\"), which is how the writer counts chapters. The"
+    " conversation's \"(What Branch actually did: …)\" lines are the truth: a command marked NOT DONE made"
+    " nothing, so never say it exists; when the writer gives what it waited for, run it again with its"
+    " fields. In \"message\" say only what your commands do, and never that something is done without a"
+    " command for it."
+)
+
 # Branch's task wording (services/assistant/wire.ts TASKS), so both engines ask the same thing.
 TASKS: dict[str, str] = {
     "questions": 'Ask ONE follow-up question that pushes the writer deeper at this point. Put it in "questions". No proposals.',
@@ -119,7 +141,9 @@ TASKS: dict[str, str] = {
     "than one record, ask which in \"message\" and run no command. Never delete anything. Never change Editorial "
     "answers (logline, genre, tone, themes, point of view, structure, the protagonist, character roles). Never "
     "write or change manuscript prose with a command. If you need a scene that is not in the canon given, use "
-    "read_scene with its id (at most two) and no other command.",
+    "read_scene with its id (at most two) and no other command."
+    # Phase 13 Stage 3b (Branch ``COMMAND_RULES_3B``, word for word)
+    + COMMAND_RULES_3B,
     # Phase 13 Stage 3: an explicit edit of the attached passage (spec 6.5)
     "prose_edit":
     "Edit the PASSAGE exactly as the writer asks, keeping their voice, names, facts and point of view; change only "
@@ -231,7 +255,9 @@ def canon_block(canon: Canon, found: Retrieval, *, ordered: bool) -> str:
     passages = sorted(found.passages, key=lambda p: p.order) if ordered else found.passages
     for p in passages:
         where = f"Book {p.book} · " if canon.kind == "universe" and p.book else ""
-        parts.append(f"PASSAGE [manuscript_scene:{p.scene_id}] {where}“{p.title}”\n{p.excerpt}")
+        # Stage 3b: by position, as the writer counts chapters ("Chapter 1: “Arrival” · Scene 1: “The mop”")
+        label = canon.scene_label(p.scene_id) or f"“{p.title}”"
+        parts.append(f"PASSAGE [manuscript_scene:{p.scene_id}] {where}{label}\n{p.excerpt}")
     return "\n\n".join(parts) if parts else "(no canon found)"
 
 

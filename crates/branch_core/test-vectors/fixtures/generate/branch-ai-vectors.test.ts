@@ -12,8 +12,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { DIRECTNESS_NOTE, PERSONA, PERSONA_VERSION } from './services/assistant/persona';
-import { COMMAND_WIRE_SCHEMA, WIRE_SCHEMA } from './services/assistant/wire';
-import { MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
+import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, WIRE_SCHEMA } from './services/assistant/wire';
+import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
 import { COMMAND_TOOLS } from './types/Assistant';
 import { EDIT_WORDS } from './services/assistant/proseEdit';
 import { LIMITS } from './services/assistant/OutputValidator';
@@ -119,6 +119,9 @@ it('writes the Branch AI contract and vectors', () => {
         command_tools: COMMAND_TOOLS,
         command_tool_type: TOOL_TYPE,
         max_commands: MAX_COMMANDS,
+        // Phase 13 Stage 3b: the names a command may give instead of an id, and the command rules both engines send
+        command_extra_fields: Object.fromEntries(Object.entries(COMMAND_EXTRA_FIELDS).map(([k, v]) => [k, Object.keys(v ?? {})])),
+        command_rules: COMMAND_RULES_3B,
         edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,

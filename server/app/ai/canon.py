@@ -111,6 +111,30 @@ class Canon:
     def book_number(self, story_id: str | None) -> int:
         return self.stories.index(story_id) + 1 if story_id in self.stories else 0
 
+    def scene_label(self, scene_id: str) -> str | None:
+        """Phase 13 Stage 3b (Branch ``sceneLabel``): where a scene sits, by position as the writer counts it,
+        "Chapter 1: “Arrival” · Scene 2: “The mop”" (a first chapter titled "Chapter 3" is still Chapter 1)."""
+        rec = self.records.get(("manuscript_scene", scene_id))
+        if rec is None:
+            return None
+        row = rec.data
+
+        def quoted(t: Any) -> str:
+            return f": “{t.strip()}”" if isinstance(t, str) and t.strip() else ""
+
+        def order(r: dict[str, Any], key: str) -> tuple[int, str]:
+            return (_int(r.get("sequence_order")), key)
+
+        chapter_id = row.get("chapter_id")
+        chapters = sorted((k for k, c in self.chapters.items() if c.get("story_id") == row.get("story_id")),
+                          key=lambda k: order(self.chapters[k], k))
+        siblings = sorted((k for (t, k), r in self.records.items()
+                           if t == "manuscript_scene" and r.data.get("chapter_id") == chapter_id),
+                          key=lambda k: order(self.records[("manuscript_scene", k)].data, k))
+        chapter = (f"Chapter {chapters.index(chapter_id) + 1}{quoted(self.chapters[chapter_id].get('title'))} · "
+                   if chapter_id in chapters else "")
+        return f"{chapter}Scene {siblings.index(scene_id) + 1}{quoted(row.get('title'))}"
+
     # --- prose (decrypted on demand, kept in memory for this request only) -----
     async def prose(self, session: AsyncSession, scene_id: str) -> str | None:
         if scene_id in self._prose:

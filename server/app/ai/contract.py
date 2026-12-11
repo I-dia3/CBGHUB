@@ -1,5 +1,5 @@
 """Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
-wire schema), generated from Branch's
+wire schema; Stage 3b, ``950948f``, the command extra fields and rules), generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
 

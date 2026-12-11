@@ -70,18 +70,37 @@ def parse_json(text: str) -> Any:
         return None
 
 
+# Phase 13 Stage 3b: talk about the story (to the writer, about its records) is never ghostwritten prose
+_META = re.compile(
+    r"\b(?:you|your|yours|chapter|scene|scenes|timeline|event|events|canon|manuscript|draft|story sync|record|"
+    r"location|locations|world|title|label|renamed?|outline|beat|beats)\b",
+    re.IGNORECASE,
+)
+_QUOTED = re.compile(r"[“\"]([^”\"]*)[”\"]")
+_SPEECH = re.compile(
+    r"[”\"]\s*,?\s*(?:he|she|they|I|[A-Z][a-z]+)\s+(?:said|asked|whispered|shouted|muttered|called|replied|cried|"
+    r"snapped|breathed|murmured)\b|\b(?:said|asked|whispered|shouted|muttered|replied)\s*,?\s*[“\"]"
+)
+
+
 def looks_like_prose(message: str) -> bool:
-    """Fiction-formatted prose: long, no question, no list structure, and dialogue
-    or several narrative paragraphs (spec §5.5 heuristic)."""
+    """Ghostwritten narrative: long, no question, no list structure, and real dialogue or several narrative
+    paragraphs (spec §5.5 heuristic). Stage 3b: a quoted title ("Odd Things 1"), a brief beat ("the sedan idles
+    outside") or a reply that talks to the writer about their story's records is conversation, never prose."""
     m = message.strip()
     if len(m) < 600 or "?" in m:
         return False
     if re.search(r"(?m)^\s*(?:[-*•]|\d+[.)])\s", m):
         return False
-    quotes = len(re.findall(r"[“”\"]", m))
+    outside = _QUOTED.sub(" ", m)
+    if len(_META.findall(outside)) >= 3:
+        return False
+    # Dialogue: spoken lines (speech tags, or several quoted sentences), not quoted names or titles
+    spoken = [q for q in _QUOTED.findall(m) if len(q.split()) >= 2 and re.search(r"[,.!…—–]\s*$", q)]
+    dialogue = len(_SPEECH.findall(m)) >= 2 or len(spoken) >= 4
     paragraphs = [p for p in re.split(r"\n\s*\n", m) if p.strip()]
-    narrative = len(re.findall(r"\b(?:he|she|they|I)\s+\w+ed\b", m, re.IGNORECASE))
-    return quotes >= 4 or (len(paragraphs) >= 3 and narrative >= 3)
+    narrative = len(re.findall(r"\b(?:he|she|they|I)\s+\w+ed\b", outside, re.IGNORECASE))
+    return dialogue or (len(paragraphs) >= 3 and narrative >= 3)
 
 
 # ------------------------------------------------------------------ scope ---
@@ -408,14 +427,34 @@ PLACEMENTS = (None, "before", "after")
 
 
 def _command_field_names(entity_type: str) -> set[str] | None:
-    """Branch ``commandFields``: the allowlist plus what a create may carry. Never Editorial's answers."""
+    """Branch ``commandFields``: the allowlist plus what a create may carry, plus (Stage 3b) the names a command may
+    give instead of an id (an Event's ``location``, a Location's ``world``). Never Editorial's answers."""
     if entity_type in ("story", "editorial"):
         return None
     if entity_type == "idea":
         return {"text", "idea_type"}
     c = contract.contract()
-    names = set(c["field_allowlist"].get(entity_type, {})) | set(c["create_fields"].get(entity_type, []))
+    names = (set(c["field_allowlist"].get(entity_type, {})) | set(c["create_fields"].get(entity_type, []))
+             | set(c.get("command_extra_fields", {}).get(entity_type, [])))
     return names or None
+
+
+_TITLED = {"event", "plot_node"}
+_NAMED = {"character", "location", "world"}
+_PLACE_ALIASES = ("place", "location_name", "setting")
+
+
+def _alias(entity_type: str | None, name: Any) -> Any:
+    """Branch ``commandAliases``: a model's near-miss field name put right (an Event's "name" is its title)."""
+    if not isinstance(name, str):
+        return name
+    if entity_type in _TITLED and name == "name":
+        return "title"
+    if entity_type in _NAMED and name == "title":
+        return "name"
+    if entity_type == "event" and name in _PLACE_ALIASES:
+        return "location"
+    return name
 
 
 def guard_commands(raw: Any, canon: Canon | None, dropped: Dropped) -> list[dict[str, Any]]:
@@ -455,8 +494,13 @@ def guard_commands(raw: Any, canon: Canon | None, dropped: Dropped) -> list[dict
             continue
         fields: list[dict[str, Any]] = []
         bad = False
-        for f in c.get("fields") or [] if isinstance(c.get("fields"), list) else []:
-            name = f.get("field") if isinstance(f, dict) else None
+        raw_fields = c.get("fields") if isinstance(c.get("fields"), list) else []
+        given = {f.get("field") for f in raw_fields if isinstance(f, dict)}
+        for f in raw_fields:
+            orig = f.get("field") if isinstance(f, dict) else None
+            name = _alias(et, orig)
+            if name != orig and name in given:
+                continue  # the alias and the real name both given: the real one wins, as in Branch
             if not isinstance(name, str) or name not in (names or set()):
                 if _targets_prose(et, name):
                     dropped.prose += 1
