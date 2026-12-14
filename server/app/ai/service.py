@@ -39,7 +39,7 @@ from app.services import sync
 
 log = logging.getLogger("cbg.ai")
 
-UNAVAILABLE = "The Assistant is taking a break. Please try again in a few minutes."
+UNAVAILABLE = "Kanu is taking a break. Please try again in a few minutes."
 REPAIR = "That reply was not one valid JSON object for the schema. Reply again with the JSON object only."
 # After a reply cut off at max_tokens: ask again from the start, shorter (the cut-off text is not sent back)
 SHORTER = ("Your previous reply was cut off before it ended. Answer again from the start, shorter: at most 4 items, "
@@ -116,7 +116,7 @@ def _log(event: str, **fields: Any) -> None:
 async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body: AssistIn, request_id: str) -> dict[str, Any]:
     spec = prompts.ROUTES.get((body.feature, body.intent))
     if spec is None:
-        raise unsupported("This feature and intent are not supported by the CBG Assistant.")
+        raise unsupported("This feature and intent are not supported by Kanu.")
     if body.intent == "prose_edit" and body.passage is None:
         raise unsupported("An edit needs the passage it is about. Attach a scene or a selection and ask again.")
     p = await _project(session, user_id, body.project_id)
@@ -256,7 +256,7 @@ async def consult_core(
 def _cap_input(ctx: AppContext, messages: list[dict[str, str]]) -> None:
     """Retrieval budgets keep prompts far below the cap; refuse rather than truncate if not."""
     if sum(estimate_tokens(m["content"]) for m in messages) > ctx.settings.cbg_ai_max_input_tokens:
-        raise ApiError(413, "request_too_large", "That request is too large for the Assistant. Try a smaller selection.")
+        raise ApiError(413, "request_too_large", "That request is too large for Kanu. Try a smaller selection.")
 
 
 # ------------------------------------------------------------- tool chat --
@@ -331,7 +331,7 @@ def _chat_messages(body: ChatIn) -> tuple[list[dict[str, Any]], int]:
 def _cap_chat(ctx: AppContext, messages: list[dict[str, Any]]) -> None:
     size = sum(estimate_tokens(str(m.get("content") or "") + json.dumps(m.get("tool_calls") or [])) for m in messages)
     if size > ctx.settings.cbg_ai_max_input_tokens:
-        raise ApiError(413, "request_too_large", "This chat has grown too long for the Assistant. Start a new chat.")
+        raise ApiError(413, "request_too_large", "This chat has grown too long for Kanu. Start a new chat.")
 
 
 async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body: ChatIn, request_id: str) -> dict[str, Any]:

@@ -23,14 +23,15 @@ CONTRACT_PATH = Path(__file__).with_name("branch_contract.json")
 
 # sha256(JCS(part)) for the versions this gateway supports.
 PINNED: dict[str, str] = {
-    "persona": "bb793c3c69aa75efe89dad017c78c372fd7e241f089d5635ff27d0b281cf85f5",
+    # Persona v2 (Phase 13): the assistant is named Kanu
+    "persona": "ed09e0cb892b8c75f6ec28741880ad4492270c2b5d2877e9b4def3032254ff69",
     "wire_schema": "6d101c929e2b0d0aae1574428fb2576a39b5626447228b5b4361ac9144cd38ca",
     "findings_schema": "2583fcb1e000dd7b104fc63e565ef511fdc14abdcc1e8dc10b2de67b7ea04b4c",
     # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
     "command_wire_schema": "bf357687977855200653c22d10a69825c96086f0ce8fda994abef10ddce13cc2",
     # The tool-calling chat (/ai/chat): Branch CHAT_TOOLS (the only tools forwarded, exactly) and CHAT_SYSTEM
-    "chat_tools": "7c1d40017bf246d49701f8efafea29b6a01ca20cfb2d8ebf05693d6de3f33efd",
-    "chat_system": "e10e7cfec2d217f1f092bb3dcc1f5297b2a3b2eb6363b2e284cce15a4d0f47d1",
+    "chat_tools": "4ad00988a135525026c08ba29d8e8f0fbd511549fdf991499ae7b241a7464199",
+    "chat_system": "1dd4ce48d6ac87121e4408c051d2cdb3ca2c157a692c3dae6c987860774e48b5",
 }
 
 # Branch intents answered with the command wire schema (Branch ``COMMAND_INTENTS``)
@@ -52,7 +53,8 @@ class ContractDrift(RuntimeError):
 @cache
 def contract() -> dict[str, Any]:
     data = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
-    if data.get("persona_version") != 1:
+    # Persona v2 (Phase 13): the assistant is named Kanu
+    if data.get("persona_version") != 2:
         raise ContractDrift("unsupported Branch PERSONA version")
     for part, pin in PINNED.items():
         if canonical_hash(data[part]) != pin:

@@ -83,7 +83,8 @@ async def test_thread_turns_and_editorial_answer_reach_the_prompt(client, deskto
     assert r.status_code == 200
     user = ctx.llm.calls[-1]["messages"][1]["content"]
     assert "CONVERSATION SO FAR" in user
-    assert user.index("Assistant: Whose story is this?") < user.index("Writer: Mara's, told by Tobin.")
+    # Phase 13: the assistant is named Kanu in the conversation it reads (intended change)
+    assert user.index("Kanu: Whose story is this?") < user.index("Writer: Mara's, told by Tobin.")
     assert "The writer says: \"Mara's, told by Tobin.\"" in user
     # At most 12 turns, each a writer or assistant turn of at most 2,000 characters
     bad = await ai(sc)("POST", "/assist", json={"feature": "ask", "intent": "ask", "project_id": sc.project_id,

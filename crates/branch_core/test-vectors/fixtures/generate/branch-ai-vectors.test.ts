@@ -61,7 +61,7 @@ const TEXTS = [
 const VALUES: unknown[] = ['A secret twin', ['memory', 'Loss'], ['a', 'b c'], null, undefined, 42, 3.5, '', 'Quote "this"'];
 
 it('writes the Branch AI contract and vectors', () => {
-  expect(PERSONA_VERSION).toBe(1);
+  expect(PERSONA_VERSION).toBe(2);
   const normalizeCases = [...TEXTS, ...VALUES.filter((v) => typeof v !== 'string')].map((v) => ({
     input: v === undefined ? { undefined: true } : v,
     normalized: normalize(v),
