@@ -74,6 +74,65 @@ class AssistIn(_AiBase):
     resolved: Annotated[str, StringConstraints(max_length=1000)] | None = None
 
 
+class ChatFunctionIn(Req):
+    name: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    arguments: Annotated[str, StringConstraints(max_length=20_000)]
+
+
+class ChatToolCallIn(Req):
+    id: BranchId
+    type: Literal["function"] = "function"
+    function: ChatFunctionIn
+
+
+class ChatMessageIn(Req):
+    """One message of the tool-calling chat (OpenAI format). No system role: the gateway writes the system prompt."""
+    role: Literal["user", "assistant", "tool"]
+    content: Annotated[str, StringConstraints(max_length=40_000)] | None = None
+    tool_calls: Annotated[list[ChatToolCallIn], Field(max_length=16)] = []
+    tool_call_id: BranchId | None = None
+
+
+class ChatToolFunctionIn(Req):
+    name: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    description: Annotated[str, StringConstraints(max_length=2000)]
+    parameters: dict[str, Any]
+
+
+class ChatToolIn(Req):
+    """One of Branch's chat tools, exactly as Branch's pinned contract defines it (anything else is refused)."""
+    type: Literal["function"]
+    function: ChatToolFunctionIn
+
+
+class ChatIn(Req):
+    """The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the
+    cloud sends Branch's own ``context`` instead, and nothing of it is kept."""
+    project_id: uuid.UUID | None = None
+    story_id: BranchId | None = None
+    universe_id: BranchId | None = None
+    client_revision: Annotated[int, Field(ge=0)] | None = None
+    messages: Annotated[list[ChatMessageIn], Field(min_length=1, max_length=80)]
+    tools: Annotated[list[ChatToolIn], Field(max_length=20)] = []
+    tool_choice: Literal["auto", "none"] = "auto"
+    anchor: AnchorIn = AnchorIn()
+    writer_brief: dict[str, Any] | None = None
+    send_brief: bool | None = None
+    passage: PassageIn | None = None
+    context: Annotated[str, StringConstraints(max_length=60_000)] | None = None
+
+
+class ChatFunctionOut(BaseModel):
+    name: str
+    arguments: str
+
+
+class ChatToolCallOut(BaseModel):
+    id: str
+    type: Literal["function"] = "function"
+    function: ChatFunctionOut
+
+
 class ConsultIn(_AiBase):
     lens: Lens | Literal["all"] = "all"
     subjects: Annotated[list[CanonRefIn], Field(max_length=20)] = []
@@ -133,6 +192,18 @@ class AssistOut(BaseModel):
     model: str
     revision: int
     index_lag: int
+
+
+class ChatOut(BaseModel):
+    message: str | None = Field(description="The model's words this round (the final reply when there are no tool calls)")
+    tool_calls: list[ChatToolCallOut] = Field(description="Calls of the offered tools only; Branch runs them")
+    sources: list[SourceOut]
+    dropped: DroppedOut
+    request_id: str
+    model: str
+    revision: int | None
+    index_lag: int
+    rounds: int = Field(description="Rounds of tool calls since the writer's message, before this one")
 
 
 class ConsultOut(BaseModel):

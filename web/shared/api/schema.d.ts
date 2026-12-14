@@ -383,6 +383,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat
+         * @description Ask as a tool-calling chat (OpenAI ``tools`` + ``tool_calls``): one round per call. Only Branch's pinned tools
+         *     are forwarded (none deletes, none writes Editorial answers; the prose edit only with an attached passage); Branch
+         *     runs them and sends the results back, at most five rounds per writer turn.
+         */
+        post: operations["chat_api_v1_ai_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/consult": {
         parameters: {
             query?: never;
@@ -1976,6 +1998,159 @@ export interface components {
             head_revision: number;
             /** Since */
             since: number;
+        };
+        /** ChatFunctionIn */
+        ChatFunctionIn: {
+            /** Arguments */
+            arguments: string;
+            /** Name */
+            name: string;
+        };
+        /** ChatFunctionOut */
+        ChatFunctionOut: {
+            /** Arguments */
+            arguments: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ChatIn
+         * @description The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the
+         *     cloud sends Branch's own ``context`` instead, and nothing of it is kept.
+         */
+        ChatIn: {
+            /**
+             * @default {
+             *       "scene_ids": []
+             *     }
+             */
+            anchor: components["schemas"]["AnchorIn"];
+            /** Client Revision */
+            client_revision?: number | null;
+            /** Context */
+            context?: string | null;
+            /** Messages */
+            messages: components["schemas"]["ChatMessageIn"][];
+            passage?: components["schemas"]["PassageIn"] | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Send Brief */
+            send_brief?: boolean | null;
+            /** Story Id */
+            story_id?: string | null;
+            /**
+             * Tool Choice
+             * @default auto
+             * @enum {string}
+             */
+            tool_choice: "auto" | "none";
+            /**
+             * Tools
+             * @default []
+             */
+            tools: components["schemas"]["ChatToolIn"][];
+            /** Universe Id */
+            universe_id?: string | null;
+            /** Writer Brief */
+            writer_brief?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ChatMessageIn
+         * @description One message of the tool-calling chat (OpenAI format). No system role: the gateway writes the system prompt.
+         */
+        ChatMessageIn: {
+            /** Content */
+            content?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant" | "tool";
+            /** Tool Call Id */
+            tool_call_id?: string | null;
+            /**
+             * Tool Calls
+             * @default []
+             */
+            tool_calls: components["schemas"]["ChatToolCallIn"][];
+        };
+        /** ChatOut */
+        ChatOut: {
+            dropped: components["schemas"]["DroppedOut"];
+            /** Index Lag */
+            index_lag: number;
+            /**
+             * Message
+             * @description The model's words this round (the final reply when there are no tool calls)
+             */
+            message: string | null;
+            /** Model */
+            model: string;
+            /** Request Id */
+            request_id: string;
+            /** Revision */
+            revision: number | null;
+            /**
+             * Rounds
+             * @description Rounds of tool calls since the writer's message, before this one
+             */
+            rounds: number;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /**
+             * Tool Calls
+             * @description Calls of the offered tools only; Branch runs them
+             */
+            tool_calls: components["schemas"]["ChatToolCallOut"][];
+        };
+        /** ChatToolCallIn */
+        ChatToolCallIn: {
+            function: components["schemas"]["ChatFunctionIn"];
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @default function
+             * @constant
+             */
+            type: "function";
+        };
+        /** ChatToolCallOut */
+        ChatToolCallOut: {
+            function: components["schemas"]["ChatFunctionOut"];
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @default function
+             * @constant
+             */
+            type: "function";
+        };
+        /** ChatToolFunctionIn */
+        ChatToolFunctionIn: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ChatToolIn
+         * @description One of Branch's chat tools, exactly as Branch's pinned contract defines it (anything else is refused).
+         */
+        ChatToolIn: {
+            function: components["schemas"]["ChatToolFunctionIn"];
+            /**
+             * Type
+             * @constant
+             */
+            type: "function";
         };
         /** CheckoutIn */
         CheckoutIn: {
@@ -3761,6 +3936,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_api_v1_ai_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
                 };
             };
             /** @description Validation Error */

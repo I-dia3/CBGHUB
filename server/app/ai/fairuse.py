@@ -4,6 +4,8 @@
 * concurrency: 2 in-flight generations per user (lease, 120 s expiry)
 * daily soft ceiling: past 600 generations/day the bucket refills 4× slower
 * consult: 30 model reviews per day
+* tool-calling chat: a writer turn takes one token; each continuation round (tool results going back) takes
+  ``cbg_ai_chat_step_cost`` and is not a generation for the daily ceiling ("chat:step")
 
 Over a limit → ``429 fair_use_limited`` with a calm message and ``retry_after``,
 never a count. ``ai_usage`` keeps daily aggregates (counts only, no content).
@@ -24,7 +26,7 @@ from app.db.models import AiBucket, AiUsage
 from app.errors import ApiError
 
 MESSAGE = "You've been working fast — give it a minute."
-NOT_GENERATIONS = {"retrieve", "speech", "images", "consult:background"}
+NOT_GENERATIONS = {"retrieve", "speech", "images", "consult:background", "chat:step"}
 
 
 def limited(retry_after: float) -> ApiError:
@@ -36,8 +38,9 @@ def _next_midnight(now: datetime) -> float:
     return (tomorrow - now).total_seconds()
 
 
-async def admit(ctx: AppContext, user_id: uuid.UUID, *, generation: bool, consult: bool = False) -> bool:
-    """Take one request from the bucket (and a generation lease). Returns True
+async def admit(ctx: AppContext, user_id: uuid.UUID, *, generation: bool, consult: bool = False,
+                cost: float = 1.0) -> bool:
+    """Take ``cost`` from the bucket (one request by default) and a generation lease. Returns True
     when a lease was taken; the caller must then :func:`release` it."""
     s = ctx.settings
     now = ctx.clock.now()
@@ -63,9 +66,9 @@ async def admit(ctx: AppContext, user_id: uuid.UUID, *, generation: bool, consul
         if consult and sum(n for f, n in usage if f.startswith("consult")) >= s.cbg_ai_consult_per_day:
             await session.rollback()
             raise limited(_next_midnight(now))
-        if tokens < 1.0:
+        if tokens < cost:
             await session.rollback()
-            raise limited((1.0 - tokens) / rate)
+            raise limited((cost - tokens) / rate)
         leased = False
         if generation:
             inflight = b.inflight if b.inflight_until and b.inflight_until > now else 0
@@ -76,7 +79,7 @@ async def admit(ctx: AppContext, user_id: uuid.UUID, *, generation: bool, consul
             b.inflight = inflight + 1
             b.inflight_until = now + timedelta(seconds=s.cbg_ai_lease_seconds)
             leased = True
-        b.tokens = tokens - 1.0
+        b.tokens = tokens - cost
         b.refreshed_at = now
         await session.commit()
         return leased

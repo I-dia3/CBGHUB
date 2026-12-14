@@ -1,5 +1,6 @@
 """Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
-wire schema; Stage 3b, ``950948f``, the command extra fields and rules), generated from Branch's
+wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules),
+generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
 
@@ -27,6 +28,9 @@ PINNED: dict[str, str] = {
     "findings_schema": "2583fcb1e000dd7b104fc63e565ef511fdc14abdcc1e8dc10b2de67b7ea04b4c",
     # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
     "command_wire_schema": "bf357687977855200653c22d10a69825c96086f0ce8fda994abef10ddce13cc2",
+    # The tool-calling chat (/ai/chat): Branch CHAT_TOOLS (the only tools forwarded, exactly) and CHAT_SYSTEM
+    "chat_tools": "7c1d40017bf246d49701f8efafea29b6a01ca20cfb2d8ebf05693d6de3f33efd",
+    "chat_system": "e10e7cfec2d217f1f092bb3dcc1f5297b2a3b2eb6363b2e284cce15a4d0f47d1",
 }
 
 # Branch intents answered with the command wire schema (Branch ``COMMAND_INTENTS``)
@@ -85,6 +89,31 @@ def command_tools() -> dict[str, str]:
     """Branch command tool → the entity type it acts on (read_scene and search_story act on none)."""
     c = contract()
     return {t: c["command_tool_type"].get(t, "") for t in c["command_tools"]}
+
+
+@cache
+def chat_tools() -> dict[str, dict[str, Any]]:
+    """Branch's chat tools by name, as pinned (OpenAI function format). Nothing to delete, nothing Editorial."""
+    return {t["function"]["name"]: t for t in contract()["chat_tools"]}
+
+
+@cache
+def chat_tool_hashes() -> dict[str, str]:
+    return {name: canonical_hash(t) for name, t in chat_tools().items()}
+
+
+def chat_prose_tool() -> str:
+    """The one chat tool offered only with an attached passage (propose_prose_edit)."""
+    return str(contract()["chat_prose_tool"])
+
+
+def chat_system() -> str:
+    return contract()["chat_system"]
+
+
+def max_tool_steps() -> int:
+    """The most rounds of tool calls answering one writer turn; the next call must reply in words."""
+    return int(contract()["max_tool_steps"])
 
 
 def max_commands() -> int:

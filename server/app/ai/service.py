@@ -31,7 +31,7 @@ from app.ai.guard import (
 )
 from app.ai.retriever import Retrieval, retrieve
 from app.ai.upstream import ChatResult, UpstreamUnavailable, estimate_tokens
-from app.api.ai_schemas import AssistIn, ConsultIn, RetrieveIn
+from app.api.ai_schemas import AssistIn, ChatIn, ConsultIn, RetrieveIn
 from app.context import AppContext
 from app.db.models import Project
 from app.errors import ApiError
@@ -257,6 +257,153 @@ def _cap_input(ctx: AppContext, messages: list[dict[str, str]]) -> None:
     """Retrieval budgets keep prompts far below the cap; refuse rather than truncate if not."""
     if sum(estimate_tokens(m["content"]) for m in messages) > ctx.settings.cbg_ai_max_input_tokens:
         raise ApiError(413, "request_too_large", "That request is too large for the Assistant. Try a smaller selection.")
+
+
+# ------------------------------------------------------------- tool chat --
+
+# At most this many tool calls are forwarded from one round
+MAX_TOOL_CALLS = 8
+OLD_TOOLS = "Only Branch’s own tools are accepted here. Update Branch and try again."
+
+
+def _chat_tools(body: ChatIn) -> list[str]:
+    """The offered tools: each exactly one of Branch's pinned chat tools, once; the prose edit only with a passage."""
+    pinned = contract.chat_tool_hashes()
+    names: list[str] = []
+    for t in body.tools:
+        d = t.model_dump()
+        name = d["function"]["name"]
+        if name not in pinned or contract.canonical_hash(d) != pinned[name] or name in names:
+            raise unsupported(OLD_TOOLS)
+        names.append(name)
+    if contract.chat_prose_tool() in names and body.passage is None:
+        raise unsupported("An edit needs the passage it is about. Attach a scene or a selection and ask again.")
+    return names
+
+
+def _chat_messages(body: ChatIn) -> tuple[list[dict[str, Any]], int]:
+    """The conversation in the OpenAI shape, checked: it starts with the writer, every tool call is answered once by
+    a tool result before anything else, tool calls name only Branch's tools, and it ends with the writer's message or
+    tool results. Returns (messages, rounds of tool calls since the writer's last message)."""
+    known = contract.chat_tools()
+    raw = body.messages
+    if raw[0].role != "user":
+        raise unsupported("A chat starts with the writer’s message.")
+    if raw[-1].role not in ("user", "tool"):
+        raise unsupported("A chat ends with the writer’s message or tool results.")
+    out: list[dict[str, Any]] = []
+    waiting: set[str] = set()
+    rounds = 0
+    for m in raw:
+        if m.role != "tool" and waiting:
+            raise unsupported("Every tool call needs its result before the chat goes on.")
+        if m.role == "user":
+            if not (m.content or "").strip() or m.tool_calls or m.tool_call_id:
+                raise unsupported("A writer’s message needs words, and only words.")
+            out.append({"role": "user", "content": m.content})
+            rounds = 0
+        elif m.role == "assistant":
+            if m.tool_call_id:
+                raise unsupported("Only tool results answer a tool call.")
+            if m.tool_calls:
+                ids = [c.id for c in m.tool_calls]
+                if len(set(ids)) != len(ids) or any(c.function.name not in known for c in m.tool_calls):
+                    raise unsupported(OLD_TOOLS)
+                waiting = set(ids)
+                rounds += 1
+                out.append({"role": "assistant", "content": m.content or None, "tool_calls": [
+                    {"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments": c.function.arguments}}
+                    for c in m.tool_calls]})
+            elif (m.content or "").strip():
+                out.append({"role": "assistant", "content": m.content})
+            else:
+                raise unsupported("An answer in the chat needs words or tool calls.")
+        else:
+            if m.tool_call_id not in waiting or m.tool_calls:
+                raise unsupported("A tool result must answer a tool call just made.")
+            waiting.discard(m.tool_call_id)
+            out.append({"role": "tool", "tool_call_id": m.tool_call_id, "content": m.content or ""})
+    if waiting:
+        raise unsupported("Every tool call needs its result before the chat goes on.")
+    return out, rounds
+
+
+def _cap_chat(ctx: AppContext, messages: list[dict[str, Any]]) -> None:
+    size = sum(estimate_tokens(str(m.get("content") or "") + json.dumps(m.get("tool_calls") or [])) for m in messages)
+    if size > ctx.settings.cbg_ai_max_input_tokens:
+        raise ApiError(413, "request_too_large", "This chat has grown too long for the Assistant. Start a new chat.")
+
+
+async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body: ChatIn, request_id: str) -> dict[str, Any]:
+    """One round of the tool-calling chat (Ask). Stateless: Branch sends the conversation with its tool calls and
+    results, and runs the tools itself. Only Branch's pinned tools are forwarded, the prose edit only with a passage,
+    and after ``max_tool_steps`` rounds the model must answer in words. A writer's message costs one bucket token; a
+    continuation round (tool results going back) costs ``cbg_ai_chat_step_cost`` and is not a daily generation."""
+    names = _chat_tools(body)
+    client_messages, rounds = _chat_messages(body)
+    p = await _project(session, user_id, body.project_id) if body.project_id else None
+    if p is None and body.context is None:
+        raise unsupported("A chat needs a project in the cloud, or Branch’s context for one that isn’t.")
+    step = body.messages[-1].role == "tool"
+    feature = "chat:step" if step else "chat"
+    spec = prompts.CONVERSATION
+    leased = await fairuse.admit(ctx, user_id, generation=True, cost=ctx.settings.cbg_ai_chat_step_cost if step else 1.0)
+    started = time.monotonic()
+    dropped = Dropped()
+    canon: Canon | None = None
+    found: Retrieval | None = None
+    lag = 0
+    try:
+        if p is not None:
+            canon = await load_canon(ctx, session, p)
+            a = body.anchor
+            anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
+            said = [m["content"] for m in client_messages if m["role"] == "user"][-3:]
+            names_of = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
+            query = " ".join(x[:600] for x in [*names_of, *said] if x)
+            found = await retrieve(ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+                                   anchor_records=anchor_records, anchor_scenes=list(a.scene_ids),
+                                   full_anchor_scenes=spec.full_anchor_scenes)
+            brief = _brief(body, canon)
+        else:
+            brief = None if body.send_brief is False else body.writer_brief
+        messages = [{"role": "system", "content": prompts.chat_system(canon, found, body, brief)}, *client_messages]
+        _cap_chat(ctx, messages)
+        tools = [contract.chat_tools()[n] for n in names]
+        final = rounds >= contract.max_tool_steps() or body.tool_choice == "none" or not tools
+        try:
+            res = await ctx.llm.chat_tools(spec.alias, messages, tools, tool_choice="none" if final else "auto",
+                                           max_tokens=ctx.settings.cbg_ai_max_output_tokens,
+                                           meta={"specialist": "chat", "round": rounds})
+        except UpstreamUnavailable:
+            await fairuse.record_usage(ctx, user_id, feature, errors=1)
+            raise unavailable() from None
+        calls: list[dict[str, Any]] = []
+        for c in [] if final else res.tool_calls:
+            name = c["function"]["name"]
+            if name not in names or len(calls) >= MAX_TOOL_CALLS or len(c["function"]["arguments"]) > 20_000:
+                dropped.schema += 1  # a tool this turn doesn't offer (a delete, an edit with nothing attached)
+                continue
+            calls.append({"id": c["id"] if c["id"] and len(c["id"]) <= 200 else f"call_{uuid.uuid4().hex[:16]}",
+                          "type": "function", "function": {"name": name, "arguments": c["function"]["arguments"]}})
+        if final:
+            dropped.schema += len(res.tool_calls)
+        if p is not None:
+            lag = await _index_lag(session, p, ctx.embedder.model_id)
+        await session.rollback()  # read-only: never write to the vault
+    finally:
+        if leased:
+            await fairuse.release(ctx, user_id)
+    await fairuse.record_usage(ctx, user_id, feature, input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+                               dropped=dropped.total())
+    _log("ai chat", user_id=str(user_id), feature=feature, model=spec.alias, rounds=rounds, tool_calls=len(calls),
+         input_tokens=res.input_tokens, output_tokens=res.output_tokens, dropped=dropped.as_dict(),
+         latency_ms=int(1000 * (time.monotonic() - started)))
+    return {
+        "message": res.content, "tool_calls": calls, "sources": found.sources() if found is not None else [],
+        "dropped": dropped.as_dict(), "request_id": request_id, "model": spec.alias,
+        "revision": canon.revision if canon is not None else None, "index_lag": lag, "rounds": rounds,
+    }
 
 
 # ------------------------------------------------------------------ consult --

@@ -194,6 +194,10 @@ class Settings(BaseSettings):
     cbg_ai_daily_soft_ceiling: int = 600
     cbg_ai_soft_ceiling_slowdown: float = 4.0
     cbg_ai_consult_per_day: int = 30
+    # Tool-calling chat (/ai/chat): a writer turn is one generation; each continuation round (the model reading its tool
+    # results) costs this fraction of a bucket token and is recorded as "chat:step", outside the daily generation count.
+    # A full turn (1 + 5 rounds) costs 2.25 tokens, so a burst of 20 holds 8 such turns and the refill ~9 a minute.
+    cbg_ai_chat_step_cost: float = 0.25
     cbg_ai_max_input_tokens: int = 32_000
     cbg_ai_max_output_tokens: int = 4096
     # Structured (JSON) calls on Fireworks: how much hidden reasoning a reasoning model may spend before it

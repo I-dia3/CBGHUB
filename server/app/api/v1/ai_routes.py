@@ -21,6 +21,8 @@ from app.ai import describe, service
 from app.api.ai_schemas import (
     AssistIn,
     AssistOut,
+    ChatIn,
+    ChatOut,
     ConsultIn,
     ConsultOut,
     DescribeImageIn,
@@ -79,6 +81,20 @@ async def assist(
 ) -> dict[str, Any]:
     """Phase 10 features with server RAG: guard-validated Proposals, Ideas and questions, plus their sources."""
     return await service.assist(ctx, session, p.pusher.user.id, body, _rid(request))
+
+
+@router.post(f"{P}/chat", response_model=ChatOut)
+async def chat(
+    body: ChatIn,
+    request: Request,
+    p: SyncPrincipal = Depends(ai_generate),
+    ctx: AppContext = Depends(get_ctx),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Ask as a tool-calling chat (OpenAI ``tools`` + ``tool_calls``): one round per call. Only Branch's pinned tools
+    are forwarded (none deletes, none writes Editorial answers; the prose edit only with an attached passage); Branch
+    runs them and sends the results back, at most five rounds per writer turn."""
+    return await service.chat(ctx, session, p.pusher.user.id, body, _rid(request))
 
 
 @router.post(f"{P}/consult", response_model=ConsultOut)

@@ -1,5 +1,5 @@
 // Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf; Phase 13 Stage 3
-// added the command wire schema, the command tools and the command limit).
+// added the command wire schema, the command tools and the command limit; the tool-calling chat, its tools and rules).
 // Run inside a throwaway Branch clone (never the working checkout), like branch-fixtures.test.ts:
 //
 //   cp <cbg-hub>/crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts src/
@@ -14,6 +14,7 @@ import { expect, it } from 'vitest';
 import { DIRECTNESS_NOTE, PERSONA, PERSONA_VERSION } from './services/assistant/persona';
 import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, WIRE_SCHEMA } from './services/assistant/wire';
 import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
+import { CHAT_SYSTEM, CHAT_TOOLS, MAX_TOOL_STEPS, PROSE_TOOL } from './services/assistant/tools';
 import { COMMAND_TOOLS } from './types/Assistant';
 import { EDIT_WORDS } from './services/assistant/proseEdit';
 import { LIMITS } from './services/assistant/OutputValidator';
@@ -122,6 +123,12 @@ it('writes the Branch AI contract and vectors', () => {
         // Phase 13 Stage 3b: the names a command may give instead of an id, and the command rules both engines send
         command_extra_fields: Object.fromEntries(Object.entries(COMMAND_EXTRA_FIELDS).map(([k, v]) => [k, Object.keys(v ?? {})])),
         command_rules: COMMAND_RULES_3B,
+        // The tool-calling chat (/ai/chat): the only tools the gateway forwards, exactly; the one offered only with an
+        // attached passage; the chat rules both engines send; the most rounds of tool calls per writer turn
+        chat_tools: CHAT_TOOLS,
+        chat_prose_tool: PROSE_TOOL,
+        chat_system: CHAT_SYSTEM,
+        max_tool_steps: MAX_TOOL_STEPS,
         edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,

@@ -1946,6 +1946,415 @@
         "title": "ChangesOut",
         "type": "object"
       },
+      "ChatFunctionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "maxLength": 20000,
+            "title": "Arguments",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "title": "ChatFunctionIn",
+        "type": "object"
+      },
+      "ChatFunctionOut": {
+        "properties": {
+          "arguments": {
+            "title": "Arguments",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "title": "ChatFunctionOut",
+        "type": "object"
+      },
+      "ChatIn": {
+        "additionalProperties": false,
+        "description": "The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the\ncloud sends Branch's own ``context`` instead, and nothing of it is kept.",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/AnchorIn",
+            "default": {
+              "scene_ids": []
+            }
+          },
+          "client_revision": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Revision"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "maxLength": 60000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageIn"
+            },
+            "maxItems": 80,
+            "minItems": 1,
+            "title": "Messages",
+            "type": "array"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassageIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "send_brief": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Brief"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
+          },
+          "tool_choice": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "none"
+            ],
+            "title": "Tool Choice",
+            "type": "string"
+          },
+          "tools": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatToolIn"
+            },
+            "maxItems": 20,
+            "title": "Tools",
+            "type": "array"
+          },
+          "universe_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe Id"
+          },
+          "writer_brief": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Brief"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "ChatIn",
+        "type": "object"
+      },
+      "ChatMessageIn": {
+        "additionalProperties": false,
+        "description": "One message of the tool-calling chat (OpenAI format). No system role: the gateway writes the system prompt.",
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 40000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant",
+              "tool"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "tool_call_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Call Id"
+          },
+          "tool_calls": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatToolCallIn"
+            },
+            "maxItems": 16,
+            "title": "Tool Calls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "ChatMessageIn",
+        "type": "object"
+      },
+      "ChatOut": {
+        "properties": {
+          "dropped": {
+            "$ref": "#/components/schemas/DroppedOut"
+          },
+          "index_lag": {
+            "title": "Index Lag",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model's words this round (the final reply when there are no tool calls)",
+            "title": "Message"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "rounds": {
+            "description": "Rounds of tool calls since the writer's message, before this one",
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "tool_calls": {
+            "description": "Calls of the offered tools only; Branch runs them",
+            "items": {
+              "$ref": "#/components/schemas/ChatToolCallOut"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "message",
+          "tool_calls",
+          "sources",
+          "dropped",
+          "request_id",
+          "model",
+          "revision",
+          "index_lag",
+          "rounds"
+        ],
+        "title": "ChatOut",
+        "type": "object"
+      },
+      "ChatToolCallIn": {
+        "additionalProperties": false,
+        "properties": {
+          "function": {
+            "$ref": "#/components/schemas/ChatFunctionIn"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "function",
+            "default": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "function"
+        ],
+        "title": "ChatToolCallIn",
+        "type": "object"
+      },
+      "ChatToolCallOut": {
+        "properties": {
+          "function": {
+            "$ref": "#/components/schemas/ChatFunctionOut"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "function",
+            "default": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "function"
+        ],
+        "title": "ChatToolCallOut",
+        "type": "object"
+      },
+      "ChatToolFunctionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "parameters"
+        ],
+        "title": "ChatToolFunctionIn",
+        "type": "object"
+      },
+      "ChatToolIn": {
+        "additionalProperties": false,
+        "description": "One of Branch's chat tools, exactly as Branch's pinned contract defines it (anything else is refused).",
+        "properties": {
+          "function": {
+            "$ref": "#/components/schemas/ChatToolFunctionIn"
+          },
+          "type": {
+            "const": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "function"
+        ],
+        "title": "ChatToolIn",
+        "type": "object"
+      },
       "CheckoutIn": {
         "additionalProperties": false,
         "properties": {
@@ -6246,6 +6655,48 @@
         "summary": "Request Audit",
         "tags": [
           "ai-studio"
+        ]
+      }
+    },
+    "/api/v1/ai/chat": {
+      "post": {
+        "description": "Ask as a tool-calling chat (OpenAI ``tools`` + ``tool_calls``): one round per call. Only Branch's pinned tools\nare forwarded (none deletes, none writes Editorial answers; the prose edit only with an attached passage); Branch\nruns them and sends the results back, at most five rounds per writer turn.",
+        "operationId": "chat_api_v1_ai_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat",
+        "tags": [
+          "ai"
         ]
       }
     },

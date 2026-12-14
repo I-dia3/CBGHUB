@@ -546,9 +546,9 @@ def test_contract_pins_match_branch():
     c = contract.contract()
     for part, pin in contract.PINNED.items():
         assert contract.canonical_hash(c[part]) == pin
-    # Phase 13 Stage 3b (intended change): regenerated from the Branch commit that added command_extra_fields and
-    # command_rules (the pinned schemas are unchanged)
-    assert c["branch_commit"] == "950948f" and c["persona_version"] == 1
+    # Phase 13 tool-calling chat (intended change): regenerated from the Branch commit that added chat_tools,
+    # chat_prose_tool, chat_system and max_tool_steps (now pinned too; the earlier pinned schemas are unchanged)
+    assert c["branch_commit"] == "8011bf8" and c["persona_version"] == 1
     assert contract.schema_kind(c["command_wire_schema"]) == "command"
     assert contract.schema_kind(c["wire_schema"]) == "wire"
     assert contract.schema_kind(c["findings_schema"]) == "findings"
