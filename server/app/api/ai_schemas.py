@@ -61,6 +61,14 @@ class PassageIn(Req):
     base_hash: Annotated[str, StringConstraints(min_length=1, max_length=200)]
 
 
+class DraftIn(Req):
+    """Phase 13 Stage 4: the Brainstorm Lab draft Fit & Ripple reads (Branch sends at most 36,000 characters of it).
+    Material for this one request: never stored, logged or indexed."""
+    title: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    kind: Literal["chapter", "scene", "event_ending", "free"]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=40_000)]
+
+
 class AssistIn(_AiBase):
     feature: Annotated[str, StringConstraints(max_length=64)]
     intent: Annotated[str, StringConstraints(max_length=64)]
@@ -72,6 +80,8 @@ class AssistIn(_AiBase):
     # Phase 13 Stage 3: the attached passage (prose_edit only) and the names Branch resolved locally
     passage: PassageIn | None = None
     resolved: Annotated[str, StringConstraints(max_length=1000)] | None = None
+    # Phase 13 Stage 4: the draft of a Fit & Ripple request (brainstorm/ripple only)
+    draft: DraftIn | None = None
 
 
 class ChatFunctionIn(Req):

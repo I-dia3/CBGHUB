@@ -1,5 +1,6 @@
 // Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf; Phase 13 Stage 3
-// added the command wire schema, the command tools and the command limit; the tool-calling chat, its tools and rules).
+// added the command wire schema, the command tools and the command limit; the tool-calling chat, its tools and rules;
+// Stage 4, Fit & Ripple's schema and task).
 // Run inside a throwaway Branch clone (never the working checkout), like branch-fixtures.test.ts:
 //
 //   cp <cbg-hub>/crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts src/
@@ -12,7 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { DIRECTNESS_NOTE, PERSONA, PERSONA_VERSION } from './services/assistant/persona';
-import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, WIRE_SCHEMA } from './services/assistant/wire';
+import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, RIPPLE_SCHEMA, RIPPLE_TASK, WIRE_SCHEMA } from './services/assistant/wire';
 import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
 import { CHAT_SYSTEM, CHAT_TOOLS, MAX_TOOL_STEPS, PROSE_TOOL } from './services/assistant/tools';
 import { COMMAND_TOOLS } from './types/Assistant';
@@ -117,6 +118,9 @@ it('writes the Branch AI contract and vectors', () => {
         wire_schema: WIRE_SCHEMA,
         findings_schema: FINDINGS_SCHEMA,
         command_wire_schema: COMMAND_WIRE_SCHEMA,
+        // Phase 13 Stage 4: Fit & Ripple (brainstorm|ripple)
+        ripple_schema: RIPPLE_SCHEMA,
+        ripple_task: RIPPLE_TASK,
         command_tools: COMMAND_TOOLS,
         command_tool_type: TOOL_TYPE,
         max_commands: MAX_COMMANDS,

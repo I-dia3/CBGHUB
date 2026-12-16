@@ -546,9 +546,10 @@ def test_contract_pins_match_branch():
     c = contract.contract()
     for part, pin in contract.PINNED.items():
         assert contract.canonical_hash(c[part]) == pin
-    # Phase 13 Kanu (intended change): regenerated from the Branch commit that named the assistant Kanu (persona v2)
-    # and gave the event tools the showrunner rubric; wire, findings and command schemas are unchanged
-    assert c["branch_commit"] == "0611db3" and c["persona_version"] == 2
+    # Phase 13 Stage 4 (intended change): regenerated from the Branch commit that added the Brainstorm Lab (the
+    # ripple_schema and ripple_task pins); persona v2 (Kanu), tools, wire, findings and command schemas are unchanged
+    assert c["branch_commit"] == "a028cad" and c["persona_version"] == 2
+    assert contract.schema_kind(c["ripple_schema"]) == "ripple"
     assert contract.schema_kind(c["command_wire_schema"]) == "command"
     assert contract.schema_kind(c["wire_schema"]) == "wire"
     assert contract.schema_kind(c["findings_schema"]) == "findings"

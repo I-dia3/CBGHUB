@@ -1711,6 +1711,7 @@ export interface components {
             client_revision?: number | null;
             /** Count */
             count?: number | null;
+            draft?: components["schemas"]["DraftIn"] | null;
             /** Feature */
             feature: string;
             /** Intent */
@@ -2295,6 +2296,22 @@ export interface components {
             revoked_at: string | null;
             /** Status */
             status: string;
+        };
+        /**
+         * DraftIn
+         * @description Phase 13 Stage 4: the Brainstorm Lab draft Fit & Ripple reads (Branch sends at most 36,000 characters of it).
+         *     Material for this one request: never stored, logged or indexed.
+         */
+        DraftIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chapter" | "scene" | "event_ending" | "free";
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** DroppedOut */
         DroppedOut: {

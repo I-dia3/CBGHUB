@@ -1,6 +1,6 @@
 {
   "description": "Branch Phase 10/11/13 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-  "branch_commit": "0611db3",
+  "branch_commit": "a028cad",
   "persona_version": 2,
   "persona": "You are Kanu, the story companion and developmental showrunner in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.",
   "directness_note": {
@@ -706,6 +706,171 @@
       }
     }
   },
+  "ripple_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "message",
+      "fit",
+      "ripple"
+    ],
+    "properties": {
+      "message": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "fit": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "note",
+            "draft_quote",
+            "scene_id",
+            "scene_quote",
+            "entity_type",
+            "entity_id"
+          ],
+          "properties": {
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "agrees",
+                "contradicts",
+                "introduces"
+              ]
+            },
+            "note": {
+              "type": "string"
+            },
+            "draft_quote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scene_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scene_quote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "ripple": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "area",
+            "note",
+            "scene_id",
+            "quote",
+            "entity_type",
+            "entity_id",
+            "fields"
+          ],
+          "properties": {
+            "area": {
+              "type": "string",
+              "enum": [
+                "scene",
+                "event",
+                "timeline",
+                "relationship",
+                "character",
+                "bible"
+              ]
+            },
+            "note": {
+              "type": "string"
+            },
+            "scene_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "quote": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "value",
+                  "values"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "values": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "ripple_task": "Compare the DRAFT with the canon and the PASSAGES. In \"fit\", say what the draft agrees with, what it contradicts and what it introduces that canon does not have: one item each, with \"draft_quote\" copied exactly from the DRAFT and, for agrees and contradicts, \"scene_id\" and \"scene_quote\" copied exactly from that PASSAGE. In \"ripple\", say what else would have to change if the writer used this draft instead of the current version: later scenes, Events, the Timeline order, relationships, characters and Story Bible details. Give each ripple item a \"quote\" copied exactly from the PASSAGE it names with its \"scene_id\", or from the DRAFT with \"scene_id\" null. When the change to one canon record is clear, name it (entity_type, entity_id from canon) and give the new values in \"fields\", using only that record's allowlisted fields; otherwise leave \"fields\" empty. Never invent a record or an id. At most 8 fit items and 8 ripple items, most important first, each note in one or two sentences and each quote under 40 words. In \"message\", say in one sentence where the draft fits. Never write or rewrite the prose.",
   "command_tools": [
     "read_scene",
     "search_story",

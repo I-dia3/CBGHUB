@@ -1,5 +1,6 @@
 """Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
-wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules),
+wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules;
+Stage 4, Fit & Ripple's schema and task),
 generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
@@ -32,6 +33,9 @@ PINNED: dict[str, str] = {
     # The tool-calling chat (/ai/chat): Branch CHAT_TOOLS (the only tools forwarded, exactly) and CHAT_SYSTEM
     "chat_tools": "4ad00988a135525026c08ba29d8e8f0fbd511549fdf991499ae7b241a7464199",
     "chat_system": "1dd4ce48d6ac87121e4408c051d2cdb3ca2c157a692c3dae6c987860774e48b5",
+    # Phase 13 Stage 4: Fit & Ripple (Branch RIPPLE_SCHEMA and RIPPLE_TASK, word for word)
+    "ripple_schema": "f7de5394f83057a62109e838731a1d16095828f1acb125d23fe3bd1a9236d613",
+    "ripple_task": "a4904a4ce9b5c528dd3b9f6ac539410043dd5a6ff051e6f2f26c6c841d392e0d",
 }
 
 # Branch intents answered with the command wire schema (Branch ``COMMAND_INTENTS``)
@@ -87,6 +91,15 @@ def command_wire_schema() -> dict[str, Any]:
     return contract()["command_wire_schema"]
 
 
+def ripple_schema() -> dict[str, Any]:
+    return contract()["ripple_schema"]
+
+
+def ripple_task() -> str:
+    """Fit & Ripple's task, Branch's own wording (both engines ask the same thing)."""
+    return str(contract()["ripple_task"])
+
+
 def command_tools() -> dict[str, str]:
     """Branch command tool → the entity type it acts on (read_scene and search_story act on none)."""
     c = contract()
@@ -123,7 +136,7 @@ def max_commands() -> int:
 
 
 def schema_kind(schema: Any) -> str | None:
-    """'wire' / 'findings' / 'command' when ``schema`` is exactly one of Branch's contract schemas."""
+    """'wire' / 'findings' / 'command' / 'ripple' when ``schema`` is exactly one of Branch's contract schemas."""
     try:
         h = canonical_hash(schema)
     except (TypeError, ValueError, branch_core.BranchCoreError):
@@ -134,6 +147,8 @@ def schema_kind(schema: Any) -> str | None:
         return "findings"
     if h == PINNED["command_wire_schema"]:
         return "command"
+    if h == PINNED["ripple_schema"]:
+        return "ripple"
     return None
 
 

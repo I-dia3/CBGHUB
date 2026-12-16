@@ -26,6 +26,8 @@ from app.ai.guard import (
     guard_findings,
     guard_findings_structural,
     guard_prose_edits,
+    guard_ripple,
+    guard_ripple_structural,
     guard_wire,
     parse_json,
 )
@@ -75,7 +77,7 @@ async def _generate(
 ) -> tuple[Any, ChatResult]:
     """One generation with one repair attempt. Returns (parsed or None, usage)."""
     schema = _schema(kind)
-    name = "branch_findings" if kind == "findings" else "branch_assistant_result"
+    name = {"findings": "branch_findings", "ripple": "branch_ripple"}.get(kind, "branch_assistant_result")
     max_out = ctx.settings.cbg_ai_max_output_tokens
     first = await ctx.llm.chat(alias, messages, schema_name=name, schema=schema, max_tokens=max_out,
                                meta={**meta, "schema": kind})
@@ -98,6 +100,8 @@ async def _generate(
 def _schema(kind: str) -> dict[str, Any]:
     if kind == "command":
         return contract.command_wire_schema()
+    if kind == "ripple":
+        return contract.ripple_schema()
     return contract.wire_schema() if kind == "wire" else contract.findings_schema()
 
 
@@ -119,6 +123,8 @@ async def assist(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bod
         raise unsupported("This feature and intent are not supported by Kanu.")
     if body.intent == "prose_edit" and body.passage is None:
         raise unsupported("An edit needs the passage it is about. Attach a scene or a selection and ask again.")
+    if body.intent == "ripple" and body.draft is None:
+        raise unsupported("Fit & Ripple needs the draft. Open it in the Brainstorm Lab and run it again.")
     p = await _project(session, user_id, body.project_id)
     leased = await fairuse.admit(ctx, user_id, generation=True)
     started = time.monotonic()
@@ -161,6 +167,8 @@ async def assist_core(
         scene_ids += [s for s, r in ((s, canon.record("manuscript_scene", s)) for s in canon.scenes)
                       if r and r.data.get("plot_node_id") == a.plot_node_id and s not in scene_ids]
     names = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
+    if body.intent == "ripple":
+        return await _ripple_core(ctx, session, spec, canon, body, brief, dropped, scene_ids)
     if body.intent == "ask" and body.writer_input:
         # Phase 13 Stage 1b: a question is searched by its own words, the record in focus and the writer's last
         # messages (a follow-up, "and her brother?", still finds its passages); the task wording would only blur it
@@ -251,6 +259,36 @@ async def consult_core(
         if parsed is not None:
             findings += await guard_findings(parsed, canon, lens, prose_of, dropped, taken=taken)
     return findings, list(sources.values()), tokens_in, tokens_out
+
+
+async def _ripple_core(
+    ctx: AppContext, session: AsyncSession, spec: prompts.Specialist, canon: Canon, body: AssistIn,
+    brief: dict[str, Any] | None, dropped: Dropped, scene_ids: list[str],
+) -> tuple[dict[str, Any], Retrieval, ChatResult]:
+    """Phase 13 Stage 4: Fit & Ripple, one call. Retrieval is searched by the draft's own words and reads the
+    anchored scenes (the target's current version and the scenes after it) in full; the answer is guarded against
+    the draft and the head prose. The draft is material for this request only: never stored, logged or indexed."""
+    draft = body.draft
+    if draft is None:  # assist() refuses this first
+        raise unsupported("Fit & Ripple needs the draft.")
+    query = " ".join([draft.title, draft.text[:1500]])
+    found = await retrieve(
+        ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+        anchor_records=[], anchor_scenes=scene_ids, full_anchor_scenes=spec.full_anchor_scenes,
+    )
+    messages = prompts.ripple_messages(canon, found, body, brief)
+    _cap_input(ctx, messages)
+    parsed, used = await _generate(ctx, spec.alias, messages, kind="ripple",
+                                   meta={"specialist": spec.name, "feature": body.feature, "intent": body.intent},
+                                   dropped=dropped)
+
+    async def prose_of(scene_id: str) -> str | None:
+        return await canon.prose(session, scene_id)
+
+    shown = draft.text[: prompts.DRAFT_CHARS]
+    result = await guard_ripple(parsed, canon, shown, prose_of, dropped) if parsed is not None \
+        else {"message": None, "fit": [], "ripple": []}
+    return result, found, used
 
 
 def _cap_input(ctx: AppContext, messages: list[dict[str, str]]) -> None:
@@ -527,6 +565,11 @@ async def openai_chat(ctx: AppContext, user_id: uuid.UUID, body: Any) -> tuple[d
             edits = raw.get("prose_edits")
             clean["prose_edits"] = []
             dropped.prose += len(edits) if isinstance(edits, list) else 0
+        elif kind == "ripple":
+            # Phase 13 Stage 4: Fit & Ripple from Branch's own prompt (a project outside the cloud); Branch checks
+            # every quote against its draft and scenes
+            clean = guard_ripple_structural(parsed, dropped) if parsed is not None \
+                else {"message": None, "fit": [], "ripple": []}
         else:
             clean = guard_findings_structural(parsed, dropped) if parsed is not None else {"findings": []}
     finally:

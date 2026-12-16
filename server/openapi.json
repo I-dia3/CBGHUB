@@ -1011,6 +1011,16 @@
             ],
             "title": "Count"
           },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "feature": {
             "maxLength": 64,
             "title": "Feature",
@@ -2783,6 +2793,41 @@
           "revoked_at"
         ],
         "title": "DeviceOut",
+        "type": "object"
+      },
+      "DraftIn": {
+        "additionalProperties": false,
+        "description": "Phase 13 Stage 4: the Brainstorm Lab draft Fit & Ripple reads (Branch sends at most 36,000 characters of it).\nMaterial for this one request: never stored, logged or indexed.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "chapter",
+              "scene",
+              "event_ending",
+              "free"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 40000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "text"
+        ],
+        "title": "DraftIn",
         "type": "object"
       },
       "DroppedOut": {

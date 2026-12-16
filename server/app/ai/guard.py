@@ -9,6 +9,8 @@
 6. memory: Branch rejection fingerprints, intentional and dismissed marks
 7. Phase 13 Stage 3: commands only on an explicit Ask (feature ask, intent ask), never in a background job;
    prose only in ``prose_edits`` of the ``prose_edit`` intent, inside the attached passage; sync evidence verbatim
+8. Phase 13 Stage 4: Fit & Ripple items only with quotes verbatim in the draft or the scene they name (Branch
+   ``verbatimIn``), records only from the project, changes only to allowlisted fields
 
 Branch's own ``OutputValidator`` stays the final gate; this guard only makes
 sure bad output never leaves the server.
@@ -698,3 +700,174 @@ def guard_findings_structural(obj: Any, dropped: Dropped) -> dict[str, Any]:
             item["rule"] = x["rule"]
         out.append(item)
     return {"findings": out}
+
+
+# ---------------------------------------------------------- Fit & Ripple --
+# Phase 13 Stage 4 (Branch ``checkRipple`` in services/brainstorm/ripple.ts): fit notes and ripple items about a
+# Brainstorm Lab draft. Branch checks every item again against its own copy; this keeps unsupported output off the wire.
+
+RIPPLE_VERDICTS = ("agrees", "contradicts", "introduces")
+RIPPLE_AREAS = ("scene", "event", "timeline", "relationship", "character", "bible")
+RIPPLE_MAX = 8
+RIPPLE_NOTE = 600
+RIPPLE_QUOTE = 400
+_TYPO = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"})
+
+
+def _ripple_norm(s: str) -> str:
+    return re.sub(r"\s+", " ", s.translate(_TYPO)).strip()
+
+
+def ripple_verbatim(text: str | None, quote: Any) -> bool:
+    """Branch ``verbatimIn``: 8 characters or more, in the text as written or ignoring curly quotes, dashes and runs of
+    spaces."""
+    if not isinstance(quote, str) or text is None:
+        return False
+    q = branch_core.js_trim(quote)
+    if branch_core.utf16_len(q) < 8:
+        return False
+    return q in text or _ripple_norm(quote) in _ripple_norm(text)
+
+
+def _rstr(v: Any, n: int) -> str | None:
+    return v.strip()[:n] if isinstance(v, str) and v.strip() else None
+
+
+def _ripple_fields(raw: Any, entity_type: str) -> list[dict[str, Any]]:
+    allow = contract.contract()["field_allowlist"].get(entity_type) or {}
+    limit = contract.limits()["text"]
+    out: list[dict[str, Any]] = []
+    for f in raw if isinstance(raw, list) else []:
+        name = f.get("field") if isinstance(f, dict) else None
+        if not isinstance(name, str) or name not in allow or name in PROSE_FIELDS or any(x["field"] == name for x in out):
+            continue
+        values = [v.strip()[:limit] for v in f.get("values") or [] if isinstance(v, str) and v.strip()] \
+            if isinstance(f.get("values"), list) else []
+        value = f["value"].strip()[:limit] if isinstance(f.get("value"), str) and f["value"].strip() else None
+        if values or value:
+            out.append({"field": name, "value": None if values else value, "values": values or None})
+    return out
+
+
+async def guard_ripple(obj: Any, canon: Canon, draft: str, prose_of: ProseOf, dropped: Dropped) -> dict[str, Any]:
+    """Fit notes and ripple items whose quotes are verbatim (in the draft, or in the named scene's head prose) and
+    whose records are in the project. A contradiction quotes both sides (or names the canon record); anything new
+    quotes the draft. A note that reads like prose is dropped: Fit & Ripple never writes the story."""
+    if not isinstance(obj, dict):
+        dropped.schema += 1
+        return {"message": None, "fit": [], "ripple": []}
+    scope = Scope(canon)
+
+    async def scene_text(sid: Any) -> str | None:
+        return await prose_of(sid) if isinstance(sid, str) and sid in canon.scenes else None
+
+    def rec_of(entity_type: Any, entity_id: Any) -> tuple[str, str] | None:
+        et = "manuscript_scene" if entity_type == "scene" else entity_type
+        return (et, entity_id) if isinstance(et, str) and isinstance(entity_id, str) and scope.has(et, entity_id) else None
+
+    fit: list[dict[str, Any]] = []
+    for x in (obj.get("fit") if isinstance(obj.get("fit"), list) else [])[:20]:
+        note = _rstr(x.get("note"), RIPPLE_NOTE) if isinstance(x, dict) else None
+        if not note or x.get("verdict") not in RIPPLE_VERDICTS:
+            dropped.schema += 1
+            continue
+        if looks_like_prose(note):
+            dropped.prose += 1
+            continue
+        dq = _rstr(x.get("draft_quote"), RIPPLE_QUOTE)
+        dq = dq if ripple_verbatim(draft, dq) else None
+        sq = _rstr(x.get("scene_quote"), RIPPLE_QUOTE)
+        sid = x.get("scene_id") if isinstance(x.get("scene_id"), str) else None
+        sq = sq if sid and ripple_verbatim(await scene_text(sid), sq) else None
+        rec = rec_of(x.get("entity_type"), x.get("entity_id"))
+        v = x["verdict"]
+        ok = (bool(dq) and (bool(sq) or rec is not None)) if v == "contradicts" else bool(dq) if v == "introduces" \
+            else bool(dq or sq)
+        if not ok:
+            dropped.quotes += 1
+            continue
+        if len(fit) >= RIPPLE_MAX:
+            dropped.schema += 1
+            continue
+        fit.append({"verdict": v, "note": note, "draft_quote": dq, "scene_id": sid if sq else None, "scene_quote": sq,
+                    "entity_type": rec[0] if rec else None, "entity_id": rec[1] if rec else None})
+
+    ripple: list[dict[str, Any]] = []
+    for x in (obj.get("ripple") if isinstance(obj.get("ripple"), list) else [])[:20]:
+        note = _rstr(x.get("note"), RIPPLE_NOTE) if isinstance(x, dict) else None
+        if not note or x.get("area") not in RIPPLE_AREAS:
+            dropped.schema += 1
+            continue
+        if looks_like_prose(note):
+            dropped.prose += 1
+            continue
+        quote = _rstr(x.get("quote"), RIPPLE_QUOTE)
+        sid = x.get("scene_id") if isinstance(x.get("scene_id"), str) else None
+        if sid is not None and sid not in canon.scenes:
+            dropped.out_of_scope += 1
+            continue
+        if not ripple_verbatim(await scene_text(sid) if sid else draft, quote):
+            dropped.quotes += 1
+            continue
+        if len(ripple) >= RIPPLE_MAX:
+            dropped.schema += 1
+            continue
+        rec = rec_of(x.get("entity_type"), x.get("entity_id"))
+        ripple.append({"area": x["area"], "note": note, "scene_id": sid, "quote": quote,
+                       "entity_type": rec[0] if rec else None, "entity_id": rec[1] if rec else None,
+                       "fields": _ripple_fields(x.get("fields"), rec[0]) if rec else []})
+
+    message = _rstr(obj.get("message"), RIPPLE_NOTE)
+    if message and looks_like_prose(message):
+        dropped.prose += 1
+        message = None
+    return {"message": message, "fit": fit, "ripple": ripple}
+
+
+def guard_ripple_structural(obj: Any, dropped: Dropped) -> dict[str, Any]:
+    """OpenAI tier without project context: shape, enums, lengths and quote length only (Branch checks every quote
+    against its draft and scenes, and every record against its data)."""
+    if not isinstance(obj, dict):
+        dropped.schema += 1
+        return {"message": None, "fit": [], "ripple": []}
+
+    def quote(v: Any) -> str | None:
+        q = _rstr(v, RIPPLE_QUOTE)
+        return q if q and branch_core.utf16_len(branch_core.js_trim(q)) >= 8 else None
+
+    def ref(x: dict[str, Any], k: str) -> str | None:
+        return x[k] if isinstance(x.get(k), str) and x[k] else None
+
+    fit: list[dict[str, Any]] = []
+    for x in (obj.get("fit") if isinstance(obj.get("fit"), list) else [])[:20]:
+        note = _rstr(x.get("note"), RIPPLE_NOTE) if isinstance(x, dict) else None
+        if not note or x.get("verdict") not in RIPPLE_VERDICTS or len(fit) >= RIPPLE_MAX:
+            dropped.schema += 1
+            continue
+        if looks_like_prose(note):
+            dropped.prose += 1
+            continue
+        fit.append({"verdict": x["verdict"], "note": note, "draft_quote": quote(x.get("draft_quote")),
+                    "scene_id": ref(x, "scene_id"), "scene_quote": quote(x.get("scene_quote")),
+                    "entity_type": ref(x, "entity_type"), "entity_id": ref(x, "entity_id")})
+    ripple: list[dict[str, Any]] = []
+    for x in (obj.get("ripple") if isinstance(obj.get("ripple"), list) else [])[:20]:
+        note = _rstr(x.get("note"), RIPPLE_NOTE) if isinstance(x, dict) else None
+        q = quote(x.get("quote")) if isinstance(x, dict) else None
+        if not note or x.get("area") not in RIPPLE_AREAS or len(ripple) >= RIPPLE_MAX:
+            dropped.schema += 1
+            continue
+        if not q:
+            dropped.quotes += 1
+            continue
+        if looks_like_prose(note):
+            dropped.prose += 1
+            continue
+        et = ref(x, "entity_type")
+        ripple.append({"area": x["area"], "note": note, "scene_id": ref(x, "scene_id"), "quote": q, "entity_type": et,
+                       "entity_id": ref(x, "entity_id"), "fields": _ripple_fields(x.get("fields"), et) if et else []})
+    message = _rstr(obj.get("message"), RIPPLE_NOTE)
+    if message and looks_like_prose(message):
+        dropped.prose += 1
+        message = None
+    return {"message": message, "fit": fit, "ripple": ripple}
