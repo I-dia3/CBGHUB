@@ -148,10 +148,16 @@ class LlmUpstream:
         if alias not in self.models:
             raise UpstreamUnavailable("unknown model alias")
         m = self.models[alias]
+        estimate = sum(estimate_tokens(str(x.get("content") or "")) for x in messages)
+        # Phase 14 Stage 1: Kanu writing in a canvas has its own output ceiling (8,192), within the context window
+        if (meta or {}).get("specialist") == "canvas":
+            ceiling = min(self.s.cbg_ai_canvas_max_output_tokens, max(1, m.context_window - estimate - 512))
+        else:
+            ceiling = min(m.max_output, self.s.cbg_ai_max_output_tokens)
         body: dict[str, Any] = {
             "model": m.upstream,
             "messages": messages,
-            "max_tokens": max(1, min(max_tokens, m.max_output, self.s.cbg_ai_max_output_tokens)),
+            "max_tokens": max(1, min(max_tokens, ceiling)),
             "temperature": 0.3,
             "stream": False,
         }
@@ -161,7 +167,6 @@ class LlmUpstream:
         self._effort(body)
         if self.s.cbg_llm_provider == "openrouter":
             body["provider"] = {"data_collection": "deny", "zdr": True}
-        estimate = sum(estimate_tokens(str(x.get("content") or "")) for x in messages)
 
         def parse(data: dict[str, Any]) -> ToolChatResult:
             choice = data["choices"][0]
@@ -334,7 +339,8 @@ class CassetteUpstream:
         self.calls.append({"alias": alias, "messages": messages, "tools": tools, "tool_choice": tool_choice,
                            "meta": meta, "max_tokens": max_tokens})
         for c in self.cassettes:
-            if c.match.get("specialist") != "chat" or not self._matches(c, meta, prompt, ""):
+            # Phase 14 Stage 1: a canvas round matches cassettes with "specialist": "canvas"
+            if c.match.get("specialist") not in ("chat", "canvas") or not self._matches(c, meta, prompt, ""):
                 continue
             if "round" in c.match and c.match["round"] != meta.get("round"):
                 continue

@@ -302,17 +302,34 @@ def _cap_input(ctx: AppContext, messages: list[dict[str, str]]) -> None:
 # At most this many tool calls are forwarded from one round
 MAX_TOOL_CALLS = 8
 OLD_TOOLS = "Only Branch’s own tools are accepted here. Update Branch and try again."
+# Phase 14 Stage 1: the canvas takes only its own tools; write_canvas exists nowhere else
+CANVAS_ONLY = "In a canvas Kanu can read the story and write in the canvas, nothing else. Update Branch and try again."
+NOT_A_CANVAS = "Writing in a canvas works only in the Brainstorm Lab’s canvas."
+# A tool call's arguments over this many characters are dropped (a canvas turn may write about 6,000 words)
+MAX_ARGUMENTS = 20_000
+MAX_CANVAS_ARGUMENTS = 60_000
 
 
 def _chat_tools(body: ChatIn) -> list[str]:
-    """The offered tools: each exactly one of Branch's pinned chat tools, once; the prose edit only with a passage."""
-    pinned = contract.chat_tool_hashes()
+    """The offered tools: each exactly one of Branch's pinned chat tools, once; the prose edit only with a passage.
+    Phase 14 Stage 1: in canvas mode, each exactly one of the pinned canvas tools (the reads and write_canvas), and the
+    canvas is required; write_canvas in any other mode is refused."""
+    canvas = body.mode == "canvas"
+    if canvas and body.canvas is None:
+        raise unsupported("A canvas chat needs the canvas. Open it in the Brainstorm Lab and ask again.")
+    if not canvas and body.canvas is not None:
+        raise unsupported(NOT_A_CANVAS)
+    if canvas and body.passage is not None:
+        raise unsupported(CANVAS_ONLY)
+    pinned = contract.canvas_tool_hashes() if canvas else contract.chat_tool_hashes()
     names: list[str] = []
     for t in body.tools:
         d = t.model_dump()
         name = d["function"]["name"]
+        if not canvas and name == contract.canvas_tool():
+            raise unsupported(NOT_A_CANVAS)
         if name not in pinned or contract.canonical_hash(d) != pinned[name] or name in names:
-            raise unsupported(OLD_TOOLS)
+            raise unsupported(CANVAS_ONLY if canvas else OLD_TOOLS)
         names.append(name)
     if contract.chat_prose_tool() in names and body.passage is None:
         raise unsupported("An edit needs the passage it is about. Attach a scene or a selection and ask again.")
@@ -323,7 +340,7 @@ def _chat_messages(body: ChatIn) -> tuple[list[dict[str, Any]], int]:
     """The conversation in the OpenAI shape, checked: it starts with the writer, every tool call is answered once by
     a tool result before anything else, tool calls name only Branch's tools, and it ends with the writer's message or
     tool results. Returns (messages, rounds of tool calls since the writer's last message)."""
-    known = contract.chat_tools()
+    known = contract.canvas_tools() if body.mode == "canvas" else contract.chat_tools()
     raw = body.messages
     if raw[0].role != "user":
         raise unsupported("A chat starts with the writer’s message.")
@@ -366,9 +383,20 @@ def _chat_messages(body: ChatIn) -> tuple[list[dict[str, Any]], int]:
     return out, rounds
 
 
-def _cap_chat(ctx: AppContext, messages: list[dict[str, Any]]) -> None:
-    size = sum(estimate_tokens(str(m.get("content") or "") + json.dumps(m.get("tool_calls") or [])) for m in messages)
-    if size > ctx.settings.cbg_ai_max_input_tokens:
+def _chat_size(messages: list[dict[str, Any]]) -> int:
+    return sum(estimate_tokens(str(m.get("content") or "") + json.dumps(m.get("tool_calls") or [])) for m in messages)
+
+
+def _input_cap(ctx: AppContext, canvas: bool) -> int:
+    """The largest prompt: in a canvas, small enough that it and Kanu's 8,192-token answer fit the model's window."""
+    cap = ctx.settings.cbg_ai_max_input_tokens
+    return cap - ctx.settings.cbg_ai_canvas_max_output_tokens if canvas else cap
+
+
+def _cap_chat(ctx: AppContext, messages: list[dict[str, Any]], canvas: bool = False) -> None:
+    if _chat_size(messages) > _input_cap(ctx, canvas):
+        if canvas:
+            raise ApiError(413, "request_too_large", "This canvas and its chat are too long for Kanu. Split the canvas, or start a new canvas from it.")
         raise ApiError(413, "request_too_large", "This chat has grown too long for Kanu. Start a new chat.")
 
 
@@ -376,15 +404,20 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
     """One round of the tool-calling chat (Ask). Stateless: Branch sends the conversation with its tool calls and
     results, and runs the tools itself. Only Branch's pinned tools are forwarded, the prose edit only with a passage,
     and after ``max_tool_steps`` rounds the model must answer in words. A writer's message costs one bucket token; a
-    continuation round (tool results going back) costs ``cbg_ai_chat_step_cost`` and is not a daily generation."""
+    continuation round (tool results going back) costs ``cbg_ai_chat_step_cost`` and is not a daily generation.
+    Phase 14 Stage 1: ``mode`` "canvas" is Kanu in the Co-Writing Canvas: the canvas tools only, the canvas system
+    prompt, up to ``cbg_ai_canvas_max_output_tokens`` of output at the same rates. The canvas text is material for
+    this round only: it is never stored, logged or indexed (the log keeps counts)."""
     names = _chat_tools(body)
     client_messages, rounds = _chat_messages(body)
+    canvas = body.mode == "canvas"
     p = await _project(session, user_id, body.project_id) if body.project_id else None
     if p is None and body.context is None:
         raise unsupported("A chat needs a project in the cloud, or Branch’s context for one that isn’t.")
     step = body.messages[-1].role == "tool"
-    feature = "chat:step" if step else "chat"
-    spec = prompts.CONVERSATION
+    # Phase 14 Stage 1: a canvas turn is priced as Ask's (1, then 0.25 a continuation round) and logged on its own
+    feature = ("chat:canvas" if canvas else "chat") + (":step" if step else "")
+    spec = prompts.CO_WRITER if canvas else prompts.CONVERSATION
     leased = await fairuse.admit(ctx, user_id, generation=True, cost=ctx.settings.cbg_ai_chat_step_cost if step else 1.0)
     started = time.monotonic()
     dropped = Dropped()
@@ -398,28 +431,39 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
             anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
             said = [m["content"] for m in client_messages if m["role"] == "user"][-3:]
             names_of = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
+            budget = spec.budget_tokens
+            if canvas:
+                # What the writer is writing about: the Brief, the attached passage, then their words
+                c = body.canvas
+                names_of = [x for x in [c.title, c.brief, c.selection.text if c.selection else ""] if x]
+                # The canon fits beside the canvas: retrieval gets what the canvas and chat leave, at most its budget
+                used = _chat_size(client_messages) + estimate_tokens(c.text) + estimate_tokens(c.brief) + 3000
+                budget = max(1000, min(spec.budget_tokens, _input_cap(ctx, True) - used))
             query = " ".join(x[:600] for x in [*names_of, *said] if x)
-            found = await retrieve(ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=spec.budget_tokens,
+            found = await retrieve(ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=budget,
                                    anchor_records=anchor_records, anchor_scenes=list(a.scene_ids),
                                    full_anchor_scenes=spec.full_anchor_scenes)
             brief = _brief(body, canon)
         else:
             brief = None if body.send_brief is False else body.writer_brief
-        messages = [{"role": "system", "content": prompts.chat_system(canon, found, body, brief)}, *client_messages]
-        _cap_chat(ctx, messages)
-        tools = [contract.chat_tools()[n] for n in names]
+        system = prompts.canvas_system(canon, found, body, brief) if canvas else prompts.chat_system(canon, found, body, brief)
+        messages = [{"role": "system", "content": system}, *client_messages]
+        _cap_chat(ctx, messages, canvas)
+        tools = [(contract.canvas_tools() if canvas else contract.chat_tools())[n] for n in names]
         final = rounds >= contract.max_tool_steps() or body.tool_choice == "none" or not tools
         try:
             res = await ctx.llm.chat_tools(spec.alias, messages, tools, tool_choice="none" if final else "auto",
-                                           max_tokens=ctx.settings.cbg_ai_max_output_tokens,
-                                           meta={"specialist": "chat", "round": rounds})
+                                           max_tokens=ctx.settings.cbg_ai_canvas_max_output_tokens if canvas
+                                           else ctx.settings.cbg_ai_max_output_tokens,
+                                           meta={"specialist": "canvas" if canvas else "chat", "round": rounds})
         except UpstreamUnavailable:
             await fairuse.record_usage(ctx, user_id, feature, errors=1)
             raise unavailable() from None
         calls: list[dict[str, Any]] = []
         for c in [] if final else res.tool_calls:
             name = c["function"]["name"]
-            if name not in names or len(calls) >= MAX_TOOL_CALLS or len(c["function"]["arguments"]) > 20_000:
+            limit = MAX_CANVAS_ARGUMENTS if canvas else MAX_ARGUMENTS
+            if name not in names or len(calls) >= MAX_TOOL_CALLS or len(c["function"]["arguments"]) > limit:
                 dropped.schema += 1  # a tool this turn doesn't offer (a delete, an edit with nothing attached)
                 continue
             calls.append({"id": c["id"] if c["id"] and len(c["id"]) <= 200 else f"call_{uuid.uuid4().hex[:16]}",

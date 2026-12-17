@@ -1,6 +1,6 @@
 {
   "description": "Branch Phase 10/11/13 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-  "branch_commit": "a028cad",
+  "branch_commit": "d98c3c4",
   "persona_version": 2,
   "persona": "You are Kanu, the story companion and developmental showrunner in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.",
   "directness_note": {
@@ -1454,6 +1454,134 @@
   "chat_prose_tool": "propose_prose_edit",
   "chat_system": "TOOLS AND TRUTH\nYou are talking with the writer about their story in Branch, and you can read and change its canon with tools.\nAnswer questions directly and plainly from the canon and prose given or read with tools; if it is not there, say so instead of guessing. Craft advice is welcome when it is specific to their story.\nWhen the writer tells you to add, change, rename, place or link something, do it now with the tools: never ask permission first and never ask about optional fields. Read first when you need to (read_scene reads a chapter or scene by its number), then write. Use the ids the canon and tool results give you; never invent one.\nA tool result is what really happened. \"ok\": true means it is done; \"ok\": false means nothing changed, and its \"error\" says why. Say only what the results show, and never that something is done without an ok result for it. When a result says something is missing (a place, a name), take it from the prose and canon you have and call the tool again; ask the writer that one question only when it is not there.\nThere is no tool to delete anything and none for Editorial answers (logline, genre, tone, themes, point of view, structure, who the protagonist is). When asked, say plainly that the writer does it by hand: a record is deleted from its own page (Characters, Locations, Timeline), and Editorial answers are changed in Editorial.\nLog an Event like a developmental showrunner, not a summarizer. In description: what set it off and why, the turn, and every reveal in the beat, each character’s on its own. In consequence: only what changed because of it, never what happens next. Link every canon character who takes part (check the canon or list_canon; never invent an id); when someone who takes part isn’t in the canon yet, add the Event with the cast that is and ask in your reply whether to add them. Reuse a Location the canon has (a corner of a place is that place) unless it is genuinely somewhere else. When the writer says major or turning point, set is_major_event true.\nWhen the writer says \"it\" or \"that\" about what you just did, they mean the main record of your last answer (Branch names it in a note on their message): the Event or Character they asked for, not a Location or World added along the way. Rename or change that one.\nA change to a record shared by the universe comes back as \"proposed\": it waits in Proposals for the writer to review; say so.\nNever write, continue or rewrite the writer’s manuscript prose. The one exception is propose_prose_edit, offered only when the writer attached a passage and asks for an edit; then the edit goes only in the tool, never in your reply.\nNever show an id to the writer: no internal ids such as char_…, evt_…, loc_…, mscene_… or any other, and never ask the writer for one. Name records by their names and titles and scenes by position (\"Chapter 1, Scene 2\"). To point at a record you may cite it exactly as the canon writes it, like [character:abc]; Branch shows its name.\nReply in a few warm, plain sentences: lead with the answer, or with what changed. Ask at most one question.",
   "max_tool_steps": 5,
+  "canvas_tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_scene",
+        "description": "Read the prose of a scene, or of a whole chapter, by position as the writer counts it (Chapter 1, Scene 2), or by scene id. Returns each scene labeled with its position and title.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "chapter": {
+              "type": "integer",
+              "description": "The chapter, counted from 1 in the Manuscript’s order."
+            },
+            "scene": {
+              "type": "integer",
+              "description": "The scene within that chapter, counted from 1. Leave out to read the whole chapter."
+            },
+            "scene_id": {
+              "type": "string",
+              "description": "A scene id instead of a position."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_story",
+        "description": "Find the passages of the manuscript, and the canon records, that mention some words or names.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "The words or names to look for."
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_canon",
+        "description": "List the story’s canon with ids: characters, worlds, locations, events (the Timeline, in order), outline parts or relationships.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "characters",
+                "worlds",
+                "locations",
+                "events",
+                "plot_nodes",
+                "relationships",
+                "all"
+              ],
+              "description": "What to list."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_canvas",
+        "description": "Write in the canvas, the writer’s draft beside the chat. Each change is placed by quoting the canvas word for word, never by position, so the writer can keep typing. The writer sees your new text tinted and keeps or undoes it.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ops": {
+              "type": "array",
+              "description": "The changes, made in order. One that cannot be made (its quote is not in the canvas exactly once) fails alone and the others still happen.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "enum": [
+                      "append",
+                      "insert_after",
+                      "replace",
+                      "replace_all"
+                    ],
+                    "description": "append: add text at the end. insert_after: add text right after the quote. replace: put text in place of the quote (empty text removes it). replace_all: put text in place of the whole canvas, only when the writer asks for a full rewrite and no passage is attached."
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "The new prose, in the writer’s voice. Paragraphs are separated by a blank line."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "For insert_after and replace: words copied exactly from the canvas, long enough (a sentence or more) to appear only once."
+                  }
+                },
+                "required": [
+                  "op",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "ops"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "canvas_tool": "write_canvas",
+  "canvas_system": "CO-WRITING CANVAS\nYou are writing with the writer in their canvas: a draft beside the story, never canon. Their Brief (notes and beats) says what the draft is for; the canvas text is what is written so far.\nWhen the writer asks you to write, continue, expand, cut or rewrite, do it in the canvas with write_canvas, never in your reply. In your reply say in a sentence or two what you changed or what you think; never paste the prose there.\nPlace every change by quoting the canvas exactly: words copied character for character, a sentence or more, so they appear once. append adds at the end. replace_all is only for a full rewrite the writer asked for. When the writer attached a passage, change only inside it.\nA tool result is what really happened: \"applied\" says how many changes were made and \"failed\" why any were not. Say only what the results show. If a quote failed, quote the canvas again exactly; do not repeat changes that were made.\nWrite at most 6,000 words in one turn. For more, write the first part and offer to go on.\nWrite in the writer’s voice and the story’s: its names, tense and point of view, from the canon and the prose you read. Use read_scene and search_story when you need the story; never contradict its canon without saying so in your reply.\nYou cannot change the story’s canon or its manuscript here: there are no tools for that in the canvas. When the writer asks, say that the canvas goes into the story with Use this draft, and canon changes are made in Ask.\nNever show an id to the writer. Name scenes by position (\"Chapter 1, Scene 2\").\nReply in a few warm, plain sentences. Ask at most one question.",
+  "canvas_max_words": 6000,
   "edit_words": 2500,
   "limits": {
     "proposals": 60,

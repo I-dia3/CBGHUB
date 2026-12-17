@@ -546,9 +546,11 @@ def test_contract_pins_match_branch():
     c = contract.contract()
     for part, pin in contract.PINNED.items():
         assert contract.canonical_hash(c[part]) == pin
-    # Phase 13 Stage 4 (intended change): regenerated from the Branch commit that added the Brainstorm Lab (the
-    # ripple_schema and ripple_task pins); persona v2 (Kanu), tools, wire, findings and command schemas are unchanged
-    assert c["branch_commit"] == "a028cad" and c["persona_version"] == 2
+    # Phase 14 Stage 1 (intended change): regenerated from the Branch commit that added the Co-Writing Canvas (the
+    # canvas_tools and canvas_system pins); persona v2 (Kanu), chat tools and rules, wire, findings, command and ripple
+    # schemas are unchanged
+    assert c["branch_commit"] == "d98c3c4" and c["persona_version"] == 2
+    assert contract.canvas_tool() == "write_canvas"
     assert contract.schema_kind(c["ripple_schema"]) == "ripple"
     assert contract.schema_kind(c["command_wire_schema"]) == "command"
     assert contract.schema_kind(c["wire_schema"]) == "wire"

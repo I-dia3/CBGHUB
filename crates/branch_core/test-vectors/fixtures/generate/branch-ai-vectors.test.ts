@@ -1,6 +1,6 @@
 // Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf; Phase 13 Stage 3
 // added the command wire schema, the command tools and the command limit; the tool-calling chat, its tools and rules;
-// Stage 4, Fit & Ripple's schema and task).
+// Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools, rules and word cap).
 // Run inside a throwaway Branch clone (never the working checkout), like branch-fixtures.test.ts:
 //
 //   cp <cbg-hub>/crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts src/
@@ -16,6 +16,7 @@ import { DIRECTNESS_NOTE, PERSONA, PERSONA_VERSION } from './services/assistant/
 import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, RIPPLE_SCHEMA, RIPPLE_TASK, WIRE_SCHEMA } from './services/assistant/wire';
 import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
 import { CHAT_SYSTEM, CHAT_TOOLS, MAX_TOOL_STEPS, PROSE_TOOL } from './services/assistant/tools';
+import { CANVAS_MAX_WORDS, CANVAS_SYSTEM, CANVAS_TOOL, CANVAS_TOOLS } from './services/assistant/canvasTools';
 import { COMMAND_TOOLS } from './types/Assistant';
 import { EDIT_WORDS } from './services/assistant/proseEdit';
 import { LIMITS } from './services/assistant/OutputValidator';
@@ -133,6 +134,12 @@ it('writes the Branch AI contract and vectors', () => {
         chat_prose_tool: PROSE_TOOL,
         chat_system: CHAT_SYSTEM,
         max_tool_steps: MAX_TOOL_STEPS,
+        // Phase 14 Stage 1: the Co-Writing Canvas (/ai/chat mode "canvas"): its only tools (the reads + write_canvas),
+        // the tool that exists only there, its rules both engines send, and the most words Kanu writes per turn
+        canvas_tools: CANVAS_TOOLS,
+        canvas_tool: CANVAS_TOOL,
+        canvas_system: CANVAS_SYSTEM,
+        canvas_max_words: CANVAS_MAX_WORDS,
         edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,

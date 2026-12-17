@@ -115,9 +115,27 @@ class ChatToolIn(Req):
     function: ChatToolFunctionIn
 
 
+class CanvasSelectionIn(Req):
+    """The passage of the canvas the writer attached: UTF-16 offsets into the canvas text, and its words."""
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=0)]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=60_000)]
+
+
+class CanvasIn(Req):
+    """Phase 14 Stage 1: the Co-Writing Canvas Kanu writes in (a Brainstorm Lab draft, never canon), as the writer's
+    editor holds it now. Material for this one request: never stored, logged or indexed."""
+    draft_id: BranchId
+    title: Annotated[str, StringConstraints(max_length=200)] = ""
+    text: Annotated[str, StringConstraints(max_length=60_000)] = ""
+    brief: Annotated[str, StringConstraints(max_length=6_000)] = ""
+    selection: CanvasSelectionIn | None = None
+
+
 class ChatIn(Req):
     """The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the
-    cloud sends Branch's own ``context`` instead, and nothing of it is kept."""
+    cloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` "canvas" is Kanu
+    in the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required."""
     project_id: uuid.UUID | None = None
     story_id: BranchId | None = None
     universe_id: BranchId | None = None
@@ -130,6 +148,8 @@ class ChatIn(Req):
     send_brief: bool | None = None
     passage: PassageIn | None = None
     context: Annotated[str, StringConstraints(max_length=60_000)] | None = None
+    mode: Literal["ask", "canvas"] = "ask"
+    canvas: CanvasIn | None = None
 
 
 class ChatFunctionOut(BaseModel):

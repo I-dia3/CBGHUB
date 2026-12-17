@@ -200,6 +200,10 @@ class Settings(BaseSettings):
     cbg_ai_chat_step_cost: float = 0.25
     cbg_ai_max_input_tokens: int = 32_000
     cbg_ai_max_output_tokens: int = 4096
+    # Phase 14 Stage 1: Kanu writing in the Co-Writing Canvas (/ai/chat mode "canvas") may write up to this many tokens
+    # in one round (about 6,000 words), at Ask's rates. Its prompt is kept small enough that prompt + output fit the
+    # model's context window; a longer one is refused (413), never truncated.
+    cbg_ai_canvas_max_output_tokens: int = 8192
     # Structured (JSON) calls on Fireworks: how much hidden reasoning a reasoning model may spend before it
     # answers. Reasoning tokens count against max_tokens, so a long Consultant lens ran out before its JSON
     # closed (Dec 2026: 5 lenses x 2 attempts x 4,096). "none" answers directly; "" leaves the provider default.

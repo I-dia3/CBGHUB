@@ -1,6 +1,6 @@
 """Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
 wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules;
-Stage 4, Fit & Ripple's schema and task),
+Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools and rules),
 generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
@@ -36,6 +36,10 @@ PINNED: dict[str, str] = {
     # Phase 13 Stage 4: Fit & Ripple (Branch RIPPLE_SCHEMA and RIPPLE_TASK, word for word)
     "ripple_schema": "f7de5394f83057a62109e838731a1d16095828f1acb125d23fe3bd1a9236d613",
     "ripple_task": "a4904a4ce9b5c528dd3b9f6ac539410043dd5a6ff051e6f2f26c6c841d392e0d",
+    # Phase 14 Stage 1: the Co-Writing Canvas (/ai/chat mode "canvas"): Branch CANVAS_TOOLS (the reads + write_canvas,
+    # the only tools forwarded there, exactly) and CANVAS_SYSTEM
+    "canvas_tools": "7488d63bfe80a04082db87330059a3c4a224ec295f697e0fc332917ffa45f4f5",
+    "canvas_system": "948ed646008e1f40e71aab9eb78f60305293a7910e7bf074aaacf78641c3539f",
 }
 
 # Branch intents answered with the command wire schema (Branch ``COMMAND_INTENTS``)
@@ -124,6 +128,30 @@ def chat_prose_tool() -> str:
 
 def chat_system() -> str:
     return contract()["chat_system"]
+
+
+@cache
+def canvas_tools() -> dict[str, dict[str, Any]]:
+    """Phase 14 Stage 1: the canvas's tools by name, as pinned: Ask's three reads and write_canvas, nothing else."""
+    return {t["function"]["name"]: t for t in contract()["canvas_tools"]}
+
+
+@cache
+def canvas_tool_hashes() -> dict[str, str]:
+    return {name: canonical_hash(t) for name, t in canvas_tools().items()}
+
+
+def canvas_tool() -> str:
+    """The tool that exists only in a canvas (write_canvas): refused anywhere else."""
+    return str(contract()["canvas_tool"])
+
+
+def canvas_system() -> str:
+    return contract()["canvas_system"]
+
+
+def canvas_max_words() -> int:
+    return int(contract()["canvas_max_words"])
 
 
 def max_tool_steps() -> int:

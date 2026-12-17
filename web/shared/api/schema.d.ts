@@ -1955,6 +1955,43 @@ export interface components {
             /** Entity Type */
             entity_type: string;
         };
+        /**
+         * CanvasIn
+         * @description Phase 14 Stage 1: the Co-Writing Canvas Kanu writes in (a Brainstorm Lab draft, never canon), as the writer's
+         *     editor holds it now. Material for this one request: never stored, logged or indexed.
+         */
+        CanvasIn: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
+            /** Draft Id */
+            draft_id: string;
+            selection?: components["schemas"]["CanvasSelectionIn"] | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /**
+         * CanvasSelectionIn
+         * @description The passage of the canvas the writer attached: UTF-16 offsets into the canvas text, and its words.
+         */
+        CanvasSelectionIn: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+            /** Text */
+            text: string;
+        };
         /** CastIn */
         CastIn: {
             /**
@@ -2017,7 +2054,8 @@ export interface components {
         /**
          * ChatIn
          * @description The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the
-         *     cloud sends Branch's own ``context`` instead, and nothing of it is kept.
+         *     cloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` "canvas" is Kanu
+         *     in the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required.
          */
         ChatIn: {
             /**
@@ -2026,12 +2064,19 @@ export interface components {
              *     }
              */
             anchor: components["schemas"]["AnchorIn"];
+            canvas?: components["schemas"]["CanvasIn"] | null;
             /** Client Revision */
             client_revision?: number | null;
             /** Context */
             context?: string | null;
             /** Messages */
             messages: components["schemas"]["ChatMessageIn"][];
+            /**
+             * Mode
+             * @default ask
+             * @enum {string}
+             */
+            mode: "ask" | "canvas";
             passage?: components["schemas"]["PassageIn"] | null;
             /** Project Id */
             project_id?: string | null;

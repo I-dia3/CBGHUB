@@ -1793,6 +1793,81 @@
         "title": "CanonRefIn",
         "type": "object"
       },
+      "CanvasIn": {
+        "additionalProperties": false,
+        "description": "Phase 14 Stage 1: the Co-Writing Canvas Kanu writes in (a Brainstorm Lab draft, never canon), as the writer's\neditor holds it now. Material for this one request: never stored, logged or indexed.",
+        "properties": {
+          "brief": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Brief",
+            "type": "string"
+          },
+          "draft_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Draft Id",
+            "type": "string"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CanvasSelectionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "default": "",
+            "maxLength": 60000,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draft_id"
+        ],
+        "title": "CanvasIn",
+        "type": "object"
+      },
+      "CanvasSelectionIn": {
+        "additionalProperties": false,
+        "description": "The passage of the canvas the writer attached: UTF-16 offsets into the canvas text, and its words.",
+        "properties": {
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "text": {
+            "maxLength": 60000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "text"
+        ],
+        "title": "CanvasSelectionIn",
+        "type": "object"
+      },
       "CastIn": {
         "additionalProperties": false,
         "properties": {
@@ -1998,13 +2073,23 @@
       },
       "ChatIn": {
         "additionalProperties": false,
-        "description": "The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the\ncloud sends Branch's own ``context`` instead, and nothing of it is kept.",
+        "description": "The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the\ncloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` \"canvas\" is Kanu\nin the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required.",
         "properties": {
           "anchor": {
             "$ref": "#/components/schemas/AnchorIn",
             "default": {
               "scene_ids": []
             }
+          },
+          "canvas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CanvasIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "client_revision": {
             "anyOf": [
@@ -2038,6 +2123,15 @@
             "minItems": 1,
             "title": "Messages",
             "type": "array"
+          },
+          "mode": {
+            "default": "ask",
+            "enum": [
+              "ask",
+              "canvas"
+            ],
+            "title": "Mode",
+            "type": "string"
           },
           "passage": {
             "anyOf": [
