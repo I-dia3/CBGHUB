@@ -1,6 +1,7 @@
 """Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
 wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules;
-Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools and rules),
+Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools and rules; Stage 1A, the
+Writers' Room: persona v3, the Lead's persona and Desk rules, the side tools, recall and their caps),
 generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
@@ -24,8 +25,8 @@ CONTRACT_PATH = Path(__file__).with_name("branch_contract.json")
 
 # sha256(JCS(part)) for the versions this gateway supports.
 PINNED: dict[str, str] = {
-    # Persona v2 (Phase 13): the assistant is named Kanu
-    "persona": "ed09e0cb892b8c75f6ec28741880ad4492270c2b5d2877e9b4def3032254ff69",
+    # Persona v3 (Phase 14 Stage 1A): Kanu, the canon showrunner, with the Lead as its colleague
+    "persona": "9cb0acef413f58b62df4777b236a6fc53e465bd2550ae10dae6d5c8cbde3bd92",
     "wire_schema": "6d101c929e2b0d0aae1574428fb2576a39b5626447228b5b4361ac9144cd38ca",
     "findings_schema": "2583fcb1e000dd7b104fc63e565ef511fdc14abdcc1e8dc10b2de67b7ea04b4c",
     # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
@@ -40,7 +41,22 @@ PINNED: dict[str, str] = {
     # the only tools forwarded there, exactly) and CANVAS_SYSTEM
     "canvas_tools": "7488d63bfe80a04082db87330059a3c4a224ec295f697e0fc332917ffa45f4f5",
     "canvas_system": "948ed646008e1f40e71aab9eb78f60305293a7910e7bf074aaacf78641c3539f",
+    # Phase 14 Stage 1A: the Writers' Room. The agents' names (no agent is named in platform code), the Lead's
+    # persona v1 and Desk rules, each agent's side rules, the side tools and the ones only the Lead has, recall_memory,
+    # the Lead's own tools (the reads, recall, write_canvas: never a canon tool), and the side and memory caps
+    "agent_names": "6f3d351a73e031ddef47db4c622d7680372b919bd0aae12b62c76093e56c027d",
+    "lead_persona": "4ad501d46481045b4d6be841a3b9d48283cf7f756182044350612a74f901b89d",
+    "lead_system": "892485f262542c3cd7e4a3adcaddda0e67e4d7b0b4f49f9f53051c71db8753e3",
+    "side_system": "b7517a15074cbd219d07e6e3c52c411bfc98e066721c1a0633e613cfb625a686",
+    "side_tools": "73a8db41e9f27589e934ed7c8c764505b6c6fcc4b56c0e051f3f53e3970319ae",
+    "lead_only_side": "fb3d65b154f0ed7c4c26e16db64d37555a901512f0b21569fa442021615e0d19",
+    "recall_tool": "7679797a71ae0b36285043c38495b17af5cd49d6d7921b66c89859723d45302c",
+    "lead_tools": "cba6be7073b5c647aa4cecc03f12ee4963b906ee2a1f036bee4003b2202ed842",
+    "side_caps": "6f9cccd3a5bb761ca306fd8aa2ab694c280ad078727a47c9d890bb42a31f5c85",
+    "memory_caps": "4dedca56655e9390fec2129dce3dd91d127235b4747a4fbcdf884b29a42c97af",
 }
+
+AGENTS = ("kanu", "lead")
 
 # Branch intents answered with the command wire schema (Branch ``COMMAND_INTENTS``)
 COMMAND_INTENTS = frozenset({"ask", "prose_edit", "sync"})
@@ -61,9 +77,11 @@ class ContractDrift(RuntimeError):
 @cache
 def contract() -> dict[str, Any]:
     data = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
-    # Persona v2 (Phase 13): the assistant is named Kanu
-    if data.get("persona_version") != 2:
+    # Persona v3 (Phase 14 Stage 1A); the Lead's persona v1
+    if data.get("persona_version") != 3:
         raise ContractDrift("unsupported Branch PERSONA version")
+    if data.get("lead_persona_version") != 1:
+        raise ContractDrift("unsupported Branch LEAD_PERSONA version")
     for part, pin in PINNED.items():
         if canonical_hash(data[part]) != pin:
             raise ContractDrift(f"Branch contract drift in {part}: regenerate and re-pin deliberately")
@@ -152,6 +170,77 @@ def canvas_system() -> str:
 
 def canvas_max_words() -> int:
     return int(contract()["canvas_max_words"])
+
+
+# ------------------------------------------------- Phase 14 Stage 1A: Writers' Room --
+
+
+def agent_name(agent: str) -> str:
+    """The name the writer knows an agent by (Branch's own words; the platform never names one itself)."""
+    return str(contract()["agent_names"][agent])
+
+
+def lead_persona() -> str:
+    return str(contract()["lead_persona"])
+
+
+def lead_system() -> str:
+    """The Lead's rules in the Brainstorm Desk, after its persona."""
+    return str(contract()["lead_system"])
+
+
+def side_system(agent: str) -> str:
+    """The side-note rules an agent receives after its own rules."""
+    return str(contract()["side_system"][agent])
+
+
+@cache
+def side_tools(agent: str) -> dict[str, dict[str, Any]]:
+    """The side tools an agent may call, by name: Kanu has post_desk_note and mark_turn; the Lead also
+    note_thought and ask_boss."""
+    c = contract()
+    lead_only = set(c["lead_only_side"])
+    return {t["function"]["name"]: t for t in c["side_tools"] if agent == "lead" or t["function"]["name"] not in lead_only}
+
+
+def all_side_names() -> frozenset[str]:
+    return frozenset(t["function"]["name"] for t in contract()["side_tools"])
+
+
+def recall_tool() -> dict[str, Any]:
+    return contract()["recall_tool"]
+
+
+@cache
+def lead_tools() -> dict[str, dict[str, Any]]:
+    """The Lead's own tools by name, as pinned: Ask's three reads, recall_memory and write_canvas. No canon tool."""
+    return {t["function"]["name"]: t for t in contract()["lead_tools"]}
+
+
+@cache
+def offered_tools(agent: str, mode: str) -> dict[str, dict[str, Any]]:
+    """Every tool an agent may be offered in a mode, by name: its own (Ask's chat tools for Kanu, the canvas tools in
+    a canvas, the Lead's tools in the Desk), recall_memory, and its side tools. The Lead never has a canon tool, and
+    write_canvas exists only in a canvas or the Lead's Desk."""
+    recall = recall_tool()
+    if agent == "lead":
+        own = canvas_tools() if mode == "canvas" else lead_tools()
+    else:
+        own = canvas_tools() if mode == "canvas" else chat_tools()
+    return {**own, recall["function"]["name"]: recall, **side_tools(agent)}
+
+
+@cache
+def offered_tool_hashes(agent: str, mode: str) -> dict[str, str]:
+    return {name: canonical_hash(t) for name, t in offered_tools(agent, mode).items()}
+
+
+def side_caps() -> dict[str, int]:
+    return contract()["side_caps"]
+
+
+def memory_caps() -> dict[str, int]:
+    return contract()["memory_caps"]
 
 
 def max_tool_steps() -> int:

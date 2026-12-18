@@ -149,8 +149,9 @@ class LlmUpstream:
             raise UpstreamUnavailable("unknown model alias")
         m = self.models[alias]
         estimate = sum(estimate_tokens(str(x.get("content") or "")) for x in messages)
-        # Phase 14 Stage 1: Kanu writing in a canvas has its own output ceiling (8,192), within the context window
-        if (meta or {}).get("specialist") == "canvas":
+        # Phase 14 Stage 1: writing in a canvas has its own output ceiling (8,192), within the context window; Stage 1A:
+        # so does a Desk turn that may draft (the Lead's write_canvas)
+        if (meta or {}).get("specialist") == "canvas" or (meta or {}).get("drafting"):
             ceiling = min(self.s.cbg_ai_canvas_max_output_tokens, max(1, m.context_window - estimate - 512))
         else:
             ceiling = min(m.max_output, self.s.cbg_ai_max_output_tokens)
@@ -339,8 +340,8 @@ class CassetteUpstream:
         self.calls.append({"alias": alias, "messages": messages, "tools": tools, "tool_choice": tool_choice,
                            "meta": meta, "max_tokens": max_tokens})
         for c in self.cassettes:
-            # Phase 14 Stage 1: a canvas round matches cassettes with "specialist": "canvas"
-            if c.match.get("specialist") not in ("chat", "canvas") or not self._matches(c, meta, prompt, ""):
+            # Phase 14 Stage 1: a canvas round matches cassettes with "specialist": "canvas"; Stage 1A: a Desk round "desk"
+            if c.match.get("specialist") not in ("chat", "canvas", "desk") or not self._matches(c, meta, prompt, ""):
                 continue
             if "round" in c.match and c.match["round"] != meta.get("round"):
                 continue

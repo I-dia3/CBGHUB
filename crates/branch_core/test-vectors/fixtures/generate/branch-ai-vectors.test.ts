@@ -1,6 +1,7 @@
 // Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf; Phase 13 Stage 3
 // added the command wire schema, the command tools and the command limit; the tool-calling chat, its tools and rules;
-// Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools, rules and word cap).
+// Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools, rules and word cap;
+// Stage 1A, the Writers' Room: persona v3, the Sandbox Lead's persona and rules, the side tools, caps and checks).
 // Run inside a throwaway Branch clone (never the working checkout), like branch-fixtures.test.ts:
 //
 //   cp <cbg-hub>/crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts src/
@@ -8,11 +9,25 @@
 //
 // Writes:
 //   crates/branch_core/test-vectors/branch-ai.json   normalize / hash / fingerprint / verbatim vectors
+//   crates/branch_core/test-vectors/branch-side.json Stage 1A side-call vectors (the prose check and the split)
 //   server/app/ai/branch_contract.json               persona, schemas, limits, allowlists the server mirrors
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { DIRECTNESS_NOTE, PERSONA, PERSONA_VERSION } from './services/assistant/persona';
+import { PERSONA, PERSONA_VERSION } from './services/assistant/persona';
+import { DIRECTNESS_NOTE } from './services/assistant/directness';
+import { KANU_NAME, SANDBOX_AGENT_NAME } from './services/assistant/agents';
+import { LEAD_PERSONA, LEAD_PERSONA_VERSION, LEAD_SYSTEM, SIDE_SYSTEM } from './services/assistant/agentPrompts';
+import {
+  LEAD_ONLY_SIDE,
+  LEAD_TOOLS,
+  MEMORY_CAPS,
+  RECALL_TOOL,
+  SIDE_CAPS,
+  SIDE_TOOLS,
+  sideLooksLikeProse,
+  splitSide,
+} from './services/assistant/sideTools';
 import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, RIPPLE_SCHEMA, RIPPLE_TASK, WIRE_SCHEMA } from './services/assistant/wire';
 import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
 import { CHAT_SYSTEM, CHAT_TOOLS, MAX_TOOL_STEPS, PROSE_TOOL } from './services/assistant/tools';
@@ -63,7 +78,8 @@ const TEXTS = [
 const VALUES: unknown[] = ['A secret twin', ['memory', 'Loss'], ['a', 'b c'], null, undefined, 42, 3.5, '', 'Quote "this"'];
 
 it('writes the Branch AI contract and vectors', () => {
-  expect(PERSONA_VERSION).toBe(2);
+  expect(PERSONA_VERSION).toBe(3);
+  expect(LEAD_PERSONA_VERSION).toBe(1);
   const normalizeCases = [...TEXTS, ...VALUES.filter((v) => typeof v !== 'string')].map((v) => ({
     input: v === undefined ? { undefined: true } : v,
     normalized: normalize(v),
@@ -107,11 +123,43 @@ it('writes the Branch AI contract and vectors', () => {
       2
     ) + '\n'
   );
+  // Stage 1A: side calls, checked the same way on both sides
+  const speech = '“Stay close,” Tobin said. ';
+  const narration = 'She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened. ';
+  const sideTexts = [
+    '',
+    'Short memo.',
+    'Boss is exploring a Tobin betrayal; nothing is canon yet.',
+    (speech + '“Not yet,” Mara whispered. ').repeat(6),
+    narration.repeat(3),
+    narration.repeat(3) + ' The Boss wants the scene and chapter kept.',
+    (speech + 'Is it true? ').repeat(8),
+    'x'.repeat(599),
+    'A'.repeat(250),
+  ];
+  const sideProse = sideTexts.map((text) => ({ text, prose: sideLooksLikeProse(text) }));
+  const call = (id: string, name: string, args: unknown) => ({ id, type: 'function' as const, function: { name, arguments: typeof args === 'string' ? args : JSON.stringify(args) } });
+  const splitInputs = [
+    [call('a', 'read_scene', { chapter: 1 }), call('b', 'post_desk_note', { text: 'Watch the river.' })],
+    [call('a', 'mark_turn', { gist: 'Gist', remember: ['One', 'Two'] }), call('b', 'mark_turn', { gist: 'Again' })],
+    [call('a', 'ask_boss', { question: 'Q1?' }), call('b', 'ask_boss', { question: 'Q2?', options: ['A', 'B'] }), call('c', 'ask_boss', { question: 'Q3?' })],
+    [call('a', 'note_thought', { text: 'Risk.', kind: 'risk' }), call('b', 'note_thought', { text: 'Bad kind.', kind: 'joke' })],
+    [1, 2, 3, 4, 5].map((i) => call(`n${i}`, 'post_desk_note', { text: `Memo ${i}` })),
+    [call('a', 'post_desk_note', '{not json'), call('b', 'post_desk_note', { text: 'x'.repeat(601) }), call('c', 'post_desk_note', { text: (speech + '“Not yet,” Mara whispered. ').repeat(6) })],
+    [call('a', 'post_desk_note', { text: 'Linked.', links: [{ entity_type: 'character', entity_id: 'c1' }], supersedes_id: 'dn_1' }), call('b', 'mark_turn', { gist: 'g', decisions: ['d'.repeat(161)] })],
+    [call('a', 'ask_boss', { question: 'Q?', options: ['1', '2', '3', '4', '5'] }), call('b', 'ask_boss', { question: 'Why?', why: 'Because.' })],
+  ];
+  const sideSplit = splitInputs.flatMap((calls) => (['kanu', 'lead'] as const).map((agent) => ({ agent, calls, ...splitSide(calls, agent) })));
+  writeFileSync(
+    join(HUB, 'crates/branch_core/test-vectors/branch-side.json'),
+    JSON.stringify({ description: "Generated from Branch's TypeScript (sideCheck.ts). Do not edit.", prose: sideProse, split: sideSplit }, null, 2) + '\n'
+  );
+
   writeFileSync(
     join(HUB, 'server/app/ai/branch_contract.json'),
     JSON.stringify(
       {
-        description: "Branch Phase 10/11/13 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
+        description: "Branch Phase 10/11/13/14 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
         branch_commit: process.env.BRANCH_COMMIT ?? 'c0c8aaf',
         persona_version: PERSONA_VERSION,
         persona: PERSONA,
@@ -140,6 +188,20 @@ it('writes the Branch AI contract and vectors', () => {
         canvas_tool: CANVAS_TOOL,
         canvas_system: CANVAS_SYSTEM,
         canvas_max_words: CANVAS_MAX_WORDS,
+        // Phase 14 Stage 1A: the Writers' Room. The agents' names (the platform names no agent itself), the Sandbox
+        // Lead's persona and Desk rules, each agent's side rules, the side tools (and the ones only the Lead has),
+        // recall_memory, the Lead's own tools (the reads, recall, write_canvas: never a canon tool), and the caps
+        agent_names: { kanu: KANU_NAME, lead: SANDBOX_AGENT_NAME },
+        lead_persona_version: LEAD_PERSONA_VERSION,
+        lead_persona: LEAD_PERSONA,
+        lead_system: LEAD_SYSTEM,
+        side_system: SIDE_SYSTEM,
+        side_tools: SIDE_TOOLS,
+        lead_only_side: LEAD_ONLY_SIDE,
+        recall_tool: RECALL_TOOL,
+        lead_tools: LEAD_TOOLS,
+        side_caps: SIDE_CAPS,
+        memory_caps: MEMORY_CAPS,
         edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,

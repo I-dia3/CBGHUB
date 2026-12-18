@@ -32,6 +32,7 @@ from app.ai.guard import (
     parse_json,
 )
 from app.ai.retriever import Retrieval, retrieve
+from app.ai.side import side_count, split_side
 from app.ai.upstream import ChatResult, UpstreamUnavailable, estimate_tokens
 from app.api.ai_schemas import AssistIn, ChatIn, ConsultIn, RetrieveIn
 from app.context import AppContext
@@ -310,26 +311,51 @@ MAX_ARGUMENTS = 20_000
 MAX_CANVAS_ARGUMENTS = 60_000
 
 
+# Phase 14 Stage 1A: the Lead works only in the Brainstorm Desk and canvases, and is never offered a canon tool. The
+# agents' names come from Branch's contract: the platform names no agent itself.
+
+
+def _lead_only() -> str:
+    return f"{contract.agent_name('lead')} works in the Brainstorm Desk and its canvases. Update Branch and try again."
+
+
+def _lead_no_canon() -> str:
+    return (f"{contract.agent_name('lead')} has no canon tools: canon changes are made with "
+            f"{contract.agent_name('kanu')}. Update Branch and try again.")
+
+
+def _desk_is_leads() -> str:
+    return f"The Brainstorm Desk’s chat is {contract.agent_name('lead')}’s. Update Branch and try again."
+
+
 def _chat_tools(body: ChatIn) -> list[str]:
     """The offered tools: each exactly one of Branch's pinned chat tools, once; the prose edit only with a passage.
     Phase 14 Stage 1: in canvas mode, each exactly one of the pinned canvas tools (the reads and write_canvas), and the
-    canvas is required; write_canvas in any other mode is refused."""
+    canvas is required; write_canvas in any other mode is refused.
+    Phase 14 Stage 1A: plus recall_memory and the agent's side tools, as pinned. The Lead answers only in the
+    Desk (mode "desk": the reads, recall and write_canvas) or a canvas, and any canon tool offered to it is refused;
+    the Desk is never Kanu's."""
+    lead = body.agent == "lead"
     canvas = body.mode == "canvas"
+    if lead and body.mode not in ("desk", "canvas"):
+        raise unsupported(_lead_only())
+    if not lead and body.mode == "desk":
+        raise unsupported(_desk_is_leads())
     if canvas and body.canvas is None:
         raise unsupported("A canvas chat needs the canvas. Open it in the Brainstorm Lab and ask again.")
     if not canvas and body.canvas is not None:
         raise unsupported(NOT_A_CANVAS)
-    if canvas and body.passage is not None:
-        raise unsupported(CANVAS_ONLY)
-    pinned = contract.canvas_tool_hashes() if canvas else contract.chat_tool_hashes()
+    if (canvas or lead) and body.passage is not None:
+        raise unsupported(CANVAS_ONLY if canvas else _lead_no_canon())
+    pinned = contract.offered_tool_hashes(body.agent, body.mode)
     names: list[str] = []
     for t in body.tools:
         d = t.model_dump()
         name = d["function"]["name"]
-        if not canvas and name == contract.canvas_tool():
+        if name == contract.canvas_tool() and name not in pinned:
             raise unsupported(NOT_A_CANVAS)
         if name not in pinned or contract.canonical_hash(d) != pinned[name] or name in names:
-            raise unsupported(CANVAS_ONLY if canvas else OLD_TOOLS)
+            raise unsupported(_lead_no_canon() if lead else CANVAS_ONLY if canvas else OLD_TOOLS)
         names.append(name)
     if contract.chat_prose_tool() in names and body.passage is None:
         raise unsupported("An edit needs the passage it is about. Attach a scene or a selection and ask again.")
@@ -340,7 +366,9 @@ def _chat_messages(body: ChatIn) -> tuple[list[dict[str, Any]], int]:
     """The conversation in the OpenAI shape, checked: it starts with the writer, every tool call is answered once by
     a tool result before anything else, tool calls name only Branch's tools, and it ends with the writer's message or
     tool results. Returns (messages, rounds of tool calls since the writer's last message)."""
-    known = contract.canvas_tools() if body.mode == "canvas" else contract.chat_tools()
+    # Phase 14 Stage 1A: side calls are never replayed (Branch keeps their effect in the digest and the dossier)
+    side = contract.all_side_names()
+    known = {n: t for n, t in contract.offered_tools(body.agent, body.mode).items() if n not in side}
     raw = body.messages
     if raw[0].role != "user":
         raise unsupported("A chat starts with the writer’s message.")
@@ -388,7 +416,8 @@ def _chat_size(messages: list[dict[str, Any]]) -> int:
 
 
 def _input_cap(ctx: AppContext, canvas: bool) -> int:
-    """The largest prompt: in a canvas, small enough that it and Kanu's 8,192-token answer fit the model's window."""
+    """The largest prompt: in a canvas (or a Desk turn that may draft), small enough that it and the 8,192-token answer
+    fit the model's window."""
     cap = ctx.settings.cbg_ai_max_input_tokens
     return cap - ctx.settings.cbg_ai_canvas_max_output_tokens if canvas else cap
 
@@ -405,25 +434,37 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
     results, and runs the tools itself. Only Branch's pinned tools are forwarded, the prose edit only with a passage,
     and after ``max_tool_steps`` rounds the model must answer in words. A writer's message costs one bucket token; a
     continuation round (tool results going back) costs ``cbg_ai_chat_step_cost`` and is not a daily generation.
-    Phase 14 Stage 1: ``mode`` "canvas" is Kanu in the Co-Writing Canvas: the canvas tools only, the canvas system
+    Phase 14 Stage 1: ``mode`` "canvas" is the Co-Writing Canvas: the canvas tools only, the canvas system
     prompt, up to ``cbg_ai_canvas_max_output_tokens`` of output at the same rates. The canvas text is material for
-    this round only: it is never stored, logged or indexed (the log keeps counts)."""
+    this round only: it is never stored, logged or indexed (the log keeps counts).
+    Phase 14 Stage 1A: ``agent`` "lead" is the Lead, in the Desk (mode "desk") or a canvas, never with a canon
+    tool, priced as Ask ("chat:lead", "chat:lead:step"). The agent's ``memory`` and the ``desk`` digest are material
+    for this round only, carved from the retrieval budget. Side calls are checked and returned on ``side``, never as
+    tool calls: a response with only side calls ends the turn, so it costs no continuation round."""
     names = _chat_tools(body)
     client_messages, rounds = _chat_messages(body)
+    lead = body.agent == "lead"
     canvas = body.mode == "canvas"
+    desk = body.mode == "desk"
+    # A turn that may write a draft gets the canvas's output ceiling (the Lead's Desk offers write_canvas too)
+    drafting = canvas or (desk and contract.canvas_tool() in names)
+    side_names = contract.all_side_names()
+    has_side = any(n in side_names for n in names)
     p = await _project(session, user_id, body.project_id) if body.project_id else None
     if p is None and body.context is None:
         raise unsupported("A chat needs a project in the cloud, or Branch’s context for one that isn’t.")
     step = body.messages[-1].role == "tool"
-    # Phase 14 Stage 1: a canvas turn is priced as Ask's (1, then 0.25 a continuation round) and logged on its own
-    feature = ("chat:canvas" if canvas else "chat") + (":step" if step else "")
-    spec = prompts.CO_WRITER if canvas else prompts.CONVERSATION
+    # Phase 14 Stage 1: a canvas turn is priced as Ask's (1, then 0.25 a continuation round) and logged on its own;
+    # Stage 1A: so is a Lead turn, in the Desk or a canvas
+    feature = ("chat:lead" if lead else "chat:canvas" if canvas else "chat") + (":step" if step else "")
+    spec = prompts.CO_WRITER if canvas else prompts.SANDBOX_LEAD if desk else prompts.CONVERSATION
     leased = await fairuse.admit(ctx, user_id, generation=True, cost=ctx.settings.cbg_ai_chat_step_cost if step else 1.0)
     started = time.monotonic()
     dropped = Dropped()
     canon: Canon | None = None
     found: Retrieval | None = None
     lag = 0
+    room = prompts.room_tokens(body)
     try:
         if p is not None:
             canon = await load_canon(ctx, session, p)
@@ -431,13 +472,14 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
             anchor_records = [(a.entity_type, a.entity_id)] if a.entity_type and a.entity_id else []
             said = [m["content"] for m in client_messages if m["role"] == "user"][-3:]
             names_of = [r.name for et, eid in anchor_records if (r := canon.record(et, eid))]
-            budget = spec.budget_tokens
+            # Stage 1A: the agent's memory and the desk digest come out of the retrieval budget
+            budget = max(1000, spec.budget_tokens - room)
             if canvas:
                 # What the writer is writing about: the Brief, the attached passage, then their words
                 c = body.canvas
                 names_of = [x for x in [c.title, c.brief, c.selection.text if c.selection else ""] if x]
                 # The canon fits beside the canvas: retrieval gets what the canvas and chat leave, at most its budget
-                used = _chat_size(client_messages) + estimate_tokens(c.text) + estimate_tokens(c.brief) + 3000
+                used = _chat_size(client_messages) + estimate_tokens(c.text) + estimate_tokens(c.brief) + room + 3000
                 budget = max(1000, min(spec.budget_tokens, _input_cap(ctx, True) - used))
             query = " ".join(x[:600] for x in [*names_of, *said] if x)
             found = await retrieve(ctx, session, canon, ctx.embedder, query, k=spec.k, budget_tokens=budget,
@@ -446,23 +488,35 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
             brief = _brief(body, canon)
         else:
             brief = None if body.send_brief is False else body.writer_brief
-        system = prompts.canvas_system(canon, found, body, brief) if canvas else prompts.chat_system(canon, found, body, brief)
+        if canvas:
+            system = prompts.canvas_system(canon, found, body, brief, side=has_side)
+        elif desk:
+            system = prompts.desk_system(canon, found, body, brief, side=has_side)
+        else:
+            system = prompts.chat_system(canon, found, body, brief, side=has_side)
         messages = [{"role": "system", "content": system}, *client_messages]
-        _cap_chat(ctx, messages, canvas)
-        tools = [(contract.canvas_tools() if canvas else contract.chat_tools())[n] for n in names]
+        _cap_chat(ctx, messages, drafting)
+        offered = contract.offered_tools(body.agent, body.mode)
+        tools = [offered[n] for n in names]
         final = rounds >= contract.max_tool_steps() or body.tool_choice == "none" or not tools
         try:
             res = await ctx.llm.chat_tools(spec.alias, messages, tools, tool_choice="none" if final else "auto",
-                                           max_tokens=ctx.settings.cbg_ai_canvas_max_output_tokens if canvas
+                                           max_tokens=ctx.settings.cbg_ai_canvas_max_output_tokens if drafting
                                            else ctx.settings.cbg_ai_max_output_tokens,
-                                           meta={"specialist": "canvas" if canvas else "chat", "round": rounds})
+                                           meta={"specialist": "canvas" if canvas else "desk" if desk else "chat",
+                                                 "agent": body.agent, "drafting": drafting, "round": rounds})
         except UpstreamUnavailable:
             await fairuse.record_usage(ctx, user_id, feature, errors=1)
             raise unavailable() from None
+        raw_calls = [] if final else res.tool_calls
+        # Stage 1A: side calls this turn didn't offer are dropped like any other; the rest are checked and split out
+        offered_side = [c for c in raw_calls if c["function"]["name"] not in side_names or c["function"]["name"] in names]
+        dropped.schema += len(raw_calls) - len(offered_side)
+        side, rest = split_side(offered_side, body.agent)
         calls: list[dict[str, Any]] = []
-        for c in [] if final else res.tool_calls:
+        for c in rest:
             name = c["function"]["name"]
-            limit = MAX_CANVAS_ARGUMENTS if canvas else MAX_ARGUMENTS
+            limit = MAX_CANVAS_ARGUMENTS if drafting else MAX_ARGUMENTS
             if name not in names or len(calls) >= MAX_TOOL_CALLS or len(c["function"]["arguments"]) > limit:
                 dropped.schema += 1  # a tool this turn doesn't offer (a delete, an edit with nothing attached)
                 continue
@@ -477,14 +531,18 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
         if leased:
             await fairuse.release(ctx, user_id)
     await fairuse.record_usage(ctx, user_id, feature, input_tokens=res.input_tokens, output_tokens=res.output_tokens,
-                               dropped=dropped.total())
+                               dropped=dropped.total() + side["dropped"])
+    # Counts only: never the memory, the digest, the canvas or anything posted on the side
     _log("ai chat", user_id=str(user_id), feature=feature, model=spec.alias, rounds=rounds, tool_calls=len(calls),
+         side=side_count(side), side_dropped=side["dropped"], memory_lines=len(body.memory.dossier) if body.memory else 0,
+         desk_notes=len(body.desk.notes) if body.desk else 0,
          input_tokens=res.input_tokens, output_tokens=res.output_tokens, dropped=dropped.as_dict(),
          latency_ms=int(1000 * (time.monotonic() - started)))
     return {
         "message": res.content, "tool_calls": calls, "sources": found.sources() if found is not None else [],
         "dropped": dropped.as_dict(), "request_id": request_id, "model": spec.alias,
         "revision": canon.revision if canon is not None else None, "index_lag": lag, "rounds": rounds,
+        "side": side if side_count(side) or side["dropped"] else None,
     }
 
 

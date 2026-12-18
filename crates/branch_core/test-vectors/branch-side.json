@@ -1,0 +1,698 @@
+{
+  "description": "Generated from Branch's TypeScript (sideCheck.ts). Do not edit.",
+  "prose": [
+    {
+      "text": "",
+      "prose": false
+    },
+    {
+      "text": "Short memo.",
+      "prose": false
+    },
+    {
+      "text": "Boss is exploring a Tobin betrayal; nothing is canon yet.",
+      "prose": false
+    },
+    {
+      "text": "“Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. ",
+      "prose": true
+    },
+    {
+      "text": "She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened. She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened. She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened. ",
+      "prose": true
+    },
+    {
+      "text": "She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened. She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened. She walked to the river and waited. He crossed the bridge. They watched the water rise. I turned away and listened.  The Boss wants the scene and chapter kept.",
+      "prose": false
+    },
+    {
+      "text": "“Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? “Stay close,” Tobin said. Is it true? ",
+      "prose": false
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "prose": false
+    },
+    {
+      "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "prose": false
+    }
+  ],
+  "split": [
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "read_scene",
+            "arguments": "{\"chapter\":1}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Watch the river.\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [
+          {
+            "text": "Watch the river."
+          }
+        ],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 0
+      },
+      "rest": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "read_scene",
+            "arguments": "{\"chapter\":1}"
+          }
+        }
+      ]
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "read_scene",
+            "arguments": "{\"chapter\":1}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Watch the river.\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [
+          {
+            "text": "Watch the river."
+          }
+        ],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 0
+      },
+      "rest": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "read_scene",
+            "arguments": "{\"chapter\":1}"
+          }
+        }
+      ]
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "mark_turn",
+            "arguments": "{\"gist\":\"Gist\",\"remember\":[\"One\",\"Two\"]}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "mark_turn",
+            "arguments": "{\"gist\":\"Again\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [
+          {
+            "gist": "Gist",
+            "remember": [
+              "One",
+              "Two"
+            ]
+          }
+        ],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "mark_turn",
+            "arguments": "{\"gist\":\"Gist\",\"remember\":[\"One\",\"Two\"]}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "mark_turn",
+            "arguments": "{\"gist\":\"Again\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [
+          {
+            "gist": "Gist",
+            "remember": [
+              "One",
+              "Two"
+            ]
+          }
+        ],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q1?\"}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q2?\",\"options\":[\"A\",\"B\"]}"
+          }
+        },
+        {
+          "id": "c",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q3?\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 3
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q1?\"}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q2?\",\"options\":[\"A\",\"B\"]}"
+          }
+        },
+        {
+          "id": "c",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q3?\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [
+          {
+            "question": "Q1?"
+          },
+          {
+            "question": "Q2?",
+            "options": [
+              "A",
+              "B"
+            ]
+          }
+        ],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "note_thought",
+            "arguments": "{\"text\":\"Risk.\",\"kind\":\"risk\"}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "note_thought",
+            "arguments": "{\"text\":\"Bad kind.\",\"kind\":\"joke\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 2
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "note_thought",
+            "arguments": "{\"text\":\"Risk.\",\"kind\":\"risk\"}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "note_thought",
+            "arguments": "{\"text\":\"Bad kind.\",\"kind\":\"joke\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [
+          {
+            "text": "Risk.",
+            "kind": "risk"
+          }
+        ],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "n1",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 1\"}"
+          }
+        },
+        {
+          "id": "n2",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 2\"}"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 3\"}"
+          }
+        },
+        {
+          "id": "n4",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 4\"}"
+          }
+        },
+        {
+          "id": "n5",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 5\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [
+          {
+            "text": "Memo 1"
+          },
+          {
+            "text": "Memo 2"
+          },
+          {
+            "text": "Memo 3"
+          },
+          {
+            "text": "Memo 4"
+          }
+        ],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "n1",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 1\"}"
+          }
+        },
+        {
+          "id": "n2",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 2\"}"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 3\"}"
+          }
+        },
+        {
+          "id": "n4",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 4\"}"
+          }
+        },
+        {
+          "id": "n5",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Memo 5\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [
+          {
+            "text": "Memo 1"
+          },
+          {
+            "text": "Memo 2"
+          },
+          {
+            "text": "Memo 3"
+          },
+          {
+            "text": "Memo 4"
+          }
+        ],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{not json"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+          }
+        },
+        {
+          "id": "c",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"“Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. \"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 3
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{not json"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+          }
+        },
+        {
+          "id": "c",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"“Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. “Stay close,” Tobin said. “Not yet,” Mara whispered. \"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 3
+      },
+      "rest": []
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Linked.\",\"links\":[{\"entity_type\":\"character\",\"entity_id\":\"c1\"}],\"supersedes_id\":\"dn_1\"}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "mark_turn",
+            "arguments": "{\"gist\":\"g\",\"decisions\":[\"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"]}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [
+          {
+            "text": "Linked.",
+            "links": [
+              {
+                "entity_type": "character",
+                "entity_id": "c1"
+              }
+            ],
+            "supersedes_id": "dn_1"
+          }
+        ],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "post_desk_note",
+            "arguments": "{\"text\":\"Linked.\",\"links\":[{\"entity_type\":\"character\",\"entity_id\":\"c1\"}],\"supersedes_id\":\"dn_1\"}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "mark_turn",
+            "arguments": "{\"gist\":\"g\",\"decisions\":[\"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"]}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [
+          {
+            "text": "Linked.",
+            "links": [
+              {
+                "entity_type": "character",
+                "entity_id": "c1"
+              }
+            ],
+            "supersedes_id": "dn_1"
+          }
+        ],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 1
+      },
+      "rest": []
+    },
+    {
+      "agent": "kanu",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q?\",\"options\":[\"1\",\"2\",\"3\",\"4\",\"5\"]}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Why?\",\"why\":\"Because.\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [],
+        "dropped": 2
+      },
+      "rest": []
+    },
+    {
+      "agent": "lead",
+      "calls": [
+        {
+          "id": "a",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Q?\",\"options\":[\"1\",\"2\",\"3\",\"4\",\"5\"]}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "function",
+          "function": {
+            "name": "ask_boss",
+            "arguments": "{\"question\":\"Why?\",\"why\":\"Because.\"}"
+          }
+        }
+      ],
+      "side": {
+        "desk_notes": [],
+        "markers": [],
+        "thoughts": [],
+        "questions": [
+          {
+            "question": "Why?",
+            "why": "Because."
+          }
+        ],
+        "dropped": 1
+      },
+      "rest": []
+    }
+  ]
+}

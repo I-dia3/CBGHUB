@@ -2073,8 +2073,17 @@
       },
       "ChatIn": {
         "additionalProperties": false,
-        "description": "The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the\ncloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` \"canvas\" is Kanu\nin the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required.",
+        "description": "The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the\ncloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` \"canvas\" is Kanu\nin the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required. Phase 14 Stage 1A: ``agent`` is who\nanswers: Kanu (Ask, or a canvas from an earlier Branch) or the Lead, who works only in the Brainstorm Desk\n(``mode`` \"desk\") and canvases, and is never offered a canon tool. ``memory`` and ``desk`` are the agent's own\nmemory and the Desk Notes digest, read for this request only.",
         "properties": {
+          "agent": {
+            "default": "kanu",
+            "enum": [
+              "kanu",
+              "lead"
+            ],
+            "title": "Agent",
+            "type": "string"
+          },
           "anchor": {
             "$ref": "#/components/schemas/AnchorIn",
             "default": {
@@ -2115,6 +2124,26 @@
             ],
             "title": "Context"
           },
+          "desk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeskIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemoryIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/ChatMessageIn"
@@ -2128,7 +2157,8 @@
             "default": "ask",
             "enum": [
               "ask",
-              "canvas"
+              "canvas",
+              "desk"
             ],
             "title": "Mode",
             "type": "string"
@@ -2330,6 +2360,17 @@
             "description": "Rounds of tool calls since the writer's message, before this one",
             "title": "Rounds",
             "type": "integer"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SideOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Phase 14 Stage 1A: the side calls, checked and taken out of tool_calls; absent when there were none"
           },
           "sources": {
             "items": {
@@ -2786,6 +2827,63 @@
           "request_id"
         ],
         "title": "DescribeImageOut",
+        "type": "object"
+      },
+      "DeskIn": {
+        "additionalProperties": false,
+        "description": "Phase 14 Stage 1A: the Desk Notes digest the answering agent reads (at most 15 notes). Never stored or logged.",
+        "properties": {
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DeskNoteIn"
+            },
+            "maxItems": 15,
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "title": "DeskIn",
+        "type": "object"
+      },
+      "DeskNoteIn": {
+        "additionalProperties": false,
+        "description": "One note of the desk digest: who posted it (as the answering agent reads it), its status and age, its text.",
+        "properties": {
+          "age": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Age",
+            "type": "string"
+          },
+          "author": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Author",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "pinned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "author",
+          "status",
+          "age",
+          "text"
+        ],
+        "title": "DeskNoteIn",
         "type": "object"
       },
       "DeviceActionIn": {
@@ -3585,6 +3683,34 @@
           }
         },
         "title": "MePatchIn",
+        "type": "object"
+      },
+      "MemoryIn": {
+        "additionalProperties": false,
+        "description": "Phase 14 Stage 1A: what the answering agent remembers of this scope, from the writer's device: its dossier lines\nand its newest conversation gists. Material for this request only: never stored, logged or indexed.",
+        "properties": {
+          "dossier": {
+            "default": [],
+            "items": {
+              "maxLength": 280,
+              "type": "string"
+            },
+            "maxItems": 60,
+            "title": "Dossier",
+            "type": "array"
+          },
+          "markers": {
+            "default": [],
+            "items": {
+              "maxLength": 280,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Markers",
+            "type": "array"
+          }
+        },
+        "title": "MemoryIn",
         "type": "object"
       },
       "MissingIn": {
@@ -4778,6 +4904,59 @@
           "voice"
         ],
         "title": "ScriptSegmentOut",
+        "type": "object"
+      },
+      "SideOut": {
+        "description": "Phase 14 Stage 1A: what the agent posted on the side this round, checked against the pinned side caps (Branch\nstores it on the writer's device). Each item carries only the fields that were given.",
+        "properties": {
+          "desk_notes": {
+            "default": [],
+            "description": "{text, links?: [{entity_type, entity_id}], supersedes_id?}",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Desk Notes",
+            "type": "array"
+          },
+          "dropped": {
+            "default": 0,
+            "description": "Side calls refused: invalid, over the caps, prose, or not this agent's",
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "markers": {
+            "default": [],
+            "description": "At most one: {gist, decisions?, rejections?, remember?}",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Markers",
+            "type": "array"
+          },
+          "questions": {
+            "default": [],
+            "description": "Lead only, at most 2: {question, options?, why?}",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "thoughts": {
+            "default": [],
+            "description": "Lead only: {text, kind: observation|risk|ripple, links?}",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Thoughts",
+            "type": "array"
+          }
+        },
+        "title": "SideOut",
         "type": "object"
       },
       "SourceOut": {

@@ -2055,9 +2055,18 @@ export interface components {
          * ChatIn
          * @description The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the
          *     cloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` "canvas" is Kanu
-         *     in the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required.
+         *     in the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required. Phase 14 Stage 1A: ``agent`` is who
+         *     answers: Kanu (Ask, or a canvas from an earlier Branch) or the Lead, who works only in the Brainstorm Desk
+         *     (``mode`` "desk") and canvases, and is never offered a canon tool. ``memory`` and ``desk`` are the agent's own
+         *     memory and the Desk Notes digest, read for this request only.
          */
         ChatIn: {
+            /**
+             * Agent
+             * @default kanu
+             * @enum {string}
+             */
+            agent: "kanu" | "lead";
             /**
              * @default {
              *       "scene_ids": []
@@ -2069,6 +2078,8 @@ export interface components {
             client_revision?: number | null;
             /** Context */
             context?: string | null;
+            desk?: components["schemas"]["DeskIn"] | null;
+            memory?: components["schemas"]["MemoryIn"] | null;
             /** Messages */
             messages: components["schemas"]["ChatMessageIn"][];
             /**
@@ -2076,7 +2087,7 @@ export interface components {
              * @default ask
              * @enum {string}
              */
-            mode: "ask" | "canvas";
+            mode: "ask" | "canvas" | "desk";
             passage?: components["schemas"]["PassageIn"] | null;
             /** Project Id */
             project_id?: string | null;
@@ -2143,6 +2154,8 @@ export interface components {
              * @description Rounds of tool calls since the writer's message, before this one
              */
             rounds: number;
+            /** @description Phase 14 Stage 1A: the side calls, checked and taken out of tool_calls; absent when there were none */
+            side?: components["schemas"]["SideOut"] | null;
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
             /**
@@ -2307,6 +2320,34 @@ export interface components {
             model: "cbg-fast";
             /** Request Id */
             request_id: string;
+        };
+        /**
+         * DeskIn
+         * @description Phase 14 Stage 1A: the Desk Notes digest the answering agent reads (at most 15 notes). Never stored or logged.
+         */
+        DeskIn: {
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["DeskNoteIn"][];
+        };
+        /**
+         * DeskNoteIn
+         * @description One note of the desk digest: who posted it (as the answering agent reads it), its status and age, its text.
+         */
+        DeskNoteIn: {
+            /** Age */
+            age: string;
+            /** Author */
+            author: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "pinned";
+            /** Text */
+            text: string;
         };
         /** DeviceActionIn */
         DeviceActionIn: {
@@ -2586,6 +2627,23 @@ export interface components {
             display_name?: string | null;
             /** Pen Name */
             pen_name?: string | null;
+        };
+        /**
+         * MemoryIn
+         * @description Phase 14 Stage 1A: what the answering agent remembers of this scope, from the writer's device: its dossier lines
+         *     and its newest conversation gists. Material for this request only: never stored, logged or indexed.
+         */
+        MemoryIn: {
+            /**
+             * Dossier
+             * @default []
+             */
+            dossier: string[];
+            /**
+             * Markers
+             * @default []
+             */
+            markers: string[];
         };
         /** MissingIn */
         MissingIn: {
@@ -3038,6 +3096,51 @@ export interface components {
             start: number;
             /** Voice */
             voice: string;
+        };
+        /**
+         * SideOut
+         * @description Phase 14 Stage 1A: what the agent posted on the side this round, checked against the pinned side caps (Branch
+         *     stores it on the writer's device). Each item carries only the fields that were given.
+         */
+        SideOut: {
+            /**
+             * Desk Notes
+             * @description {text, links?: [{entity_type, entity_id}], supersedes_id?}
+             * @default []
+             */
+            desk_notes: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Dropped
+             * @description Side calls refused: invalid, over the caps, prose, or not this agent's
+             * @default 0
+             */
+            dropped: number;
+            /**
+             * Markers
+             * @description At most one: {gist, decisions?, rejections?, remember?}
+             * @default []
+             */
+            markers: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Questions
+             * @description Lead only, at most 2: {question, options?, why?}
+             * @default []
+             */
+            questions: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Thoughts
+             * @description Lead only: {text, kind: observation|risk|ripple, links?}
+             * @default []
+             */
+            thoughts: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * SourceOut

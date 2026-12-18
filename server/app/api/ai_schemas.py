@@ -132,10 +132,33 @@ class CanvasIn(Req):
     selection: CanvasSelectionIn | None = None
 
 
+class MemoryIn(Req):
+    """Phase 14 Stage 1A: what the answering agent remembers of this scope, from the writer's device: its dossier lines
+    and its newest conversation gists. Material for this request only: never stored, logged or indexed."""
+    dossier: Annotated[list[Annotated[str, StringConstraints(max_length=280)]], Field(max_length=60)] = []
+    markers: Annotated[list[Annotated[str, StringConstraints(max_length=280)]], Field(max_length=3)] = []
+
+
+class DeskNoteIn(Req):
+    """One note of the desk digest: who posted it (as the answering agent reads it), its status and age, its text."""
+    author: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    status: Literal["open", "pinned"]
+    age: Annotated[str, StringConstraints(min_length=1, max_length=12)]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=600)]
+
+
+class DeskIn(Req):
+    """Phase 14 Stage 1A: the Desk Notes digest the answering agent reads (at most 15 notes). Never stored or logged."""
+    notes: Annotated[list[DeskNoteIn], Field(max_length=15)] = []
+
+
 class ChatIn(Req):
     """The tool-calling chat (Ask). A synced project by id (series memory from its index); a project that isn't in the
     cloud sends Branch's own ``context`` instead, and nothing of it is kept. Phase 14 Stage 1: ``mode`` "canvas" is Kanu
-    in the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required."""
+    in the Co-Writing Canvas: only the canvas tools, and ``canvas`` is required. Phase 14 Stage 1A: ``agent`` is who
+    answers: Kanu (Ask, or a canvas from an earlier Branch) or the Lead, who works only in the Brainstorm Desk
+    (``mode`` "desk") and canvases, and is never offered a canon tool. ``memory`` and ``desk`` are the agent's own
+    memory and the Desk Notes digest, read for this request only."""
     project_id: uuid.UUID | None = None
     story_id: BranchId | None = None
     universe_id: BranchId | None = None
@@ -148,8 +171,11 @@ class ChatIn(Req):
     send_brief: bool | None = None
     passage: PassageIn | None = None
     context: Annotated[str, StringConstraints(max_length=60_000)] | None = None
-    mode: Literal["ask", "canvas"] = "ask"
+    mode: Literal["ask", "canvas", "desk"] = "ask"
     canvas: CanvasIn | None = None
+    agent: Literal["kanu", "lead"] = "kanu"
+    memory: MemoryIn | None = None
+    desk: DeskIn | None = None
 
 
 class ChatFunctionOut(BaseModel):
@@ -224,6 +250,16 @@ class AssistOut(BaseModel):
     index_lag: int
 
 
+class SideOut(BaseModel):
+    """Phase 14 Stage 1A: what the agent posted on the side this round, checked against the pinned side caps (Branch
+    stores it on the writer's device). Each item carries only the fields that were given."""
+    desk_notes: list[dict[str, Any]] = Field([], description="{text, links?: [{entity_type, entity_id}], supersedes_id?}")
+    markers: list[dict[str, Any]] = Field([], description="At most one: {gist, decisions?, rejections?, remember?}")
+    thoughts: list[dict[str, Any]] = Field([], description="Lead only: {text, kind: observation|risk|ripple, links?}")
+    questions: list[dict[str, Any]] = Field([], description="Lead only, at most 2: {question, options?, why?}")
+    dropped: int = Field(0, description="Side calls refused: invalid, over the caps, prose, or not this agent's")
+
+
 class ChatOut(BaseModel):
     message: str | None = Field(description="The model's words this round (the final reply when there are no tool calls)")
     tool_calls: list[ChatToolCallOut] = Field(description="Calls of the offered tools only; Branch runs them")
@@ -234,6 +270,8 @@ class ChatOut(BaseModel):
     revision: int | None
     index_lag: int
     rounds: int = Field(description="Rounds of tool calls since the writer's message, before this one")
+    side: SideOut | None = Field(None, description="Phase 14 Stage 1A: the side calls, checked and taken out of "
+                                 "tool_calls; absent when there were none")
 
 
 class ConsultOut(BaseModel):

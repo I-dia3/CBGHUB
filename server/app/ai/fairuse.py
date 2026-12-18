@@ -26,8 +26,9 @@ from app.db.models import AiBucket, AiUsage
 from app.errors import ApiError
 
 MESSAGE = "You've been working fast — give it a minute."
-# Phase 14 Stage 1: a canvas continuation round ("chat:canvas:step") is priced and counted like Ask's ("chat:step")
-NOT_GENERATIONS = {"retrieve", "speech", "images", "consult:background", "chat:step", "chat:canvas:step"}
+# Phase 14 Stage 1: a canvas continuation round ("chat:canvas:step") is priced and counted like Ask's ("chat:step");
+# Stage 1A: so is the Lead's ("chat:lead:step")
+NOT_GENERATIONS = {"retrieve", "speech", "images", "consult:background", "chat:step", "chat:canvas:step", "chat:lead:step"}
 
 
 def limited(retry_after: float) -> ApiError:
