@@ -446,8 +446,9 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
     lead = body.agent == "lead"
     canvas = body.mode == "canvas"
     desk = body.mode == "desk"
-    # A turn that may write a draft gets the canvas's output ceiling (the Lead's Desk offers write_canvas too)
-    drafting = canvas or (desk and contract.canvas_tool() in names)
+    # A turn that may write a draft gets the canvas's output ceiling (the Lead's Desk offers write_canvas too, and in
+    # Stage 1B the notebook tools that write a page)
+    drafting = canvas or (desk and (contract.canvas_tool() in names or not contract.page_draft_tools().isdisjoint(names)))
     side_names = contract.all_side_names()
     has_side = any(n in side_names for n in names)
     p = await _project(session, user_id, body.project_id) if body.project_id else None

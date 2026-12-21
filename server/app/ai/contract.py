@@ -26,7 +26,7 @@ CONTRACT_PATH = Path(__file__).with_name("branch_contract.json")
 # sha256(JCS(part)) for the versions this gateway supports.
 PINNED: dict[str, str] = {
     # Persona v3 (Phase 14 Stage 1A): Kanu, the canon showrunner, with the Lead as its colleague
-    "persona": "9cb0acef413f58b62df4777b236a6fc53e465bd2550ae10dae6d5c8cbde3bd92",
+    "persona": "23cbfa7765e1604f09ea4d4e7a2164064f9efa8d64c26f2c02b2873e6c24caea",
     "wire_schema": "6d101c929e2b0d0aae1574428fb2576a39b5626447228b5b4361ac9144cd38ca",
     "findings_schema": "2583fcb1e000dd7b104fc63e565ef511fdc14abdcc1e8dc10b2de67b7ea04b4c",
     # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
@@ -44,16 +44,20 @@ PINNED: dict[str, str] = {
     # Phase 14 Stage 1A: the Writers' Room. The agents' names (no agent is named in platform code), the Lead's
     # persona v1 and Desk rules, each agent's side rules, the side tools and the ones only the Lead has, recall_memory,
     # the Lead's own tools (the reads, recall, write_canvas: never a canon tool), and the side and memory caps
-    "agent_names": "6f3d351a73e031ddef47db4c622d7680372b919bd0aae12b62c76093e56c027d",
-    "lead_persona": "4ad501d46481045b4d6be841a3b9d48283cf7f756182044350612a74f901b89d",
-    "lead_system": "892485f262542c3cd7e4a3adcaddda0e67e4d7b0b4f49f9f53051c71db8753e3",
+    "agent_names": "6870a488267da7df3e1b3d4f39bb5b2d6c520618cd3f13fd4cd7ff75186c94c5",
+    "lead_persona": "49dfdc4c50a58fd1695af279e07870b9c58ead3eee66d81c0abda626938a3745",
+    "lead_system": "e616f343b0cbb39c32f94b6b40e2ae632d432c810ba6d55d539dd1600a62fa00",
     "side_system": "b7517a15074cbd219d07e6e3c52c411bfc98e066721c1a0633e613cfb625a686",
     "side_tools": "73a8db41e9f27589e934ed7c8c764505b6c6fcc4b56c0e051f3f53e3970319ae",
     "lead_only_side": "fb3d65b154f0ed7c4c26e16db64d37555a901512f0b21569fa442021615e0d19",
     "recall_tool": "7679797a71ae0b36285043c38495b17af5cd49d6d7921b66c89859723d45302c",
-    "lead_tools": "cba6be7073b5c647aa4cecc03f12ee4963b906ee2a1f036bee4003b2202ed842",
+    "lead_tools": "03e373d4fe4d4703709bda3753bac120d6ec401f8cf0ccf63f882067e1d00219",
     "side_caps": "6f9cccd3a5bb761ca306fd8aa2ab694c280ad078727a47c9d890bb42a31f5c85",
     "memory_caps": "4dedca56655e9390fec2129dce3dd91d127235b4747a4fbcdf884b29a42c97af",
+    # Phase 14 Stage 1B: Notebooks & Writing Clusters. lead_tools above now ends with the notebook tools; the two
+    # that draft get the canvas's output ceiling, and Branch's caps on them
+    "page_draft_tools": "8c177e69c3b426aad317e4b9473257d90afeb37ab91386a319c22de2317c725e",
+    "page_caps": "2f0c8ccf480fd4200f5001cb407da2353f6aa2e63b31943374662cdbf29097de",
 }
 
 AGENTS = ("kanu", "lead")
@@ -213,7 +217,8 @@ def recall_tool() -> dict[str, Any]:
 
 @cache
 def lead_tools() -> dict[str, dict[str, Any]]:
-    """The Lead's own tools by name, as pinned: Ask's three reads, recall_memory and write_canvas. No canon tool."""
+    """The Lead's own tools by name, as pinned: Ask's three reads, recall_memory, write_canvas and (Stage 1B) the
+    notebook tools. No canon tool."""
     return {t["function"]["name"]: t for t in contract()["lead_tools"]}
 
 
@@ -233,6 +238,15 @@ def offered_tools(agent: str, mode: str) -> dict[str, dict[str, Any]]:
 @cache
 def offered_tool_hashes(agent: str, mode: str) -> dict[str, str]:
     return {name: canonical_hash(t) for name, t in offered_tools(agent, mode).items()}
+
+
+def page_draft_tools() -> frozenset[str]:
+    """Phase 14 Stage 1B: the Lead's notebook tools that write a page (a turn offering one may draft at length)."""
+    return frozenset(contract()["page_draft_tools"])
+
+
+def page_caps() -> dict[str, int]:
+    return contract()["page_caps"]
 
 
 def side_caps() -> dict[str, int]:

@@ -548,8 +548,11 @@ def test_contract_pins_match_branch():
         assert contract.canonical_hash(c[part]) == pin
     # Phase 14 Stage 1A (intended change): regenerated from the Branch commit that added the Writers' Room (persona v3,
     # the Sandbox Lead's persona v1, its rules, the side tools, recall and the caps); chat tools and rules, the canvas
-    # tools and rules, wire, findings, command and ripple schemas are unchanged
-    assert c["branch_commit"] == "dea9321" and c["persona_version"] == 3 and c["lead_persona_version"] == 1
+    # tools and rules, wire, findings, command and ripple schemas are unchanged.
+    # Phase 14 Stage 1B (intended change): regenerated from the Branch commit that added Notebooks & Writing Clusters
+    # and named the Lead Kofi (persona, agent names, the Lead's persona and rules, lead_tools; page_draft_tools and
+    # page_caps are new); the persona versions are unchanged
+    assert c["branch_commit"] == "9123427" and c["persona_version"] == 3 and c["lead_persona_version"] == 1
     assert contract.canvas_tool() == "write_canvas"
     assert contract.schema_kind(c["ripple_schema"]) == "ripple"
     assert contract.schema_kind(c["command_wire_schema"]) == "command"

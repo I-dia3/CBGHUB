@@ -1,7 +1,8 @@
 // Generates CBG Hub's Branch AI contract + vectors from Branch's OWN TypeScript (Branch c0c8aaf; Phase 13 Stage 3
 // added the command wire schema, the command tools and the command limit; the tool-calling chat, its tools and rules;
 // Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools, rules and word cap;
-// Stage 1A, the Writers' Room: persona v3, the Sandbox Lead's persona and rules, the side tools, caps and checks).
+// Stage 1A, the Writers' Room: persona v3, the Sandbox Lead's persona and rules, the side tools, caps and checks;
+// Stage 1B, the Lead's notebook tools in lead_tools, the two that draft, and their caps).
 // Run inside a throwaway Branch clone (never the working checkout), like branch-fixtures.test.ts:
 //
 //   cp <cbg-hub>/crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts src/
@@ -28,6 +29,7 @@ import {
   sideLooksLikeProse,
   splitSide,
 } from './services/assistant/sideTools';
+import { PAGE_CAPS, PAGE_DRAFT_TOOLS } from './services/assistant/pageTools';
 import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, RIPPLE_SCHEMA, RIPPLE_TASK, WIRE_SCHEMA } from './services/assistant/wire';
 import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
 import { CHAT_SYSTEM, CHAT_TOOLS, MAX_TOOL_STEPS, PROSE_TOOL } from './services/assistant/tools';
@@ -202,6 +204,10 @@ it('writes the Branch AI contract and vectors', () => {
         lead_tools: LEAD_TOOLS,
         side_caps: SIDE_CAPS,
         memory_caps: MEMORY_CAPS,
+        // Phase 14 Stage 1B: the notebook tools that draft (create_page, write_page: the canvas's output ceiling) and
+        // the caps Branch holds them to
+        page_draft_tools: PAGE_DRAFT_TOOLS,
+        page_caps: PAGE_CAPS,
         edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,

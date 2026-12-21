@@ -23,7 +23,9 @@ from tests.helpers import fixture_bytes
 
 SENTINEL = "PANGOLIN-SENTINEL-DESK-5582"
 READS = ["read_scene", "search_story", "list_canon"]
-LEAD_DESK = [*READS, "recall_memory", "write_canvas", "post_desk_note", "mark_turn", "note_thought", "ask_boss"]
+# Phase 14 Stage 1B (intended change): the Lead's Desk also offers the notebook tools
+PAGES = ["list_pages", "read_page", "create_page", "write_page", "suggest_branches"]
+LEAD_DESK = [*READS, "recall_memory", "write_canvas", *PAGES, "post_desk_note", "mark_turn", "note_thought", "ask_boss"]
 SIDE = json.loads((REPO_DIR / "crates" / "branch_core" / "test-vectors" / "branch-side.json").read_text(encoding="utf-8"))
 
 
@@ -59,13 +61,19 @@ def test_the_contract_names_the_agents_and_pins_the_leads_tools_without_a_canon_
     assert c["persona_version"] == 3 and c["lead_persona_version"] == 1
     assert contract.agent_name("kanu") == "Kanu" and contract.agent_name("lead") in contract.lead_persona()
     assert contract.agent_name("lead") in contract.persona()  # persona v3: Kanu knows its colleague
-    assert list(contract.lead_tools()) == [*READS, "recall_memory", "write_canvas"]
+    # Phase 14 Stage 1B (intended change): the notebook tools follow write_canvas
+    assert list(contract.lead_tools()) == [*READS, "recall_memory", "write_canvas", *PAGES]
     assert all(contract.lead_tools()[n] == contract.chat_tools()[n] for n in READS)
     assert list(contract.side_tools("kanu")) == ["post_desk_note", "mark_turn"]
     assert list(contract.side_tools("lead")) == ["post_desk_note", "mark_turn", "note_thought", "ask_boss"]
+    # Phase 14 Stage 1B (intended change): create_page writes a notebook page, never canon, so the check is against
+    # Kanu's canon tools themselves (every chat tool but the reads) rather than a create_/update_/delete_ prefix
+    canon = set(contract.chat_tools()) - set(READS)
+    assert canon and contract.chat_prose_tool() in canon
     for mode in ("desk", "canvas"):
         offered = contract.offered_tools("lead", mode)
-        assert not any(n.startswith(("create_", "update_", "delete_")) or n == contract.chat_prose_tool() for n in offered)
+        assert not canon & set(offered)
+        assert not any(n.startswith(("create_", "update_", "delete_")) for n in offered if n not in PAGES)
     assert list(contract.offered_tools("lead", "desk")) == LEAD_DESK
     assert "BRAINSTORM DESK" in contract.lead_system() and "SIDE NOTES" in contract.side_system("lead")
     assert "note_thought" not in contract.side_system("kanu") and "ask_boss" not in contract.side_system("kanu")

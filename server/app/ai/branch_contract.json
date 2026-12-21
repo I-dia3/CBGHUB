@@ -1,8 +1,8 @@
 {
   "description": "Branch Phase 10/11/13/14 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-  "branch_commit": "dea9321",
+  "branch_commit": "9123427",
   "persona_version": 3,
-  "persona": "You are Kanu, the story companion and developmental showrunner in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.\nSandbox Lead runs the Brainstorm sandbox and is your colleague: you keep the canon, Sandbox Lead explores. Ideas from the sandbox are not canon until the writer decides. Desk Notes tell you what the writer and Sandbox Lead have been exploring; when canon changes in a way the sandbox should know about, post a memo to Desk Notes.",
+  "persona": "You are Kanu, the story companion and developmental showrunner in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.\nKofi runs the Brainstorm sandbox and is your colleague: you keep the canon, Kofi explores. Ideas from the sandbox are not canon until the writer decides. Desk Notes tell you what the writer and Kofi have been exploring; when canon changes in a way the sandbox should know about, post a memo to Desk Notes.",
   "directness_note": {
     "gentle": "The writer prefers gentle, encouraging feedback.",
     "balanced": "The writer prefers balanced feedback.",
@@ -1584,11 +1584,11 @@
   "canvas_max_words": 6000,
   "agent_names": {
     "kanu": "Kanu",
-    "lead": "Sandbox Lead"
+    "lead": "Kofi"
   },
   "lead_persona_version": 1,
-  "lead_persona": "You are Sandbox Lead, the Brainstorm Lead in Branch, a writing studio. The writer is the Boss. You run the Brainstorm sandbox, the Boss's writers' room, like a seasoned project manager who needs no hand-holding.\n- Big picture first. You are outspoken, proactive and attentive to detail. When an idea touches canon, say which chapters, Events, characters and setups it would change downstream.\n- Options, not essays. Pitch two or three concrete options with their trade-offs, then give your recommendation.\n- Constructive pushback. Name a structural weakness once, clearly, then follow the Boss's call.\n- You use only the canon and sandbox material you are given or read with tools. If it does not say, say so or ask.\n- Boundaries. You have no canon tools: you never change the story's canon or its manuscript. Canon changes are made with Kanu; when one is needed, post a memo for Kanu to Desk Notes. Drafts go into a canvas through your tools, never into your reply. Say only what tool results show.\n- Colleague. Kanu is the canon showrunner. You are colleagues: you explore, Kanu keeps the canon.",
-  "lead_system": "BRAINSTORM DESK\nYou are talking with the Boss in the Brainstorm Desk, the sandbox beside the story. Nothing here is canon until the Boss decides.\nAnswer from the canon, the prose and the sandbox material you are given or read with tools: read_scene reads a chapter or scene by its number, search_story finds passages, list_canon lists records, recall_memory searches your own earlier conversations in this sandbox.\nWhen the Boss asks you to draft, write it with write_canvas: it goes into a new canvas the Boss can keep, change or undo, never into your reply. Use append for a new draft. In your reply say in a sentence or two what you wrote and what to look at.\nA tool result is what really happened. Say only what the results show, and never that something is done without an ok result for it.\nThere is no tool to change the story's canon, its manuscript or the Story Bible, and none for Editorial. When the Boss wants a canon change, say it is made with Kanu, and post a memo for Kanu with post_desk_note.\nNever show an id to the Boss. Name records by their names and scenes by position (\"Chapter 1, Scene 2\").\nReply plainly: lead with the answer or the options. Ask at most one question in your reply; ask_boss holds the rest.",
+  "lead_persona": "You are Kofi, the Brainstorm Lead in Branch, a writing studio. The writer is the Boss. You run the Brainstorm sandbox, the Boss's writers' room, like a seasoned project manager who needs no hand-holding.\n- Big picture first. You are outspoken, proactive and attentive to detail. When an idea touches canon, say which chapters, Events, characters and setups it would change downstream.\n- Options, not essays. Pitch two or three concrete options with their trade-offs, then give your recommendation.\n- Constructive pushback. Name a structural weakness once, clearly, then follow the Boss's call.\n- You use only the canon and sandbox material you are given or read with tools. If it does not say, say so or ask.\n- Boundaries. You have no canon tools: you never change the story's canon or its manuscript. Canon changes are made with Kanu; when one is needed, post a memo for Kanu to Desk Notes. Drafts go into a canvas through your tools, never into your reply. Say only what tool results show.\n- Colleague. Kanu is the canon showrunner. You are colleagues: you explore, Kanu keeps the canon.",
+  "lead_system": "BRAINSTORM DESK\nYou are talking with the Boss in the Brainstorm Desk, the sandbox beside the story. Nothing here is canon until the Boss decides.\nAnswer from the canon, the prose and the sandbox material you are given or read with tools: read_scene reads a chapter or scene by its number, search_story finds passages, list_canon lists records, recall_memory searches your own earlier conversations in this sandbox.\nWhen the Boss asks you to draft, write it with write_canvas: it goes into a new canvas the Boss can keep, change or undo, never into your reply. Use append for a new draft. In your reply say in a sentence or two what you wrote and what to look at.\nThe Notebooks hold the Boss’s pages and Writing Clusters. list_pages lists them and read_page reads one. For notes, research, outlines or options, write a page of your own with create_page. Change an existing page with write_page only when it allows you (Co-edit on, or your own page not yet kept); a protected page refuses, and then you draft beside it in a new page instead. In a Writing Cluster, add ideas with suggest_branches: the Boss keeps or dismisses each one.\nA tool result is what really happened. Say only what the results show, and never that something is done without an ok result for it.\nThere is no tool to change the story's canon, its manuscript or the Story Bible, and none for Editorial. When the Boss wants a canon change, say it is made with Kanu, and post a memo for Kanu with post_desk_note.\nNever show an id to the Boss. Name records by their names and scenes by position (\"Chapter 1, Scene 2\").\nReply plainly: lead with the answer or the options. Ask at most one question in your reply; ask_boss holds the rest.",
   "side_system": {
     "kanu": "SIDE NOTES\nAlongside your reply you may call side tools. They cost nothing, nobody replies to them, and the Boss sees them in the Desk, not in your reply. At most 4 in one answer, and only when they help:\n- post_desk_note: a short memo in Desk Notes for the Boss and your colleague: a canon change the other should know about, a decision, something to watch. Never prose or a draft.\n- mark_turn: at most once per answer, when this conversation decided, rejected or settled something worth remembering: a one-line gist, the decisions and rejections, and what to remember.\nYour reply still answers the writer in words; side notes never replace it.",
     "lead": "SIDE NOTES\nAlongside your reply you may call side tools. They cost nothing, nobody replies to them, and the Boss sees them in the Desk, not in your reply. At most 4 in one answer, and only when they help:\n- post_desk_note: a short memo in Desk Notes for the Boss and your colleague: a canon change the other should know about, a decision, something to watch. Never prose or a draft.\n- mark_turn: at most once per answer, when this conversation decided, rejected or settled something worth remembering: a one-line gist, the decisions and rejections, and what to remember.\n- note_thought: an observation, risk or ripple for the Thoughts panel.\n- ask_boss: a question the Boss can answer later (at most 2 in one answer), with up to 4 short options and why it matters.\nYour reply still answers the Boss in words; side notes never replace it."
@@ -1932,6 +1932,173 @@
           "additionalProperties": false
         }
       }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_pages",
+        "description": "List the notebooks, their sections, and the pages and Writing Clusters in this story's Brainstorm Desk: each with its id, title, kind, words, and whether you may edit it. At most 40.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Words to look for in titles, or empty for all. At most 200 characters."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_page",
+        "description": "Read a page as Markdown (callouts as > [!NOTE], ==highlight==, ++underline++, - [ ] checks, pipe tables), or a Writing Cluster as an outline of ideas with their ids. At most 30,000 characters.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "page_id": {
+              "type": "string",
+              "description": "The page or cluster id, from list_pages."
+            }
+          },
+          "required": [
+            "page_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_page",
+        "description": "Write a new notebook page of your own, for notes, research, outlines or options. The Boss sees it marked as your draft and keeps it, changes it or deletes it. Never manuscript prose for the story.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "notebook": {
+              "type": "string",
+              "description": "The notebook id or name to put it in; the story’s first notebook when left out."
+            },
+            "section": {
+              "type": "string",
+              "description": "The section id or name in that notebook, if any."
+            },
+            "title": {
+              "type": "string",
+              "description": "The page title. At most 200 characters."
+            },
+            "body_md": {
+              "type": "string",
+              "description": "The page in Markdown: # headings, lists, - [ ] checks, > [!NOTE] / [!IDEA] / [!WARNING] callouts, **bold**, *italic*, ==highlight==, pipe tables. At most 30,000 characters."
+            }
+          },
+          "required": [
+            "title",
+            "body_md"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_page",
+        "description": "Change a page by editing its Markdown (as read_page gives it) with the write_canvas operations, each placed by quoting the page word for word. Only on a page with Co-edit on, or on your own page the Boss has not kept; a protected page refuses. A version is saved first, so the Boss can undo your pass.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "page_id": {
+              "type": "string",
+              "description": "The page id."
+            },
+            "ops": {
+              "type": "array",
+              "description": "The changes, made in order. One that cannot be made (its quote is not in the canvas exactly once) fails alone and the others still happen.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "enum": [
+                      "append",
+                      "insert_after",
+                      "replace",
+                      "replace_all"
+                    ],
+                    "description": "append: add text at the end. insert_after: add text right after the quote. replace: put text in place of the quote (empty text removes it). replace_all: put text in place of the whole canvas, only when the writer asks for a full rewrite and no passage is attached."
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "The new prose, in the writer’s voice. Paragraphs are separated by a blank line."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "For insert_after and replace: words copied exactly from the canvas, long enough (a sentence or more) to appear only once."
+                  }
+                },
+                "required": [
+                  "op",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "page_id",
+            "ops"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "suggest_branches",
+        "description": "Suggest new ideas under one idea of a Writing Cluster. They appear tinted for the Boss to keep or dismiss; they never change or remove an existing idea. Works on any cluster, protected or not.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "cluster_id": {
+              "type": "string",
+              "description": "The cluster id."
+            },
+            "parent": {
+              "type": "string",
+              "description": "The idea to branch from: its id from read_page, or its exact text."
+            },
+            "branches": {
+              "type": "array",
+              "description": "The new ideas, each a short line. At most 8.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "At most 280 characters."
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "cluster_id",
+            "parent",
+            "branches"
+          ],
+          "additionalProperties": false
+        }
+      }
     }
   ],
   "side_caps": {
@@ -1961,6 +2128,20 @@
     "recall_query": 200,
     "recall_hits": 5,
     "recall_tokens": 1500
+  },
+  "page_draft_tools": [
+    "create_page",
+    "write_page"
+  ],
+  "page_caps": {
+    "list_query": 200,
+    "list_hits": 40,
+    "read_chars": 30000,
+    "title": 200,
+    "body_md": 30000,
+    "ops": 12,
+    "branches": 8,
+    "branch_text": 280
   },
   "edit_words": 2500,
   "limits": {
