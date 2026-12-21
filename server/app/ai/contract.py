@@ -1,7 +1,8 @@
 """Branch's Phase 10/11/13 AI contract (Branch ``c0c8aaf``; Phase 13 Stage 3 added the command
 wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules;
 Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools and rules; Stage 1A, the
-Writers' Room: persona v3, the Lead's persona and Desk rules, the side tools, recall and their caps),
+Writers' Room: persona v3, the Lead's persona and Desk rules, the side tools, recall and their caps; Stage 1C, Send to
+Kanu's stage_passage: placement only),
 generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
@@ -58,6 +59,9 @@ PINNED: dict[str, str] = {
     # that draft get the canvas's output ceiling, and Branch's caps on them
     "page_draft_tools": "8c177e69c3b426aad317e4b9473257d90afeb37ab91386a319c22de2317c725e",
     "page_caps": "2f0c8ccf480fd4200f5001cb407da2353f6aa2e63b31943374662cdbf29097de",
+    # Phase 14 Stage 1C: Send to Kanu. stage_passage (Branch STAGE_TOOL) asks only for placement metadata (scene_id,
+    # position, anchor_quote, reason), never the passage; Kanu's in Ask, never a canvas, never the Lead's
+    "stage_tool": "16fc57f7fb692948d55a933b5ad0bc0a1316027142cf8c5d2bee03b4a933d822",
 }
 
 AGENTS = ("kanu", "lead")
@@ -222,16 +226,24 @@ def lead_tools() -> dict[str, dict[str, Any]]:
     return {t["function"]["name"]: t for t in contract()["lead_tools"]}
 
 
+def stage_tool() -> dict[str, Any]:
+    """Phase 14 Stage 1C: stage_passage, Kanu's placement call for Send to Kanu (metadata only, never prose)."""
+    return contract()["stage_tool"]
+
+
 @cache
 def offered_tools(agent: str, mode: str) -> dict[str, dict[str, Any]]:
     """Every tool an agent may be offered in a mode, by name: its own (Ask's chat tools for Kanu, the canvas tools in
     a canvas, the Lead's tools in the Desk), recall_memory, and its side tools. The Lead never has a canon tool, and
-    write_canvas exists only in a canvas or the Lead's Desk."""
+    write_canvas exists only in a canvas or the Lead's Desk. Stage 1C: stage_passage is Kanu's, outside a canvas."""
     recall = recall_tool()
     if agent == "lead":
         own = canvas_tools() if mode == "canvas" else lead_tools()
+    elif mode == "canvas":
+        own = canvas_tools()
     else:
-        own = canvas_tools() if mode == "canvas" else chat_tools()
+        stage = stage_tool()
+        own = {**chat_tools(), stage["function"]["name"]: stage}
     return {**own, recall["function"]["name"]: recall, **side_tools(agent)}
 
 

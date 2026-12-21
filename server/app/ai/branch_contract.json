@@ -1,6 +1,6 @@
 {
   "description": "Branch Phase 10/11/13/14 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-  "branch_commit": "9123427",
+  "branch_commit": "6245b56",
   "persona_version": 3,
   "persona": "You are Kanu, the story companion and developmental showrunner in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.\nKofi runs the Brainstorm sandbox and is your colleague: you keep the canon, Kofi explores. Ideas from the sandbox are not canon until the writer decides. Desk Notes tell you what the writer and Kofi have been exploring; when canon changes in a way the sandbox should know about, post a memo to Desk Notes.",
   "directness_note": {
@@ -2142,6 +2142,46 @@
     "ops": 12,
     "branches": 8,
     "branch_text": 280
+  },
+  "stage_tool": {
+    "type": "function",
+    "function": {
+      "name": "stage_passage",
+      "description": "Stage the passage Kofi wrote in the writer’s manuscript for their review, by choosing only where it goes. Never repeat, rewrite or continue the passage: it is already in Branch, and it is not in the scene until the writer confirms it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "description": "The scene it goes in, by id (as in [manuscript_scene:…])."
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "insert_before",
+              "insert_after",
+              "replace",
+              "append"
+            ],
+            "description": "insert_before or insert_after the anchor paragraph; replace it only when the passage is a rewrite of that paragraph; append puts it at the end of the scene."
+          },
+          "anchor_quote": {
+            "type": "string",
+            "description": "The opening words of the anchor paragraph, copied exactly from the scene (6 to 20 words). Leave out for append."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why there, in one short sentence (at most 25 words)."
+          }
+        },
+        "required": [
+          "scene_id",
+          "position",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    }
   },
   "edit_words": 2500,
   "limits": {

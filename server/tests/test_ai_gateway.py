@@ -552,7 +552,8 @@ def test_contract_pins_match_branch():
     # Phase 14 Stage 1B (intended change): regenerated from the Branch commit that added Notebooks & Writing Clusters
     # and named the Lead Kofi (persona, agent names, the Lead's persona and rules, lead_tools; page_draft_tools and
     # page_caps are new); the persona versions are unchanged
-    assert c["branch_commit"] == "9123427" and c["persona_version"] == 3 and c["lead_persona_version"] == 1
+    # Phase 14 Stage 1C (intended change): the contract is regenerated at Branch 6245b56 (stage_tool)
+    assert c["branch_commit"] == "6245b56" and c["persona_version"] == 3 and c["lead_persona_version"] == 1
     assert contract.canvas_tool() == "write_canvas"
     assert contract.schema_kind(c["ripple_schema"]) == "ripple"
     assert contract.schema_kind(c["command_wire_schema"]) == "command"

@@ -30,6 +30,7 @@ import {
   splitSide,
 } from './services/assistant/sideTools';
 import { PAGE_CAPS, PAGE_DRAFT_TOOLS } from './services/assistant/pageTools';
+import { STAGE_TOOL } from './services/assistant/stageTool';
 import { COMMAND_RULES_3B, COMMAND_WIRE_SCHEMA, RIPPLE_SCHEMA, RIPPLE_TASK, WIRE_SCHEMA } from './services/assistant/wire';
 import { COMMAND_EXTRA_FIELDS, MAX_COMMANDS, TOOL_TYPE } from './services/assistant/commands';
 import { CHAT_SYSTEM, CHAT_TOOLS, MAX_TOOL_STEPS, PROSE_TOOL } from './services/assistant/tools';
@@ -208,6 +209,8 @@ it('writes the Branch AI contract and vectors', () => {
         // the caps Branch holds them to
         page_draft_tools: PAGE_DRAFT_TOOLS,
         page_caps: PAGE_CAPS,
+        // Phase 14 Stage 1C: Send to Kanu's placement call (metadata only)
+        stage_tool: STAGE_TOOL,
         edit_words: EDIT_WORDS,
         limits: LIMITS,
         model_findings_cap: MODEL_FINDINGS_CAP,
