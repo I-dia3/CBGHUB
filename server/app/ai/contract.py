@@ -41,13 +41,13 @@ PINNED: dict[str, str] = {
     # Phase 14 Stage 1: the Co-Writing Canvas (/ai/chat mode "canvas"): Branch CANVAS_TOOLS (the reads + write_canvas,
     # the only tools forwarded there, exactly) and CANVAS_SYSTEM
     "canvas_tools": "7488d63bfe80a04082db87330059a3c4a224ec295f697e0fc332917ffa45f4f5",
-    "canvas_system": "948ed646008e1f40e71aab9eb78f60305293a7910e7bf074aaacf78641c3539f",
+    "canvas_system": "3a5004fe35e432a955534d16e852fba0ca56346ef516aef65f01280219072cd9",
     # Phase 14 Stage 1A: the Writers' Room. The agents' names (no agent is named in platform code), the Lead's
     # persona v1 and Desk rules, each agent's side rules, the side tools and the ones only the Lead has, recall_memory,
     # the Lead's own tools (the reads, recall, write_canvas: never a canon tool), and the side and memory caps
     "agent_names": "6870a488267da7df3e1b3d4f39bb5b2d6c520618cd3f13fd4cd7ff75186c94c5",
     "lead_persona": "49dfdc4c50a58fd1695af279e07870b9c58ead3eee66d81c0abda626938a3745",
-    "lead_system": "e616f343b0cbb39c32f94b6b40e2ae632d432c810ba6d55d539dd1600a62fa00",
+    "lead_system": "8a9db58799b48604dbbace53e7f0865b08d78e19fae5bae3b84b94219cac059e",
     "side_system": "b7517a15074cbd219d07e6e3c52c411bfc98e066721c1a0633e613cfb625a686",
     "side_tools": "73a8db41e9f27589e934ed7c8c764505b6c6fcc4b56c0e051f3f53e3970319ae",
     "lead_only_side": "fb3d65b154f0ed7c4c26e16db64d37555a901512f0b21569fa442021615e0d19",
@@ -55,6 +55,8 @@ PINNED: dict[str, str] = {
     "lead_tools": "03e373d4fe4d4703709bda3753bac120d6ec401f8cf0ccf63f882067e1d00219",
     "side_caps": "6f9cccd3a5bb761ca306fd8aa2ab694c280ad078727a47c9d890bb42a31f5c85",
     "memory_caps": "4dedca56655e9390fec2129dce3dd91d127235b4747a4fbcdf884b29a42c97af",
+    # Phase 14 Stage 1D: canvas_system and lead_system re-pinned for the passage rule (story prose in passage blocks; the
+    # canvas is pure prose, never questions or notes)
     # Phase 14 Stage 1B: Notebooks & Writing Clusters. lead_tools above now ends with the notebook tools; the two
     # that draft get the canvas's output ceiling, and Branch's caps on them
     "page_draft_tools": "8c177e69c3b426aad317e4b9473257d90afeb37ab91386a319c22de2317c725e",
