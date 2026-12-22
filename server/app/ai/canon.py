@@ -28,7 +28,14 @@ CARD_TABLES = (
     "characters", "worlds", "locations", "events", "plot_nodes", "canon_notes", "relationships",
     "manuscript_scenes", "universes", "shared_characters", "shared_worlds", "shared_locations",
     "shared_relationships", "factions", "artifacts",
+    # Phase 14 Stage 2 (Branch schema 18): only while the Powers module is on (see load_canon)
+    "power_systems", "shared_power_systems", "progression_stages",
 )
+# Phase 14 Stage 2: the Powers tables are read here, not through the contract (their tools come in Stage 4).
+# character_powers is read only to join a stage to its character and system; it is never a card.
+POWER_TABLES = {"power_systems": "power_system", "shared_power_systems": "power_system",
+                "progression_stages": "progression_stage"}
+_POWER_NOUNS = {"power_system": "Power system", "progression_stage": "Stage"}
 _EXTRA_FIELDS: dict[str, list[tuple[str, str]]] = {
     "character": [("role", "Role")],
     "event": [("time_label", "When")],
@@ -92,6 +99,8 @@ class Canon:
     voice_casts: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Branch Gallery (schema 13): approved image descriptions, by asset key (image_assets, shared_image_assets)
     image_descriptions: dict[str, str] = field(default_factory=dict)
+    # Phase 14 Stage 2: character powers by id (Powers on only), joining stages to characters and systems
+    character_powers: dict[str, dict[str, Any]] = field(default_factory=dict)
     fingerprints: dict[str, bytes] = field(default_factory=dict)  # record ref → Phase 02 fingerprint
     _prose: dict[str, str] = field(default_factory=dict)
     _ctx: AppContext | None = None
@@ -180,6 +189,7 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
 
     etypes = contract.table_entity_types()
     scene_rows: dict[str, dict[str, Any]] = {}
+    powers: list[Rec] = []
     for path in sorted(x for x in entries if branch_core.is_table_file(x)):
         doc = await read_json(path)
         path_story = path[len("stories/"):-len(".json")] if path.startswith("stories/") else None
@@ -208,6 +218,15 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
                 continue
             if table == "manuscript_chapters":
                 canon.chapters.update({k: v for k, v in rows.items() if isinstance(v, dict)})
+            if table == "character_powers":
+                canon.character_powers.update({k: v for k, v in rows.items() if isinstance(v, dict)})
+                continue
+            if table in POWER_TABLES:
+                for key, row in rows.items():
+                    if isinstance(row, dict):
+                        sid = row.get("story_id") or row.get("origin_story_id") or path_story
+                        powers.append(Rec(POWER_TABLES[table], table, path, key, sid if isinstance(sid, str) else None, row))
+                continue
             etype = etypes.get(table)
             if etype is None:
                 continue
@@ -227,6 +246,14 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
         if sid not in stories:
             stories.append(sid)
     canon.stories = stories
+
+    # Phase 14 Stage 2: Powers data counts only while the module is on. A universe's switch governs its books;
+    # a standalone story has its own. Off, the data stays in the vault, unread (it is never deleted).
+    if _powers_on(canon):
+        for rec in powers:
+            canon.records[(rec.entity_type, rec.key)] = rec
+    else:
+        canon.character_powers.clear()
 
     for path, e in entries.items():
         if not (path.startswith(SCENE_PREFIX) and path.endswith(".txt")):
@@ -249,6 +276,17 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
     return canon
 
 
+def _powers_on(canon: Canon) -> bool:
+    def on(r: Rec) -> bool:
+        m = r.data.get("modules")
+        return isinstance(m, dict) and m.get("powers") is True
+
+    universes = [r for (t, _), r in canon.records.items() if t == "universe"]
+    if universes:
+        return any(on(r) for r in universes)
+    return any(on(r) for (t, _), r in canon.records.items() if t == "story")
+
+
 APPEARANCE = "Appearance (from image)"
 
 
@@ -269,8 +307,117 @@ def _value(v: Any) -> str:
     return ""
 
 
+def _named(items: Any) -> dict[str, str]:
+    """id → name of a system's abilities"""
+    return {str(x.get("id")): x["name"].strip() for x in items or []
+            if isinstance(x, dict) and isinstance(x.get("name"), str) and x["name"].strip()}
+
+
+def _tiers(system: Rec | None) -> list[dict[str, Any]]:
+    tiers = [t for t in (system.data.get("tiers") if system else None) or [] if isinstance(t, dict)]
+    return sorted(tiers, key=lambda t: _int(t.get("order")))
+
+
+def _anchor_label(canon: Canon, anchor: Any) -> str | None:
+    if not isinstance(anchor, dict):
+        return None
+    if isinstance(anchor.get("scene_id"), str):
+        return canon.scene_label(anchor["scene_id"])
+    if isinstance(anchor.get("event_id"), str):
+        e = canon.record("event", anchor["event_id"])
+        return f"Event #{_int(e.data.get('sequence_order'), 0)} “{e.name}”" if e else None
+    if isinstance(anchor.get("plot_node_id"), str):
+        n = canon.record("plot_node", anchor["plot_node_id"])
+        return f"Plot point “{n.name}”" if n else None
+    return None
+
+
+def _stages_of(canon: Canon, power_id: str) -> list[Rec]:
+    rows = [r for (t, _), r in canon.records.items() if t == "progression_stage" and r.data.get("character_power_id") == power_id]
+    return sorted(rows, key=lambda r: (_int(r.data.get("order")), r.key))
+
+
+def _system_card(canon: Canon, rec: Rec) -> list[str]:
+    d = rec.data
+    lines = [f"Kind: {d['kind']}"] if isinstance(d.get("kind"), str) else []
+    for f, label in (("source", "Source"), ("rules", "Rules"), ("costs", "Costs"), ("limitations", "Limitations"),
+                     ("visual_tells", "Visual tells")):
+        val = _value(d.get(f))
+        if val:
+            lines.append(f"{label}: {_clip(val, 1200)}")
+    tiers = _tiers(rec)
+    names = {str(t.get("id")): str(t.get("name") or "").strip() for t in tiers}
+    if any(names.values()):
+        lines.append("Tiers: " + " → ".join(n for n in names.values() if n))
+    abilities = []
+    for a in d.get("abilities") or []:
+        if isinstance(a, dict) and isinstance(a.get("name"), str) and a["name"].strip():
+            tier = names.get(str(a.get("tier_id"))) if a.get("tier_id") else None
+            abilities.append(a["name"].strip() + (f" ({tier})" if tier else ""))
+    if abilities:
+        lines.append("Abilities: " + ", ".join(abilities[:40]))
+    stats = _value(d.get("stat_names"))
+    if stats:
+        lines.append(f"Stats: {stats}")
+    return lines
+
+
+def _stage_card(canon: Canon, rec: Rec) -> tuple[str, list[str]]:
+    d = rec.data
+    power = canon.character_powers.get(str(d.get("character_power_id")), {})
+    who = canon.record("character", str(power.get("character_id")))
+    system = canon.record("power_system", str(power.get("system_id")))
+    lines = []
+    if system:
+        lines.append(f"System: {system.name}")
+    tier = next((t for t in _tiers(system) if t.get("id") == d.get("tier_id")), None) if d.get("tier_id") else None
+    if tier and isinstance(tier.get("name"), str) and tier["name"].strip():
+        lines.append(f"Tier: {tier['name'].strip()}")
+    lines.append(f"Order: {_int(d.get('order'), 0)}")
+    at = _anchor_label(canon, d.get("anchor"))
+    if at:
+        lines.append(f"From: {at}")
+    abilities = _named(system.data.get("abilities") if system else None)
+    unlocked = [abilities[a] for a in d.get("ability_ids") or [] if isinstance(a, str) and a in abilities]
+    if unlocked:
+        lines.append("Unlocks: " + ", ".join(unlocked))
+    level = d.get("power_level")
+    if isinstance(level, (int, float)) and not isinstance(level, bool):
+        lines.append(f"Power level: {level:g}")
+    stats = d.get("stats")
+    if isinstance(stats, dict):
+        shown = [f"{k} {v:g}" for k, v in stats.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if shown:
+            lines.append("Stats: " + ", ".join(shown))
+    notes = _value(d.get("notes"))
+    if notes:
+        lines.append(f"Notes: {_clip(notes, 1200)}")
+    return (f"{who.name} · {rec.name}" if who else rec.name), lines
+
+
+def _progression(canon: Canon, character_id: str) -> list[str]:
+    out = []
+    for pid, power in sorted(canon.character_powers.items()):
+        if power.get("character_id") != character_id:
+            continue
+        system = canon.record("power_system", str(power.get("system_id")))
+        names = [s.name for s in _stages_of(canon, pid)]
+        if names:
+            out.append(f"Progression{f' ({system.name})' if system else ''}: {' → '.join(names)}")
+    return out
+
+
 def render_card(canon: Canon, rec: Rec) -> str:
     """``"{Entity noun}: {name}\\n{label}: {value}…"`` from human-meaningful fields only."""
+    if rec.entity_type in _POWER_NOUNS:
+        name, body = (_stage_card(canon, rec) if rec.entity_type == "progression_stage"
+                      else (rec.name, _system_card(canon, rec)))
+        lines = [f"{_POWER_NOUNS[rec.entity_type]}: {name}", *body]
+        key = rec.data.get("image_asset_key")
+        described = canon.image_descriptions.get(key) if isinstance(key, str) else None
+        if described:
+            lines.append(f"{APPEARANCE}: {_clip(described, 600)}")
+        return "\n".join(lines)
     lines = [f"{contract.entity_noun(rec.entity_type)}: {rec.name}"]
     seen = {"name", "title"}
     if rec.entity_type == "relationship":
@@ -309,4 +456,7 @@ def render_card(canon: Canon, rec: Rec) -> str:
     described = canon.image_descriptions.get(key) if isinstance(key, str) else None
     if described:
         lines.append(f"{APPEARANCE}: {_clip(described, 600)}")
+    # Phase 14 Stage 2: a character's stage ladder, per system (Powers on only)
+    if rec.entity_type == "character" and canon.character_powers:
+        lines.extend(_progression(canon, rec.key))
     return "\n".join(lines)
