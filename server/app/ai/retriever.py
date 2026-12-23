@@ -17,7 +17,7 @@ from sqlalchemy import delete, exists, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import contract, indexer
-from app.ai.canon import Canon, Rec, render_card
+from app.ai.canon import Canon, Rec, card_entity_type, render_card
 from app.ai.embedder import Embedder, to_pgvector
 from app.ai.rls import as_user
 from app.context import AppContext
@@ -206,7 +206,6 @@ async def retrieve(
 
     out = Retrieval()
     seen_records: set[tuple[str, str]] = set()
-    etypes = contract.table_entity_types()
     for et, eid in anchor_records or []:
         rec = canon.record(et, eid)
         if rec is None:
@@ -220,7 +219,8 @@ async def retrieve(
     stale_scenes: set[str] = set()
     for h in sorted(picked, key=lambda x: (not x.anchor, -x.score)):
         if h.kind == "record":
-            et = etypes.get(h.table_name or "")
+            # Phase 14 Stage 3: through canon, so Powers and a book's own items and factions are served too
+            et = card_entity_type(h.table_name or "")
             rec = canon.record(et, h.record_key or "") if et else None
             if rec is None or (rec.entity_type, rec.key) in seen_records:
                 continue

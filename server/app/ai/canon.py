@@ -28,14 +28,22 @@ CARD_TABLES = (
     "characters", "worlds", "locations", "events", "plot_nodes", "canon_notes", "relationships",
     "manuscript_scenes", "universes", "shared_characters", "shared_worlds", "shared_locations",
     "shared_relationships", "factions", "artifacts",
-    # Phase 14 Stage 2 (Branch schema 18): only while the Powers module is on (see load_canon)
+    # Phase 14 Stage 2 (Branch schema 18): only while the Powers module is on (see load_canon); forging systems
+    # (a story's item rules) count either way
     "power_systems", "shared_power_systems", "progression_stages",
+    # Phase 14 Stage 3 (Branch schema 18): a book's own factions and items
+    "story_factions", "story_artifacts",
 )
 # Phase 14 Stage 2: the Powers tables are read here, not through the contract (their tools come in Stage 4).
 # character_powers is read only to join a stage to its character and system; it is never a card.
 POWER_TABLES = {"power_systems": "power_system", "shared_power_systems": "power_system",
                 "progression_stages": "progression_stage"}
 _POWER_NOUNS = {"power_system": "Power system", "progression_stage": "Stage"}
+# Phase 14 Stage 3: a book's own factions and items are faction and artifact records, as the universe's are; read
+# here, not through the contract (their tools come in Stage 4). Branch moves a record between the two tables when
+# it is shared, so a key is never in both.
+ITEM_TABLES = {"story_factions": "faction", "story_artifacts": "artifact"}
+_ITEM_CATEGORIES = {"relic": "Relic", "weapon": "Weapon", "trinket": "Trinket", "tech": "Tech", "artifact": "Artifact"}
 _EXTRA_FIELDS: dict[str, list[tuple[str, str]]] = {
     "character": [("role", "Role")],
     "event": [("time_label", "When")],
@@ -157,6 +165,11 @@ class Canon:
         return text
 
 
+def card_entity_type(table: str) -> str | None:
+    """The entity type of a card's table: the contract's tables, and those read here (Powers, Stage 3 items)."""
+    return ITEM_TABLES.get(table) or POWER_TABLES.get(table) or contract.table_entity_types().get(table)
+
+
 def _tables(doc: Any) -> dict[str, dict[str, Any]]:
     t = doc.get("tables") if isinstance(doc, dict) else None
     return {k: v for k, v in (t or {}).items() if isinstance(v, dict)}
@@ -227,7 +240,7 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
                         sid = row.get("story_id") or row.get("origin_story_id") or path_story
                         powers.append(Rec(POWER_TABLES[table], table, path, key, sid if isinstance(sid, str) else None, row))
                 continue
-            etype = etypes.get(table)
+            etype = ITEM_TABLES.get(table) or etypes.get(table)
             if etype is None:
                 continue
             for key, row in rows.items():
@@ -249,10 +262,12 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
 
     # Phase 14 Stage 2: Powers data counts only while the module is on. A universe's switch governs its books;
     # a standalone story has its own. Off, the data stays in the vault, unread (it is never deleted).
-    if _powers_on(canon):
-        for rec in powers:
+    # Phase 14 Stage 3: a forging system is the story's item rules, always listed in Branch, so it counts either way.
+    on = _powers_on(canon)
+    for rec in powers:
+        if on or (rec.entity_type == "power_system" and rec.data.get("kind") == "forging"):
             canon.records[(rec.entity_type, rec.key)] = rec
-    else:
+    if not on:
         canon.character_powers.clear()
 
     for path, e in entries.items():
@@ -407,6 +422,79 @@ def _progression(canon: Canon, character_id: str) -> list[str]:
     return out
 
 
+def _holder_name(canon: Canon, entry: dict[str, Any]) -> str:
+    kind = entry.get("holder_type")
+    if kind == "unknown" or not isinstance(entry.get("holder_id"), str):
+        note = entry.get("note")
+        return note.strip() if isinstance(note, str) and note.strip() else "Unknown"
+    rec = canon.record(kind if kind in ("character", "faction", "location") else "character", entry["holder_id"])
+    return rec.name if rec else "Removed"
+
+
+def _custody(rec: Rec) -> list[dict[str, Any]]:
+    """Branch ``custodyOf``: the chain, or a Phase 09 ``holder_id`` read as a one-entry chain"""
+    chain = [e for e in rec.data.get("custody") or [] if isinstance(e, dict)]
+    if chain:
+        return chain
+    held = rec.data.get("holder_id")
+    return [{"holder_type": "character", "holder_id": held}] if isinstance(held, str) and held else []
+
+
+def _entry_from(canon: Canon, entry: dict[str, Any]) -> str | None:
+    for f, k in (("from_event_id", "event_id"), ("from_scene_id", "scene_id"), ("from_plot_node_id", "plot_node_id")):
+        if isinstance(entry.get(f), str):
+            return _anchor_label(canon, {k: entry[f]})
+    return None
+
+
+def _item_lines(canon: Canon, rec: Rec) -> list[str]:
+    """Phase 14 Stage 3 (Branch ContextBuilder ``itemLines``): only what the item has; a Phase 09 artifact adds
+    nothing but who holds it."""
+    d = rec.data
+    lines = []
+    if d.get("category") in _ITEM_CATEGORIES:
+        lines.append(f"Category: {_ITEM_CATEGORIES[d['category']]}")
+    for f, label in (("properties", "Properties"), ("drawbacks", "Drawbacks"), ("origin", "Origin")):
+        val = _value(d.get(f))
+        if val:
+            lines.append(f"{label}: {_clip(val, 1200)}")
+    system = canon.record("power_system", str(d.get("system_id"))) if d.get("system_id") else None
+    if system:
+        tier = next((t for t in _tiers(system) if t.get("id") == d.get("tier_id")), None) if d.get("tier_id") else None
+        grade = tier.get("name").strip() if tier and isinstance(tier.get("name"), str) and tier["name"].strip() else ""
+        lines.append(f"Item rules: {system.name}{f' · {grade}' if grade else ''}")
+        abilities = _named(system.data.get("abilities"))
+        grants = [abilities[a] for a in d.get("ability_ids") or [] if isinstance(a, str) and a in abilities]
+        if grants:
+            lines.append("Grants: " + ", ".join(grants))
+    stats = d.get("stats")
+    if isinstance(stats, dict):
+        shown = [f"{k} {v:g}" for k, v in stats.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if shown:
+            lines.append("Stats: " + ", ".join(shown))
+    place = canon.record("location", str(d.get("location_id"))) if d.get("location_id") else None
+    if place:
+        lines.append(f"Kept at: {place.name}")
+    chain = _custody(rec)
+    if chain:
+        last = chain[-1]
+        lines.append("Held by: " + ("no one" if last.get("until_event_id")
+                                    else _holder_name(canon, last)))
+    if len(chain) > 1 or (chain and rec.data.get("custody")):
+        steps = []
+        for e in chain[:40]:
+            at = _entry_from(canon, e)
+            steps.append(_holder_name(canon, e) + (f" (from {at})" if at else ""))
+        lines.append("Custody: " + " → ".join(steps))
+    return lines
+
+
+def _faction_lines(canon: Canon, rec: Rec) -> list[str]:
+    members = [canon.record("character", m) for m in rec.data.get("member_ids") or [] if isinstance(m, str)]
+    names = [m.name for m in members if m]
+    return ["Members: " + ", ".join(names[:40])] if names else []
+
+
 def render_card(canon: Canon, rec: Rec) -> str:
     """``"{Entity noun}: {name}\\n{label}: {value}…"`` from human-meaningful fields only."""
     if rec.entity_type in _POWER_NOUNS:
@@ -456,6 +544,11 @@ def render_card(canon: Canon, rec: Rec) -> str:
     described = canon.image_descriptions.get(key) if isinstance(key, str) else None
     if described:
         lines.append(f"{APPEARANCE}: {_clip(described, 600)}")
+    # Phase 14 Stage 3: an item's category, rules, holder and chain of custody; a faction's members
+    if rec.entity_type == "artifact":
+        lines.extend(_item_lines(canon, rec))
+    elif rec.entity_type == "faction":
+        lines.extend(_faction_lines(canon, rec))
     # Phase 14 Stage 2: a character's stage ladder, per system (Powers on only)
     if rec.entity_type == "character" and canon.character_powers:
         lines.extend(_progression(canon, rec.key))
