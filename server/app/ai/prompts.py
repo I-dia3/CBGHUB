@@ -182,7 +182,10 @@ TASKS: dict[str, str] = {
     "locations named in it (a location needs world_id from canon), events (with location_id from canon and "
     "character_ids), relationships the prose shows (subject_id, object_id, type), the actual_summary of each "
     "outline part a scene is linked to (an \"update\" on that plot_node), and Canon Notes for facts or rules the "
-    "prose states. One proposal per item. Give each \"evidence\": the scene id and a short quote copied exactly "
+    "prose states, and wiki lore: when the prose shows something new about a record in canon (its history, an "
+    "ability, a secret), a lore_section create with that record's entity_type and entity_id, a short heading and a "
+    "body that adds to what canon has, never a rewrite. One proposal per item. Give each \"evidence\": the scene id "
+    "and a short quote copied exactly "
     "from that scene. Use ids exactly as given in brackets, and do not repeat what canon already has.",
 }
 

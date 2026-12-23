@@ -164,7 +164,9 @@ class ChatIn(Req):
     universe_id: BranchId | None = None
     client_revision: Annotated[int, Field(ge=0)] | None = None
     messages: Annotated[list[ChatMessageIn], Field(min_length=1, max_length=80)]
-    tools: Annotated[list[ChatToolIn], Field(max_length=20)] = []
+    # Phase 14 Stage 4: 24, so Kanu's whole Ask set (with the wiki tools, 21 offered) fits with room; a tool outside the
+    # offered set is still refused by its hash
+    tools: Annotated[list[ChatToolIn], Field(max_length=24)] = []
     tool_choice: Literal["auto", "none"] = "auto"
     anchor: AnchorIn = AnchorIn()
     writer_brief: dict[str, Any] | None = None

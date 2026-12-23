@@ -299,8 +299,9 @@ def _base(p: dict[str, Any], limits: dict[str, int]) -> dict[str, Any]:
 
 
 def _targets_prose(entity_type: Any, field: Any) -> bool:
+    # Phase 14 Stage 4: a wiki lore section's body is lore about a record, not manuscript prose (as a note's text is)
     return entity_type in ("manuscript", "manuscript_scene", "manuscript_chapter") or (
-        isinstance(field, str) and field.lower() in PROSE_FIELDS and entity_type not in ("canon_note",)
+        isinstance(field, str) and field.lower() in PROSE_FIELDS and entity_type not in ("canon_note", "lore_section")
     )
 
 

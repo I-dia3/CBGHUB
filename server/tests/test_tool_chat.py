@@ -20,7 +20,10 @@ from tests.test_stage3_ai import _with
 
 NAMES = ["read_scene", "search_story", "list_canon", "create_world", "create_location", "update_location",
          "create_event", "update_event", "create_character", "update_character", "update_plot_node",
-         "create_relationship", "propose_prose_edit"]
+         "create_relationship",
+         # Phase 14 Stage 4 (intended change): Kanu's wiki tools, before the prose tool
+         "update_wiki_article", "add_canon_note", "add_progression_stage", "record_custody",
+         "propose_prose_edit"]
 
 
 def tools(*, prose: bool = False) -> list[dict[str, Any]]:

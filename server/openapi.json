@@ -2224,7 +2224,7 @@
             "items": {
               "$ref": "#/components/schemas/ChatToolIn"
             },
-            "maxItems": 20,
+            "maxItems": 24,
             "title": "Tools",
             "type": "array"
           },

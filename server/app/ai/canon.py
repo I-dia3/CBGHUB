@@ -8,6 +8,7 @@ Nothing read here is ever stored or logged.
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -33,6 +34,8 @@ CARD_TABLES = (
     "power_systems", "shared_power_systems", "progression_stages",
     # Phase 14 Stage 3 (Branch schema 18): a book's own factions and items
     "story_factions", "story_artifacts",
+    # Phase 14 Stage 4 (Branch schema 18): wiki lore sections, a book's and a universe's
+    "lore_sections", "shared_lore_sections",
 )
 # Phase 14 Stage 2: the Powers tables are read here, not through the contract (their tools come in Stage 4).
 # character_powers is read only to join a stage to its character and system; it is never a card.
@@ -43,6 +46,10 @@ _POWER_NOUNS = {"power_system": "Power system", "progression_stage": "Stage"}
 # here, not through the contract (their tools come in Stage 4). Branch moves a record between the two tables when
 # it is shared, so a key is never in both.
 ITEM_TABLES = {"story_factions": "faction", "story_artifacts": "artifact"}
+# Phase 14 Stage 4: wiki lore sections (the writer's own text, or Kanu's on the writer's command; a book's edit of a
+# universe section is a Proposal until accepted, so only approved text is here). Read here, like the Stage 3 tables.
+LORE_TABLES = {"lore_sections": "lore_section", "shared_lore_sections": "lore_section"}
+LORE_CARD_MAX = 4000
 _ITEM_CATEGORIES = {"relic": "Relic", "weapon": "Weapon", "trinket": "Trinket", "tech": "Tech", "artifact": "Artifact"}
 _EXTRA_FIELDS: dict[str, list[tuple[str, str]]] = {
     "character": [("role", "Role")],
@@ -167,7 +174,7 @@ class Canon:
 
 def card_entity_type(table: str) -> str | None:
     """The entity type of a card's table: the contract's tables, and those read here (Powers, Stage 3 items)."""
-    return ITEM_TABLES.get(table) or POWER_TABLES.get(table) or contract.table_entity_types().get(table)
+    return ITEM_TABLES.get(table) or LORE_TABLES.get(table) or POWER_TABLES.get(table) or contract.table_entity_types().get(table)
 
 
 def _tables(doc: Any) -> dict[str, dict[str, Any]]:
@@ -240,7 +247,7 @@ async def load_canon(ctx: AppContext, session: AsyncSession, p: Project) -> Cano
                         sid = row.get("story_id") or row.get("origin_story_id") or path_story
                         powers.append(Rec(POWER_TABLES[table], table, path, key, sid if isinstance(sid, str) else None, row))
                 continue
-            etype = ITEM_TABLES.get(table) or etypes.get(table)
+            etype = ITEM_TABLES.get(table) or LORE_TABLES.get(table) or etypes.get(table)
             if etype is None:
                 continue
             for key, row in rows.items():
@@ -495,6 +502,36 @@ def _faction_lines(canon: Canon, rec: Rec) -> list[str]:
     return ["Members: " + ", ".join(names[:40])] if names else []
 
 
+def _lore_card(canon: Canon, rec: Rec) -> list[str]:
+    """Phase 14 Stage 4: "Lore section: Mara · History", the record it is about, and its text (links read as words)."""
+    d = rec.data
+    about = canon.record(str(d.get("entity_type")), str(d.get("entity_id")))
+    heading = _value(d.get("heading")) or "Notes"
+    lines = [f"Lore section: {about.name + ' · ' if about else ''}{heading}"]
+    if about:
+        lines.append(f"About: {contract.entity_noun(about.entity_type)} {about.name}")
+    body = _value(d.get("body"))
+    if body:
+        lines.append(f"Section: {_clip(_LINK.sub(_link_words, body), LORE_CARD_MAX)}")
+    return lines
+
+
+_LINK = re.compile(r"\[\[([^\[\]\n]{1,200})\]\]")
+
+
+def _link_words(m: re.Match[str]) -> str:
+    """A [[link]] as the words it shows: its |shown text, or the name without its kind and #id"""
+    inner = m.group(1)
+    target, bar, shown = inner.partition("|")
+    if bar and shown.strip():
+        return shown.strip()
+    name = re.sub(r"\s#[a-z0-9]{4,}$", "", target.strip(), flags=re.I)
+    kind, colon, rest = name.partition(":")
+    if colon and kind.strip().lower() in ("character", "power", "item", "faction", "world", "location", "event", "chapter"):
+        name = rest.strip()
+    return name
+
+
 def render_card(canon: Canon, rec: Rec) -> str:
     """``"{Entity noun}: {name}\\n{label}: {value}…"`` from human-meaningful fields only."""
     if rec.entity_type in _POWER_NOUNS:
@@ -506,6 +543,8 @@ def render_card(canon: Canon, rec: Rec) -> str:
         if described:
             lines.append(f"{APPEARANCE}: {_clip(described, 600)}")
         return "\n".join(lines)
+    if rec.entity_type == "lore_section":
+        return "\n".join(_lore_card(canon, rec))
     lines = [f"{contract.entity_noun(rec.entity_type)}: {rec.name}"]
     seen = {"name", "title"}
     if rec.entity_type == "relationship":

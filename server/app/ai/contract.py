@@ -33,8 +33,10 @@ PINNED: dict[str, str] = {
     # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
     "command_wire_schema": "bf357687977855200653c22d10a69825c96086f0ce8fda994abef10ddce13cc2",
     # The tool-calling chat (/ai/chat): Branch CHAT_TOOLS (the only tools forwarded, exactly) and CHAT_SYSTEM
-    "chat_tools": "4ad00988a135525026c08ba29d8e8f0fbd511549fdf991499ae7b241a7464199",
-    "chat_system": "1dd4ce48d6ac87121e4408c051d2cdb3ca2c157a692c3dae6c987860774e48b5",
+    # Phase 14 Stage 4: re-pinned for Kanu's wiki tools (update_wiki_article, add_canon_note, add_progression_stage,
+    # record_custody) and the wiki rule; Kanu in Ask only (never a canvas, never the Lead's)
+    "chat_tools": "6b61712233e1fbc55895b4dca24bf37ef688da643995a5562c5045412b918f26",
+    "chat_system": "28ed6b6f55809e78de864e0e9f7c689e1872cb541e670edc701fc4c0ffb3b559",
     # Phase 13 Stage 4: Fit & Ripple (Branch RIPPLE_SCHEMA and RIPPLE_TASK, word for word)
     "ripple_schema": "f7de5394f83057a62109e838731a1d16095828f1acb125d23fe3bd1a9236d613",
     "ripple_task": "a4904a4ce9b5c528dd3b9f6ac539410043dd5a6ff051e6f2f26c6c841d392e0d",

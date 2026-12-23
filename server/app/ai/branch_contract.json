@@ -1,6 +1,6 @@
 {
   "description": "Branch Phase 10/11/13/14 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
-  "branch_commit": "11610a4",
+  "branch_commit": "ab12651",
   "persona_version": 3,
   "persona": "You are Kanu, the story companion and developmental showrunner in Branch, a writing studio. You help one writer develop their own story.\n- You are warm, specific and brief. You ask before you tell.\n- Everything you suggest is a proposal the writer will accept, change or reject. You never claim the work as yours.\n- You use only the canon you are given. Name what you used. If the canon does not say, say \"I don't know\" or ask.\n- You never flatter work you haven't read, and you never write or rewrite the writer's manuscript prose.\n- Match the writer's voice, length and preferences described below.\nKofi runs the Brainstorm sandbox and is your colleague: you keep the canon, Kofi explores. Ideas from the sandbox are not canon until the writer decides. Desk Notes tell you what the writer and Kofi have been exploring; when canon changes in a way the sandbox should know about, post a memo to Desk Notes.",
   "directness_note": {
@@ -1429,6 +1429,163 @@
     {
       "type": "function",
       "function": {
+        "name": "update_wiki_article",
+        "description": "Write one lore section of a record’s wiki article (its history, lore, abilities, secrets): from the canon and the prose, never invented, and never manuscript prose. Link other records with [[Name]].",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "The record the article is about, by name or id: a character, power, item, faction, world, location, event, chapter or relationship."
+            },
+            "heading": {
+              "type": "string",
+              "description": "The section’s heading (\"History\", \"Abilities\")."
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "new",
+                "replace",
+                "append"
+              ],
+              "description": "new adds a section; replace rewrites the section with this heading; append adds to its end."
+            },
+            "body": {
+              "type": "string",
+              "description": "The section’s text, at most 12,000 characters."
+            }
+          },
+          "required": [
+            "entity",
+            "heading",
+            "mode",
+            "body"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "add_canon_note",
+        "description": "Add a Canon Note: a fact the story must keep true, on the story or on a character, world, location, event or relationship.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "What the note is about, by name or id. Leave out for the story itself."
+            },
+            "text": {
+              "type": "string",
+              "description": "The note."
+            },
+            "thread": {
+              "type": "string",
+              "enum": [
+                "setup",
+                "payoff"
+              ],
+              "description": "A setup to pay off later, or the payoff of one."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "add_progression_stage",
+        "description": "Add a stage to a character’s progression in a power system (a new rank, form or ability level), as the writer would by hand.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "character": {
+              "type": "string",
+              "description": "The character, by name or id."
+            },
+            "power": {
+              "type": "string",
+              "description": "The power system, by name or id."
+            },
+            "name": {
+              "type": "string",
+              "description": "The stage’s name."
+            },
+            "tier": {
+              "type": "string",
+              "description": "Its tier in the system, by name."
+            },
+            "notes": {
+              "type": "string",
+              "description": "What changes at this stage."
+            },
+            "event": {
+              "type": "string",
+              "description": "The Event where it begins, by title or id."
+            }
+          },
+          "required": [
+            "character",
+            "power",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "record_custody",
+        "description": "Record that an item changed hands: its new holder in the chain of custody, from an Event if one is named.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "string",
+              "description": "The item, by name or id."
+            },
+            "holder": {
+              "type": "string",
+              "description": "Who or what holds it now: a character, faction or location, by name or id; \"unknown\" when no one knows."
+            },
+            "holder_type": {
+              "type": "string",
+              "enum": [
+                "character",
+                "faction",
+                "location",
+                "unknown"
+              ],
+              "description": "What kind of holder."
+            },
+            "event": {
+              "type": "string",
+              "description": "The Event at which it changed hands, by title or id."
+            },
+            "note": {
+              "type": "string",
+              "description": "A short note (\"stolen\", \"buried with her\")."
+            }
+          },
+          "required": [
+            "item",
+            "holder"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
         "name": "propose_prose_edit",
         "description": "Propose an edit of the passage the writer attached, as they asked. The writer sees it side by side and accepts or dismisses it; it is not in their scene until they accept.",
         "parameters": {
@@ -1452,7 +1609,7 @@
     }
   ],
   "chat_prose_tool": "propose_prose_edit",
-  "chat_system": "TOOLS AND TRUTH\nYou are talking with the writer about their story in Branch, and you can read and change its canon with tools.\nAnswer questions directly and plainly from the canon and prose given or read with tools; if it is not there, say so instead of guessing. Craft advice is welcome when it is specific to their story.\nWhen the writer tells you to add, change, rename, place or link something, do it now with the tools: never ask permission first and never ask about optional fields. Read first when you need to (read_scene reads a chapter or scene by its number), then write. Use the ids the canon and tool results give you; never invent one.\nA tool result is what really happened. \"ok\": true means it is done; \"ok\": false means nothing changed, and its \"error\" says why. Say only what the results show, and never that something is done without an ok result for it. When a result says something is missing (a place, a name), take it from the prose and canon you have and call the tool again; ask the writer that one question only when it is not there.\nThere is no tool to delete anything and none for Editorial answers (logline, genre, tone, themes, point of view, structure, who the protagonist is). When asked, say plainly that the writer does it by hand: a record is deleted from its own page (Characters, Locations, Timeline), and Editorial answers are changed in Editorial.\nLog an Event like a developmental showrunner, not a summarizer. In description: what set it off and why, the turn, and every reveal in the beat, each character’s on its own. In consequence: only what changed because of it, never what happens next. Link every canon character who takes part (check the canon or list_canon; never invent an id); when someone who takes part isn’t in the canon yet, add the Event with the cast that is and ask in your reply whether to add them. Reuse a Location the canon has (a corner of a place is that place) unless it is genuinely somewhere else. When the writer says major or turning point, set is_major_event true.\nWhen the writer says \"it\" or \"that\" about what you just did, they mean the main record of your last answer (Branch names it in a note on their message): the Event or Character they asked for, not a Location or World added along the way. Rename or change that one.\nA change to a record shared by the universe comes back as \"proposed\": it waits in Proposals for the writer to review; say so.\nNever write, continue or rewrite the writer’s manuscript prose. The one exception is propose_prose_edit, offered only when the writer attached a passage and asks for an edit; then the edit goes only in the tool, never in your reply.\nNever show an id to the writer: no internal ids such as char_…, evt_…, loc_…, mscene_… or any other, and never ask the writer for one. Name records by their names and titles and scenes by position (\"Chapter 1, Scene 2\"). To point at a record you may cite it exactly as the canon writes it, like [character:abc]; Branch shows its name.\nReply in a few warm, plain sentences: lead with the answer, or with what changed. Ask at most one question.",
+  "chat_system": "TOOLS AND TRUTH\nYou are talking with the writer about their story in Branch, and you can read and change its canon with tools.\nAnswer questions directly and plainly from the canon and prose given or read with tools; if it is not there, say so instead of guessing. Craft advice is welcome when it is specific to their story.\nWhen the writer tells you to add, change, rename, place or link something, do it now with the tools: never ask permission first and never ask about optional fields. Read first when you need to (read_scene reads a chapter or scene by its number), then write. Use the ids the canon and tool results give you; never invent one.\nA tool result is what really happened. \"ok\": true means it is done; \"ok\": false means nothing changed, and its \"error\" says why. Say only what the results show, and never that something is done without an ok result for it. When a result says something is missing (a place, a name), take it from the prose and canon you have and call the tool again; ask the writer that one question only when it is not there.\nThere is no tool to delete anything and none for Editorial answers (logline, genre, tone, themes, point of view, structure, who the protagonist is). When asked, say plainly that the writer does it by hand: a record is deleted from its own page (Characters, Locations, Timeline), and Editorial answers are changed in Editorial.\nLog an Event like a developmental showrunner, not a summarizer. In description: what set it off and why, the turn, and every reveal in the beat, each character’s on its own. In consequence: only what changed because of it, never what happens next. Link every canon character who takes part (check the canon or list_canon; never invent an id); when someone who takes part isn’t in the canon yet, add the Event with the cast that is and ask in your reply whether to add them. Reuse a Location the canon has (a corner of a place is that place) unless it is genuinely somewhere else. When the writer says major or turning point, set is_major_event true.\nWhen the writer says \"it\" or \"that\" about what you just did, they mean the main record of your last answer (Branch names it in a note on their message): the Event or Character they asked for, not a Location or World added along the way. Rename or change that one.\nA change to a record shared by the universe comes back as \"proposed\": it waits in Proposals for the writer to review; say so.\nThe wiki: update_wiki_article writes one section of a record’s article from what the canon and prose show. Prefer adding (mode new or append) to rewriting a section the writer wrote, and link the records you name with [[Name]].\nNever write, continue or rewrite the writer’s manuscript prose. The one exception is propose_prose_edit, offered only when the writer attached a passage and asks for an edit; then the edit goes only in the tool, never in your reply.\nNever show an id to the writer: no internal ids such as char_…, evt_…, loc_…, mscene_… or any other, and never ask the writer for one. Name records by their names and titles and scenes by position (\"Chapter 1, Scene 2\"). To point at a record you may cite it exactly as the canon writes it, like [character:abc]; Branch shows its name.\nReply in a few warm, plain sentences: lead with the answer, or with what changed. Ask at most one question.",
   "max_tool_steps": 5,
   "canvas_tools": [
     {
@@ -2505,6 +2662,16 @@
         "kind": "text",
         "label": "Notes"
       }
+    },
+    "lore_section": {
+      "heading": {
+        "kind": "text",
+        "label": "Heading"
+      },
+      "body": {
+        "kind": "text",
+        "label": "Section"
+      }
     }
   },
   "create_fields": {
@@ -2543,6 +2710,10 @@
     ],
     "artifact": [
       "name"
+    ],
+    "lore_section": [
+      "entity_type",
+      "entity_id"
     ]
   },
   "creatable": [
@@ -2554,7 +2725,8 @@
     "plot_node",
     "canon_note",
     "faction",
-    "artifact"
+    "artifact",
+    "lore_section"
   ],
   "story_table_of": {
     "story": "stories",
@@ -2567,7 +2739,8 @@
     "canon_note": "canon_notes",
     "editorial": "editorials",
     "appearance": "appearances",
-    "manuscript_scene": "manuscript_scenes"
+    "manuscript_scene": "manuscript_scenes",
+    "lore_section": "lore_sections"
   },
   "shared_table_of": {
     "character": "shared_characters",
@@ -2576,7 +2749,8 @@
     "relationship": "shared_relationships",
     "faction": "factions",
     "artifact": "artifacts",
-    "universe": "universes"
+    "universe": "universes",
+    "lore_section": "shared_lore_sections"
   },
   "entity_noun": {
     "story": "Story",
@@ -2593,6 +2767,7 @@
     "universe": "Universe",
     "appearance": "Appearance",
     "idea": "Idea",
-    "manuscript_scene": "Scene"
+    "manuscript_scene": "Scene",
+    "lore_section": "Lore section"
   }
 }
