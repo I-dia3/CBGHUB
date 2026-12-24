@@ -41,8 +41,9 @@ from app.api.v1.customer_deps import (
     customer_origin_guard,
     set_customer_cookies,
 )
+from app.api.v1.sync_deps import MePrincipal, me_principal
 from app.context import AppContext
-from app.db.models import AuthSession, CreatorStamp, LicensedDevice, User
+from app.db.models import AppRegistry, AuthSession, CreatorStamp, LicensedDevice, User
 from app.domain.entitlement import Entitlement, evaluate
 from app.errors import ApiError
 from app.security.return_to import safe_return_to
@@ -118,6 +119,17 @@ async def _stamp(session: AsyncSession, user: User) -> CreatorStamp | None:
 
 def _user_entitlement(ctx: AppContext, user: User) -> Entitlement:
     return evaluate(user, None, None, ctx.clock.now(), past_due_grace=ctx.past_due_grace)
+
+
+async def _entitlement_for(
+    ctx: AppContext, session: AsyncSession, user: User, device: LicensedDevice | None
+) -> Entitlement:
+    """With a device (the desktop's Bearer), the device and its app count too, so a revoked
+    device or a disabled app shows in ``/me`` as it does on sync."""
+    if device is None:
+        return _user_entitlement(ctx, user)
+    app = await session.get(AppRegistry, device.app_id)
+    return evaluate(user, device, app, ctx.clock.now(), past_due_grace=ctx.past_due_grace)
 
 
 # ---------------------------------------------------------------- auth ------
@@ -250,7 +262,7 @@ async def oauth_flagged(provider: str, ctx: AppContext = Depends(get_ctx)) -> Re
 # ------------------------------------------------------------------ me ------
 
 
-async def _me(ctx: AppContext, session: AsyncSession, user: User) -> MeOut:
+async def _me(ctx: AppContext, session: AsyncSession, user: User, device: LicensedDevice | None = None) -> MeOut:
     devs = (
         await session.scalars(
             select(LicensedDevice).where(LicensedDevice.user_id == user.id).order_by(LicensedDevice.activated_at)
@@ -259,7 +271,7 @@ async def _me(ctx: AppContext, session: AsyncSession, user: User) -> MeOut:
     return MeOut(
         user=user_out(user),
         creator_stamp=stamp_out(await _stamp(session, user)),
-        entitlement=ent_out(_user_entitlement(ctx, user)),
+        entitlement=ent_out(await _entitlement_for(ctx, session, user, device)),
         devices=[device_out(d) for d in devs],
         support_email=ctx.settings.cbg_support_email,
     )
@@ -267,11 +279,12 @@ async def _me(ctx: AppContext, session: AsyncSession, user: User) -> MeOut:
 
 @api.get("/me", response_model=MeOut)
 async def me(
-    principal: CustomerPrincipal = Depends(current_customer),
+    principal: MePrincipal = Depends(me_principal),
     ctx: AppContext = Depends(get_ctx),
     session: AsyncSession = Depends(get_session),
 ) -> MeOut:
-    return await _me(ctx, session, principal.user)
+    # Branch Phase 15 P1: the desktop's device Bearer as well as the web's cookie session
+    return await _me(ctx, session, principal.user, principal.device)
 
 
 @api.patch("/me", response_model=MeOut, dependencies=[Depends(customer_csrf)])
