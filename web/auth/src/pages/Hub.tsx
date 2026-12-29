@@ -257,6 +257,22 @@ function Devices({ devices, supportEmail, onChange }: { devices: Device[]; suppo
           {message.text}
         </Alert>
       ) : null}
+      {/* Branch's updates are installed by hand (Branch docs/releases.md). branch://update brings the installed Branch
+          forward, which saves the work and starts the download; the page has the download for a new computer. */}
+      <h3>Branch for Windows</h3>
+      <p>Update Branch on the computer you're using now. It saves your work first.</p>
+      <p>
+        <a className="button" href="branch://update" data-testid="branch-update">
+          Update Branch
+        </a>
+      </p>
+      <p className="muted small">
+        Not installed here, or nothing opened?{" "}
+        <a href="https://branch.createbegreat.com/desktop/" data-testid="branch-download">
+          Download Branch for Windows
+        </a>
+        .
+      </p>
       <p className="muted small" data-testid="offline-note">
         You can remove up to two devices every 30 days. A removed computer that stays offline keeps working until its
         current license expires (at most 14 days). Need more? Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.

@@ -73,6 +73,8 @@ test("device unlink needs the password and explains the offline lease", async ({
   await signIn(page, c.email);
   await page.goto(`http://cbg.localhost:${PORT}/hub/devices`);
   await expect(page.getByTestId("offline-note")).toContainText("at most 14 days");
+  await expect(page.getByTestId("branch-update")).toHaveAttribute("href", "branch://update");
+  await expect(page.getByTestId("branch-download")).toHaveAttribute("href", "https://branch.createbegreat.com/desktop/");
   await page.getByTestId("unlink-start").click();
   await page.getByLabel(/Confirm your password/).fill("not my password");
   await page.getByRole("button", { name: "Unlink device" }).click();
