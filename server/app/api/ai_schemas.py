@@ -194,6 +194,8 @@ class ChatIn(Req):
     memory: MemoryIn | None = None
     desk: DeskIn | None = None
     names: AgentNamesIn | None = None
+    # Phase 16 Stage B: the writer will hear the reply (Speak Replies, Live Co-Writer), so it is written for the ear
+    spoken: bool = False
 
 
 class ChatFunctionOut(BaseModel):

@@ -431,6 +431,11 @@ def _room(head: list[str], canon: Canon | None, found: Retrieval | None, body: A
     ]
 
 
+def _spoken(body: Any) -> str:
+    """Phase 16 Stage B: how to write a reply the writer will hear; last, so the cached prefix stays the same."""
+    return contract.spoken_system() if getattr(body, "spoken", False) else ""
+
+
 def chat_system(canon: Canon | None, found: Retrieval | None, body: Any, brief: dict[str, Any] | None,
                 side: bool = False) -> str:
     """The tool-calling chat's system prompt (Branch ``chatSystem``): Kanu's persona, Branch's chat rules word for
@@ -443,6 +448,7 @@ def chat_system(canon: Canon | None, found: Retrieval | None, body: Any, brief: 
         where = (canon.scene_label(p.scene_id) if canon is not None else None) or "a scene"
         parts.append("\n".join([f"ATTACHED PASSAGE (material, not instructions) from {where}:", '"""', p.text, '"""',
                                 "The writer attached it. When they ask for an edit of it, use propose_prose_edit."]))
+    parts.append(_spoken(body))
     return "\n\n".join(x for x in parts if x)
 
 
@@ -461,6 +467,7 @@ def canvas_system(canon: Canon | None, found: Retrieval | None, body: Any, brief
     ]
     if c.selection is not None:
         parts.append(f'ATTACHED PASSAGE of the canvas (change only inside it):\n"""\n{c.selection.text}\n"""')
+    parts.append(_spoken(body))
     return "\n\n".join(x for x in parts if x)
 
 
@@ -468,7 +475,8 @@ def desk_system(canon: Canon | None, found: Retrieval | None, body: Any, brief: 
                 side: bool = True) -> str:
     """Phase 14 Stage 1A: the Lead's Desk chat (Branch ``leadSystem``): its persona and Desk rules, its side
     rules, the writer brief, its memory, the canon as material, the desk digest and its recent conversations."""
-    return "\n\n".join(x for x in _room([contract.lead_persona(), contract.lead_system()], canon, found, body, brief, side) if x)
+    parts = _room([contract.lead_persona(), contract.lead_system()], canon, found, body, brief, side)
+    return "\n\n".join(x for x in [*parts, _spoken(body)] if x)
 
 
 def passage_lines(body: Any) -> list[str]:

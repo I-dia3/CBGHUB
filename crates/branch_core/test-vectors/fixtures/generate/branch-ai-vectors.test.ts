@@ -15,7 +15,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { PERSONA, PERSONA_VERSION } from './services/assistant/persona';
+import { PERSONA, PERSONA_VERSION, SPOKEN_SYSTEM } from './services/assistant/persona';
 import { DIRECTNESS_NOTE } from './services/assistant/directness';
 import { AGENT_CHOICES, KANU_NAME, SANDBOX_AGENT_NAME } from './services/assistant/agents';
 import { LEAD_PERSONA, LEAD_PERSONA_VERSION, LEAD_SYSTEM, SIDE_SYSTEM } from './services/assistant/agentPrompts';
@@ -81,8 +81,8 @@ const TEXTS = [
 const VALUES: unknown[] = ['A secret twin', ['memory', 'Loss'], ['a', 'b c'], null, undefined, 42, 3.5, '', 'Quote "this"'];
 
 it('writes the Branch AI contract and vectors', () => {
-  expect(PERSONA_VERSION).toBe(3);
-  expect(LEAD_PERSONA_VERSION).toBe(1);
+  expect(PERSONA_VERSION).toBe(4);
+  expect(LEAD_PERSONA_VERSION).toBe(2);
   const normalizeCases = [...TEXTS, ...VALUES.filter((v) => typeof v !== 'string')].map((v) => ({
     input: v === undefined ? { undefined: true } : v,
     normalized: normalize(v),
@@ -166,6 +166,8 @@ it('writes the Branch AI contract and vectors', () => {
         branch_commit: process.env.BRANCH_COMMIT ?? 'c0c8aaf',
         persona_version: PERSONA_VERSION,
         persona: PERSONA,
+        // Phase 16 Stage B: added last to a chat whose reply will be read aloud
+        spoken_system: SPOKEN_SYSTEM,
         directness_note: DIRECTNESS_NOTE,
         wire_schema: WIRE_SCHEMA,
         findings_schema: FINDINGS_SCHEMA,

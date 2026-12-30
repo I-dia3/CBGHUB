@@ -58,7 +58,7 @@ DESK = {"notes": [{"author": "Boss → you", "status": "pinned", "age": "1h", "t
 
 def test_the_contract_names_the_agents_and_pins_the_leads_tools_without_a_canon_tool():
     c = contract.contract()
-    assert c["persona_version"] == 3 and c["lead_persona_version"] == 1
+    assert c["persona_version"] == 4 and c["lead_persona_version"] == 2
     assert contract.agent_name("kanu") == "Kanu" and contract.agent_name("lead") in contract.lead_persona()
     assert contract.agent_name("lead") in contract.persona()  # persona v3: Kanu knows its colleague
     # Phase 14 Stage 1B (intended change): the notebook tools follow write_canvas

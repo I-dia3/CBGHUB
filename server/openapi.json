@@ -2250,6 +2250,11 @@
             ],
             "title": "Send Brief"
           },
+          "spoken": {
+            "default": false,
+            "title": "Spoken",
+            "type": "boolean"
+          },
           "story_id": {
             "anyOf": [
               {

@@ -27,8 +27,10 @@ CONTRACT_PATH = Path(__file__).with_name("branch_contract.json")
 
 # sha256(JCS(part)) for the versions this gateway supports.
 PINNED: dict[str, str] = {
-    # Persona v3 (Phase 14 Stage 1A): Kanu, the canon showrunner, with the Lead as its colleague
-    "persona": "23cbfa7765e1604f09ea4d4e7a2164064f9efa8d64c26f2c02b2873e6c24caea",
+    # Persona v4 (Phase 16 Stage B): v3 (Kanu, the canon showrunner, with the Lead as its colleague) and how it talks
+    "persona": "da3af9077471f65a72aac1bb71a5aec286ed6e2ff047a0f270219d3ccbcb6a9e",
+    # Phase 16 Stage B: added last to a chat whose reply the writer will hear
+    "spoken_system": "538a39b2aec74431b1f3352c646dec37e9150b3bb43668be20cbf47212babdf8",
     "wire_schema": "6d101c929e2b0d0aae1574428fb2576a39b5626447228b5b4361ac9144cd38ca",
     "findings_schema": "2583fcb1e000dd7b104fc63e565ef511fdc14abdcc1e8dc10b2de67b7ea04b4c",
     # Phase 13 Stage 3: WIRE_SCHEMA plus commands, prose_edits and proposal evidence (Branch COMMAND_WIRE_SCHEMA)
@@ -51,7 +53,7 @@ PINNED: dict[str, str] = {
     "agent_names": "6870a488267da7df3e1b3d4f39bb5b2d6c520618cd3f13fd4cd7ff75186c94c5",
     # Phase 16 Stage B (P1): the names a writer may choose for each agent, the default first
     "agent_choices": "76c752795562a17717c0dde46dc4b0f3bb2fd4d562fd6872eda515ec82e16982",
-    "lead_persona": "49dfdc4c50a58fd1695af279e07870b9c58ead3eee66d81c0abda626938a3745",
+    "lead_persona": "54fa3e0d0033c98034b676cf5e1d6306388f267350fb1d0744efe9275249596c",
     "lead_system": "8a9db58799b48604dbbace53e7f0865b08d78e19fae5bae3b84b94219cac059e",
     "side_system": "b7517a15074cbd219d07e6e3c52c411bfc98e066721c1a0633e613cfb625a686",
     "side_tools": "73a8db41e9f27589e934ed7c8c764505b6c6fcc4b56c0e051f3f53e3970319ae",
@@ -92,10 +94,10 @@ class ContractDrift(RuntimeError):
 @cache
 def contract() -> dict[str, Any]:
     data = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
-    # Persona v3 (Phase 14 Stage 1A); the Lead's persona v1
-    if data.get("persona_version") != 3:
+    # Persona v4 and the Lead's persona v2 (Phase 16 Stage B: warmer; every earlier rule word for word)
+    if data.get("persona_version") != 4:
         raise ContractDrift("unsupported Branch PERSONA version")
-    if data.get("lead_persona_version") != 1:
+    if data.get("lead_persona_version") != 2:
         raise ContractDrift("unsupported Branch LEAD_PERSONA version")
     for part, pin in PINNED.items():
         if canonical_hash(data[part]) != pin:
@@ -105,6 +107,11 @@ def contract() -> dict[str, Any]:
 
 def persona() -> str:
     return contract()["persona"]
+
+
+def spoken_system() -> str:
+    """Phase 16 Stage B: added last to a chat request whose reply the writer will hear."""
+    return str(contract()["spoken_system"])
 
 
 def directness_note(level: str | None) -> str:
