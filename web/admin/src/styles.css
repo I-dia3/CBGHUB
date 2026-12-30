@@ -4,7 +4,7 @@
   --line: #e2e5eb;
   --bg: #f5f6f8;
   --panel: #ffffff;
-  --accent: #2f5bd3;
+  --accent: #2a5c8a;
   --danger: #b4232a;
   --ok: #17603a;
   --warn: #8a5200;
@@ -27,11 +27,12 @@ h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
 .warn { color: var(--warn); }
 .error { color: var(--danger); }
 
-.top { display: flex; align-items: center; gap: 2rem; padding: 0.7rem 1.5rem; background: #161a24; color: #fff; }
-.top .logo { letter-spacing: 0.03em; }
+.top { display: flex; align-items: center; gap: 2rem; padding: 0.7rem 1.5rem; background: #111a2e; color: #fff; }
+.top .logo { letter-spacing: 0.03em; display: flex; align-items: center; gap: 0.6rem; color: #f1e6cc; }
+.top .logo img { width: 30px; height: 30px; }
 .top nav { display: flex; gap: 1rem; flex: 1; }
 .top nav a { color: #c9d2ea; text-decoration: none; padding: 0.25rem 0.1rem; border-bottom: 2px solid transparent; }
-.top nav a.active { color: #fff; border-bottom-color: #8fb0ff; }
+.top nav a.active { color: #fff; border-bottom-color: #c6a15b; }
 .who { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
 .role { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: 4px; background: #33405e; }
 .role.r-super_admin { background: #7a2d2d; }
@@ -95,6 +96,6 @@ input:disabled, select:disabled { background: #f0f1f4; color: var(--muted); }
 .dialog textarea { width: 100%; resize: vertical; }
 .audit-result { border-top: 1px solid var(--line); padding-top: 0.5rem; }
 
-.login { min-height: 100vh; display: grid; place-items: center; background: #161a24; }
+.login { min-height: 100vh; display: grid; place-items: center; background: #111a2e; }
 .login .panel { width: min(24rem, 92vw); display: grid; gap: 0.9rem; }
 .login h1 { margin: 0; }

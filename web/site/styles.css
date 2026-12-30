@@ -1,12 +1,20 @@
+@import "@fontsource/cormorant-garamond/latin-600.css";
+@import "@fontsource-variable/inter/wght.css";
+
+/* Brand identity (December 2026): Royal Navy #111a2e, Parchment #f1e6cc, Burgundy #7a1f35, Emerald #1f6f5c,
+   Sapphire #2a5c8a, Antique Gold #c6a15b. Cormorant Garamond headlines, Inter for everything else. */
 :root {
-  --ink: #1d1b26;
-  --muted: #6b6878;
-  --line: #e4e1ec;
-  --bg: #f6f4fa;
+  --ink: #111a2e;
+  --muted: #575a68;
+  --line: #e0d3b4;
+  --bg: #faf4e6;
   --card: #ffffff;
-  --accent: #5b3cc4;
-  --accent-ink: #ffffff;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --accent: #2a5c8a;
+  --button: #111a2e;
+  --button-ink: #f1e6cc;
+  --field: #857a61;
+  --headline: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.6;
@@ -18,32 +26,41 @@ a { color: var(--accent); }
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
 
-.top { max-width: 64rem; margin: 0 auto; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.top .logo { font-weight: 700; letter-spacing: 0.02em; text-decoration: none; font-size: 1.15rem; }
+.top { background: #111a2e; }
+.top .bar { max-width: 64rem; margin: 0 auto; padding: 0.9rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.top .logo img { display: block; height: 56px; width: auto; }
 .top nav { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.top nav a:not(.button) { color: var(--ink); text-decoration: none; }
+.top nav a:not(.button) { color: #f1e6cc; text-decoration: none; }
+.top nav a:not(.button):hover { color: #c6a15b; }
+.top .button { background: #c6a15b; color: #111a2e; }
+.top a:focus-visible { outline: 2px solid #f1e6cc; outline-offset: 3px; }
 
-.button { display: inline-block; font-weight: 600; padding: 0.7rem 1.1rem; border-radius: 10px; background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+.button { display: inline-block; font-weight: 600; padding: 0.7rem 1.1rem; border-radius: 10px; background: var(--button); color: var(--button-ink); text-decoration: none; }
 .button.small { padding: 0.45rem 0.8rem; }
 .button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .link { margin-left: 1rem; }
 
 .hero { padding: 4rem 0 2.5rem; max-width: 44rem; }
-.hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; margin: 0 0 1rem; }
+h1, h2, h3 { font-family: var(--headline); font-weight: 600; line-height: 1.2; }
+h2 { font-size: 1.9rem; }
+.tagline { font-family: var(--headline); font-weight: 600; font-size: 1.35rem; color: var(--accent); margin: 0 0 0.75rem; }
+.hero h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.1; margin: 0 0 1rem; }
 .lede { font-size: 1.15rem; color: var(--muted); }
 .cta { margin-top: 1.5rem; }
 
 .pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; margin: 1rem 0 3rem; }
 .pillars article, .plan, .feature, .legal { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem; }
-.pillars h2 { font-size: 1.15rem; margin-top: 0; }
+.pillars h2 { font-size: 1.5rem; margin-top: 0; }
 
 .feature { margin-bottom: 3rem; }
+.feature .title { display: flex; align-items: center; gap: 1rem; margin: 0; }
+.feature .title img { width: 72px; height: 72px; border-radius: 16px; }
 .features { padding-left: 1.2rem; }
 .features li { margin: 0.4rem 0; }
 
 .plans { margin-bottom: 3rem; }
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; }
-.plan h3 { margin-top: 0; font-size: 1.3rem; }
+.plan h3 { margin-top: 0; font-size: 1.6rem; }
 .plan ul { padding-left: 1.2rem; }
 
 .faq details { border-bottom: 1px solid var(--line); padding: 0.75rem 0; }
@@ -51,7 +68,7 @@ a { color: var(--accent); }
 
 .legal { max-width: 46rem; margin: 2rem auto; }
 .legal h1 { margin-top: 0; }
-.legal h2 { font-size: 1.1rem; margin-top: 1.75rem; }
+.legal h2 { font-size: 1.4rem; margin-top: 1.75rem; }
 .legal table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 .legal th, .legal td { text-align: left; border-bottom: 1px solid var(--line); padding: 0.5rem 0.4rem; vertical-align: top; }
 .notice { background: #fff4dd; color: #7a4b00; border-radius: 8px; padding: 0.6rem 0.8rem; }
@@ -60,6 +77,6 @@ a { color: var(--accent); }
 .foot nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
 
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #ecebf2; --muted: #a29fb2; --line: #34313f; --bg: #15141b; --card: #1d1c25; --accent: #9b84f0; --accent-ink: #15141b; }
+  :root { --ink: #f1e6cc; --muted: #b9b5a8; --line: #33405f; --bg: #111a2e; --card: #18233d; --accent: #d4b272; --button: #c6a15b; --button-ink: #111a2e; --field: #7f8aa6; }
   .notice { background: #3a2c10; color: #f4c879; }
 }

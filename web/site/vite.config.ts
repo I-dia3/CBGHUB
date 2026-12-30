@@ -42,11 +42,15 @@ function plansTable(): string {
 function staticPartials(): Plugin {
   return {
     name: "cbg-static-partials",
-    transformIndexHtml: (html) =>
-      html
-        .replace("<!-- @header -->", partial("header.html"))
-        .replace("<!-- @footer -->", partial("footer.html"))
-        .replace("<!-- @plans -->", plansTable()),
+    // "pre": the pictures in the partials are built and hashed like the page's own
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html) =>
+        html
+          .replace("<!-- @header -->", partial("header.html"))
+          .replace("<!-- @footer -->", partial("footer.html"))
+          .replace("<!-- @plans -->", plansTable()),
+    },
   };
 }
 
@@ -57,6 +61,7 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
     modulePreload: false,
+    assetsInlineLimit: 0, // img-src is 'self': no data: pictures
     rollupOptions: {
       input: {
         index: resolve(here, "index.html"),

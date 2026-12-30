@@ -11,6 +11,7 @@ import { Audit } from "./pages/Audit";
 import { Login } from "./pages/Login";
 import { UserDetail } from "./pages/UserDetail";
 import { Users } from "./pages/Users";
+import mark from "./img/mark-small.svg";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,7 +28,10 @@ function Layout() {
   return (
     <div className="app">
       <header className="top">
-        <strong className="logo">CBG Staff</strong>
+        <strong className="logo">
+          <img src={mark} alt="" width={30} height={30} />
+          CBG Staff
+        </strong>
         <nav>
           <NavLink to="/users">Users</NavLink>
           <NavLink to="/audit">Audit log</NavLink>

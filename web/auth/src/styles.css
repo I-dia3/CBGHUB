@@ -1,11 +1,19 @@
+@import "@fontsource/cormorant-garamond/latin-600.css";
+@import "@fontsource-variable/inter/wght.css";
+
+/* Brand identity (December 2026): Royal Navy #111a2e, Parchment #f1e6cc, Burgundy #7a1f35, Emerald #1f6f5c,
+   Sapphire #2a5c8a, Antique Gold #c6a15b. Cormorant Garamond headlines, Inter for everything else. */
 :root {
-  --ink: #1d1b26;
-  --muted: #6b6878;
-  --line: #e4e1ec;
-  --bg: #f6f4fa;
+  --ink: #111a2e;
+  --muted: #575a68;
+  --line: #e0d3b4;
+  --bg: #faf4e6;
   --card: #ffffff;
-  --accent: #5b3cc4;
-  --accent-ink: #ffffff;
+  --accent: #2a5c8a;
+  --button: #111a2e;
+  --button-ink: #f1e6cc;
+  --field: #857a61;
+  --headline: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --ok-bg: #e8f6ee;
   --ok-ink: #17603a;
   --warn-bg: #fff4dd;
@@ -14,7 +22,7 @@
   --err-ink: #8a1c1c;
   --info-bg: #ecf1fd;
   --info-ink: #1f3f86;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.5;
@@ -24,12 +32,14 @@
 body { margin: 0; }
 
 .shell { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; gap: 1.25rem; }
-.brand .logo { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; color: var(--accent); text-decoration: none; }
+.brand .logo { display: block; background: #111a2e; border-radius: 14px; padding: 0.9rem 1.4rem; }
+.brand .logo img { display: block; height: 72px; width: auto; }
 .card { width: 100%; max-width: 30rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2rem; box-shadow: 0 1px 2px rgb(0 0 0 / 4%); }
 .foot { color: var(--muted); font-size: 0.85rem; }
 
-h1 { font-size: 1.4rem; margin: 0 0 1rem; }
-h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+h1, h2 { font-family: var(--headline); font-weight: 600; line-height: 1.2; }
+h1 { font-size: 2rem; margin: 0 0 1rem; }
+h2 { font-size: 1.35rem; margin: 1.5rem 0 0.5rem; }
 .lede { color: var(--muted); margin-top: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
@@ -38,12 +48,12 @@ code, .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 .form { display: grid; gap: 1rem; }
 .field { display: grid; gap: 0.3rem; font-weight: 500; }
 .field small { color: var(--muted); font-weight: 400; }
-input, select { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+input, select { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--field); border-radius: 8px; background: #fff; }
 input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; }
 
 button, .button {
   font: inherit; font-weight: 600; padding: 0.65rem 1rem; border-radius: 8px; border: 0;
-  background: var(--accent); color: var(--accent-ink); cursor: pointer; text-decoration: none; text-align: center; display: inline-block;
+  background: var(--button); color: var(--button-ink); cursor: pointer; text-decoration: none; text-align: center; display: inline-block;
 }
 button:disabled { opacity: 0.6; cursor: progress; }
 button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); margin-top: 1.5rem; }
@@ -73,12 +83,11 @@ a { color: var(--accent); }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #ecebf2; --muted: #a29fb2; --line: #34313f; --bg: #15141b; --card: #1d1c25;
-    --accent: #9b84f0; --accent-ink: #15141b;
+    --ink: #f1e6cc; --muted: #b9b5a8; --line: #33405f; --bg: #111a2e; --card: #18233d; --accent: #d4b272; --button: #c6a15b; --button-ink: #111a2e; --field: #7f8aa6;
     --ok-bg: #173323; --ok-ink: #9be0b8; --warn-bg: #3a2c10; --warn-ink: #f4c879;
     --err-bg: #3d1818; --err-ink: #f7b2b2; --info-bg: #1b2747; --info-ink: #b7c9f7;
   }
-  input, select { background: #15141b; color: var(--ink); }
+  input, select { background: #111a2e; color: var(--ink); }
 }
 
 /* Phase 05: Creators' Hub */

@@ -38,7 +38,7 @@ build-backend = "setuptools.build_meta"
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["py.typed"]
+app = ["py.typed", "assets/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

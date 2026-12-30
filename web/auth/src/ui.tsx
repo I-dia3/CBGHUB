@@ -1,13 +1,14 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { ApiError } from "./api";
+import lockup from "./img/lockup-on-dark.svg";
 
 export function Shell({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className="shell">
       <header className="brand">
         <a href="/" className="logo">
-          CreateBeGreat
+          <img src={lockup} alt="CreateBeGreat" width={176} height={72} />
         </a>
       </header>
       <main className={wide ? "card wide" : "card"}>
