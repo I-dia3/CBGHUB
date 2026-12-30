@@ -2,7 +2,7 @@
 wire schema; Stage 3b, ``950948f``, the command extra fields and rules; the tool-calling chat its tools and rules;
 Stage 4, Fit & Ripple's schema and task; Phase 14 Stage 1, the Co-Writing Canvas's tools and rules; Stage 1A, the
 Writers' Room: persona v3, the Lead's persona and Desk rules, the side tools, recall and their caps; Stage 1C, Send to
-Kanu's stage_passage: placement only),
+Kanu's stage_passage: placement only; Phase 16 Stage B, the names a writer may choose for each agent),
 generated from Branch's
 own TypeScript into ``branch_contract.json`` (see
 ``crates/branch_core/test-vectors/fixtures/generate/branch-ai-vectors.test.ts``).
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -48,6 +49,8 @@ PINNED: dict[str, str] = {
     # persona v1 and Desk rules, each agent's side rules, the side tools and the ones only the Lead has, recall_memory,
     # the Lead's own tools (the reads, recall, write_canvas: never a canon tool), and the side and memory caps
     "agent_names": "6870a488267da7df3e1b3d4f39bb5b2d6c520618cd3f13fd4cd7ff75186c94c5",
+    # Phase 16 Stage B (P1): the names a writer may choose for each agent, the default first
+    "agent_choices": "76c752795562a17717c0dde46dc4b0f3bb2fd4d562fd6872eda515ec82e16982",
     "lead_persona": "49dfdc4c50a58fd1695af279e07870b9c58ead3eee66d81c0abda626938a3745",
     "lead_system": "8a9db58799b48604dbbace53e7f0865b08d78e19fae5bae3b84b94219cac059e",
     "side_system": "b7517a15074cbd219d07e6e3c52c411bfc98e066721c1a0633e613cfb625a686",
@@ -190,6 +193,28 @@ def canvas_max_words() -> int:
 def agent_name(agent: str) -> str:
     """The name the writer knows an agent by (Branch's own words; the platform never names one itself)."""
     return str(contract()["agent_names"][agent])
+
+
+def names_supported(names: dict[str, str]) -> bool:
+    """Phase 16 Stage B: every name is one Branch lets the writer choose for that agent."""
+    choices = contract()["agent_choices"]
+    return all(name in choices[agent] for agent, name in names.items())
+
+
+def in_names(text: str, names: dict[str, str] | None) -> str:
+    """Branch's (or the platform's) own words with the names the writer chose for Kanu and the Lead (Branch
+    ``inNames``). Only ever given prompt text, never the writer's canon, words or memory: a character may be called
+    Kanu too."""
+    swap = {agent_name(a): n for a, n in (names or {}).items() if n != agent_name(a)}
+    if not swap:
+        return text
+    return re.sub(r"\b(?:" + "|".join(map(re.escape, swap)) + r")\b", lambda m: swap[m[0]], text)
+
+
+def tool_in_names(tool: dict[str, Any], names: dict[str, str] | None) -> dict[str, Any]:
+    """An offered tool with its description in the chosen names (only the model reads it; Branch sends the pinned one)."""
+    fn = tool["function"]
+    return {**tool, "function": {**fn, "description": in_names(fn["description"], names)}}
 
 
 def lead_persona() -> str:

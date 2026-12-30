@@ -8,8 +8,9 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from app.ai import contract
 from app.api.schemas import Req
 
 BranchId = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_.:-]+$")]
@@ -31,6 +32,19 @@ class CanonRefIn(Req):
     entity_id: BranchId
 
 
+class AgentNamesIn(Req):
+    """Phase 16 Stage B: the names the writer chose for their colleagues, so an agent calls itself (and the other) by
+    them. Only the pinned contract's ``agent_choices`` are accepted; left out, the defaults."""
+    kanu: Annotated[str, StringConstraints(min_length=1, max_length=20)] | None = None
+    lead: Annotated[str, StringConstraints(min_length=1, max_length=20)] | None = None
+
+    @model_validator(mode="after")
+    def _known(self) -> AgentNamesIn:
+        if not contract.names_supported(self.model_dump(exclude_none=True)):
+            raise ValueError("not a name Branch offers for this agent")
+        return self
+
+
 class _AiBase(Req):
     project_id: uuid.UUID
     story_id: BranchId | None = None
@@ -43,6 +57,7 @@ class _AiBase(Req):
     send_brief: bool | None = None
     recent_rejections: Annotated[list[Fingerprint], Field(max_length=500)] = []
     client_revision: Annotated[int, Field(ge=0)] | None = None
+    names: AgentNamesIn | None = None
 
 
 class ThreadTurnIn(Req):
@@ -178,6 +193,7 @@ class ChatIn(Req):
     agent: Literal["kanu", "lead"] = "kanu"
     memory: MemoryIn | None = None
     desk: DeskIn | None = None
+    names: AgentNamesIn | None = None
 
 
 class ChatFunctionOut(BaseModel):

@@ -1576,6 +1576,17 @@ export interface components {
             subscription_status: string;
         };
         /**
+         * AgentNamesIn
+         * @description Phase 16 Stage B: the names the writer chose for their colleagues, so an agent calls itself (and the other) by
+         *     them. Only the pinned contract's ``agent_choices`` are accepted; left out, the defaults.
+         */
+        AgentNamesIn: {
+            /** Kanu */
+            kanu?: string | null;
+            /** Lead */
+            lead?: string | null;
+        };
+        /**
          * AiIndexOut
          * @description One cloud project's search index: state and counts only (no title, ids or content).
          */
@@ -1716,6 +1727,7 @@ export interface components {
             feature: string;
             /** Intent */
             intent: string;
+            names?: components["schemas"]["AgentNamesIn"] | null;
             passage?: components["schemas"]["PassageIn"] | null;
             /**
              * Project Id
@@ -2088,6 +2100,7 @@ export interface components {
              * @enum {string}
              */
             mode: "ask" | "canvas" | "desk";
+            names?: components["schemas"]["AgentNamesIn"] | null;
             passage?: components["schemas"]["PassageIn"] | null;
             /** Project Id */
             project_id?: string | null;
@@ -2250,6 +2263,7 @@ export interface components {
              * @default all
              */
             lens: ("contradiction" | "gap" | "logic" | "world" | "relationship") | "all";
+            names?: components["schemas"]["AgentNamesIn"] | null;
             /**
              * Project Id
              * Format: uuid

@@ -602,6 +602,40 @@
         "title": "AdminUserSummary",
         "type": "object"
       },
+      "AgentNamesIn": {
+        "additionalProperties": false,
+        "description": "Phase 16 Stage B: the names the writer chose for their colleagues, so an agent calls itself (and the other) by\nthem. Only the pinned contract's ``agent_choices`` are accepted; left out, the defaults.",
+        "properties": {
+          "kanu": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kanu"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead"
+          }
+        },
+        "title": "AgentNamesIn",
+        "type": "object"
+      },
       "AiIndexOut": {
         "description": "One cloud project's search index: state and counts only (no title, ids or content).",
         "properties": {
@@ -1030,6 +1064,16 @@
             "maxLength": 64,
             "title": "Intent",
             "type": "string"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentNamesIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "passage": {
             "anyOf": [
@@ -2163,6 +2207,16 @@
             "title": "Mode",
             "type": "string"
           },
+          "names": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentNamesIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "passage": {
             "anyOf": [
               {
@@ -2622,6 +2676,16 @@
             ],
             "default": "all",
             "title": "Lens"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentNamesIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "project_id": {
             "format": "uuid",

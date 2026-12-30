@@ -555,7 +555,8 @@ def test_contract_pins_match_branch():
     # Phase 14 Stage 1C (intended change): the contract is regenerated at Branch 6245b56 (stage_tool)
     # Phase 14 Stage 1D (intended change): the contract regenerated at Branch 11610a4
     # Phase 14 Stage 4 (intended change): regenerated at Branch ab12651 (Kanu's wiki tools; chat_tools, chat_system)
-    assert c["branch_commit"] == "ab12651" and c["persona_version"] == 3 and c["lead_persona_version"] == 1
+    # Phase 16 Stage B (intended change): regenerated at Branch ecd3abe (agent_choices is new; every other part is as it was)
+    assert c["branch_commit"] == "ecd3abe" and c["persona_version"] == 3 and c["lead_persona_version"] == 1
     assert contract.canvas_tool() == "write_canvas"
     assert contract.schema_kind(c["ripple_schema"]) == "ripple"
     assert contract.schema_kind(c["command_wire_schema"]) == "command"

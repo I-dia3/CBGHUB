@@ -15,6 +15,7 @@ import time
 import uuid
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import contract, fairuse, indexer, prompts
@@ -34,7 +35,7 @@ from app.ai.guard import (
 from app.ai.retriever import Retrieval, retrieve
 from app.ai.side import side_count, split_side
 from app.ai.upstream import ChatResult, UpstreamUnavailable, estimate_tokens
-from app.api.ai_schemas import AssistIn, ChatIn, ConsultIn, RetrieveIn
+from app.api.ai_schemas import AgentNamesIn, AssistIn, ChatIn, ConsultIn, RetrieveIn
 from app.context import AppContext
 from app.db.models import Project
 from app.errors import ApiError
@@ -219,6 +220,7 @@ async def assist_core(
 async def consult_core(
     ctx: AppContext, session: AsyncSession, canon: Canon, lenses: list[str], subjects: list[tuple[str, str]],
     brief: dict[str, Any] | None, writer_input: str | None, dropped: Dropped,
+    agent_names: dict[str, str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, int]:
     """Continuity Showrunner over every book: (findings, sources, input tokens, output tokens).
     Shared by live requests and background jobs. Raises UpstreamUnavailable."""
@@ -243,7 +245,7 @@ async def consult_core(
         )
         for src in found.sources(ordered=True):
             sources.setdefault((src["kind"], src.get("scene_id"), src.get("char_start"), src.get("ref")), src)
-        messages = prompts.consult_messages(canon, found, lens, brief, writer_input)
+        messages = prompts.consult_messages(canon, found, lens, brief, writer_input, agent_names)
         _cap_input(ctx, messages)
         prepared.append((lens, messages))
     gate = asyncio.Semaphore(max(1, ctx.settings.cbg_consult_parallel))
@@ -498,7 +500,8 @@ async def chat(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, body:
         messages = [{"role": "system", "content": system}, *client_messages]
         _cap_chat(ctx, messages, drafting)
         offered = contract.offered_tools(body.agent, body.mode)
-        tools = [offered[n] for n in names]
+        # Checked against the pins as Branch sent them; the model reads them with the names the writer chose
+        tools = [contract.tool_in_names(offered[n], prompts.names_of(body)) for n in names]
         final = rounds >= contract.max_tool_steps() or body.tool_choice == "none" or not tools
         try:
             res = await ctx.llm.chat_tools(spec.alias, messages, tools, tool_choice="none" if final else "auto",
@@ -563,7 +566,8 @@ async def consult(ctx: AppContext, session: AsyncSession, user_id: uuid.UUID, bo
         subjects = [(s.entity_type, s.entity_id) for s in body.subjects if canon.in_scope(s.entity_type, s.entity_id)]
         try:
             findings, sources, tokens_in, tokens_out = await consult_core(
-                ctx, session, canon, lenses, subjects, _brief(body, canon), body.writer_input, dropped)
+                ctx, session, canon, lenses, subjects, _brief(body, canon), body.writer_input, dropped,
+                prompts.names_of(body))
         except UpstreamUnavailable:
             await fairuse.record_usage(ctx, user_id, feature, errors=1)
             raise unavailable() from None
@@ -611,7 +615,7 @@ async def index_status(ctx: AppContext, session: AsyncSession, user_id: uuid.UUI
 # --------------------------------------------------------- OpenAI-compatible --
 
 
-def _validate_openai(ctx: AppContext, body: Any) -> tuple[str, str, list[dict[str, str]], int]:
+def _validate_openai(ctx: AppContext, body: Any) -> tuple[str, str, list[dict[str, str]], int, dict[str, str]]:
     if not isinstance(body, dict):
         raise unsupported("The request must be a JSON object.")
     alias = body.get("model")
@@ -634,13 +638,20 @@ def _validate_openai(ctx: AppContext, body: Any) -> tuple[str, str, list[dict[st
     mt = body.get("max_tokens") or body.get("max_completion_tokens") or ctx.settings.cbg_ai_max_output_tokens
     max_tokens = min(int(mt) if isinstance(mt, int) and mt > 0 else ctx.settings.cbg_ai_max_output_tokens,
                      ctx.settings.cbg_ai_max_output_tokens)
-    return alias, kind, messages, max_tokens
+    # Phase 16 Stage B: Branch's extension of the OpenAI body, the names the writer chose for the agents
+    names = body.get("names")
+    if names is not None:
+        try:
+            names = AgentNamesIn.model_validate(names).model_dump(exclude_none=True)
+        except ValidationError:
+            raise unsupported("Unknown names for the Assistant. Update Branch and try again.") from None
+    return alias, kind, messages, max_tokens, names or {}
 
 
 async def openai_chat(ctx: AppContext, user_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], Dropped, str]:
     """Contract-bound drop-in (D3-6). Returns (completion, dropped, content)."""
-    alias, kind, client_messages, max_tokens = _validate_openai(ctx, body)
-    messages = [{"role": "system", "content": prompts.gateway_preamble(kind)}, *client_messages]
+    alias, kind, client_messages, max_tokens, names = _validate_openai(ctx, body)
+    messages = [{"role": "system", "content": prompts.gateway_preamble(kind, names)}, *client_messages]
     _cap_input(ctx, messages)
     leased = await fairuse.admit(ctx, user_id, generation=True)
     feature = f"openai:{kind}"

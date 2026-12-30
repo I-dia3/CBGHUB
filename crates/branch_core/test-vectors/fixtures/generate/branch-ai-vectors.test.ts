@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { PERSONA, PERSONA_VERSION } from './services/assistant/persona';
 import { DIRECTNESS_NOTE } from './services/assistant/directness';
-import { KANU_NAME, SANDBOX_AGENT_NAME } from './services/assistant/agents';
+import { AGENT_CHOICES, KANU_NAME, SANDBOX_AGENT_NAME } from './services/assistant/agents';
 import { LEAD_PERSONA, LEAD_PERSONA_VERSION, LEAD_SYSTEM, SIDE_SYSTEM } from './services/assistant/agentPrompts';
 import {
   LEAD_ONLY_SIDE,
@@ -162,7 +162,7 @@ it('writes the Branch AI contract and vectors', () => {
     join(HUB, 'server/app/ai/branch_contract.json'),
     JSON.stringify(
       {
-        description: "Branch Phase 10/11/13/14 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
+        description: "Branch Phase 10/11/13/14/16 AI contract, generated from Branch's TypeScript. Do not edit; regenerate.",
         branch_commit: process.env.BRANCH_COMMIT ?? 'c0c8aaf',
         persona_version: PERSONA_VERSION,
         persona: PERSONA,
@@ -195,6 +195,8 @@ it('writes the Branch AI contract and vectors', () => {
         // Lead's persona and Desk rules, each agent's side rules, the side tools (and the ones only the Lead has),
         // recall_memory, the Lead's own tools (the reads, recall, write_canvas: never a canon tool), and the caps
         agent_names: { kanu: KANU_NAME, lead: SANDBOX_AGENT_NAME },
+        // Phase 16 Stage B: the names a writer may choose for each agent (ChatIn.names), the default first
+        agent_choices: AGENT_CHOICES,
         lead_persona_version: LEAD_PERSONA_VERSION,
         lead_persona: LEAD_PERSONA,
         lead_system: LEAD_SYSTEM,
